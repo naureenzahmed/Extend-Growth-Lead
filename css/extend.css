@@ -1,0 +1,105 @@
+/* The Extend look, modelled on extend.ai: warm paper tones, light headlines, DM Mono labels and buttons, thin
+   rules, corner dots, and blueprint blue. Loads last, so it sits on top of every page's own styles.
+   extend.ai sets its text in Systemia, a licensed font. Geist stands in for it here: to switch, add the
+   Systemia font files and put 'Systemia' first in --sans. */
+:root {
+  --sans: 'Geist', system-ui, sans-serif;
+  --mono: 'DM Mono', ui-monospace, Menlo, monospace;
+  --blue: #4f8fdb;
+  --blue-soft: #dfeafb;
+  --blueprint: #c4d7f4;
+  --amber: #e5b25c;
+  --edge: #d6d3d1;
+  --dot: #d6d3d1;
+}
+body { font-family: var(--sans); }
+
+/* ---------- Headlines: light and tight ---------- */
+body .main h1:not(.home-title) { font-size: 40px; font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; }
+body .home h1.home-title { font-size: 46px; font-weight: 300; letter-spacing: -0.025em; line-height: 1.2; }
+body :is(.section-head h2, .sec > summary h2, h2.h2, .pv-card h2, .card .card-head h2, .co-head h2, .home-card ~ .as-card h2, .card h2) { font-size: 25px; font-weight: 400; letter-spacing: -0.015em; }
+body :is(h3.h2, .as-head h3, .pv-corr h3, .ci-section h3) { font-size: 19px; font-weight: 400; }
+body .ci-head h2 { font-weight: 400; }
+body .home-card-link { font-size: 22px; font-weight: 400; letter-spacing: -0.01em; }
+body .as-big, body .k-val { font-weight: 400; letter-spacing: -0.02em; }
+.hl { background: var(--blue-soft); border-radius: 4px; padding: 0 .12em; margin-left: -.12em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+@media (max-width: 900px) {
+  body .main h1:not(.home-title) { font-size: 32px; }
+  body .home h1.home-title { font-size: 34px; }
+}
+
+/* ---------- Small labels: DM Mono capitals ---------- */
+body :is(.k-label, .as-label, .pf-name, .pv-zone-title, .pv-top h4, .mt-card h3, .ind-col h4, .bw-label, .co-col h3, .s-label, .en-group legend, .en-table .en-gr td, .home-card .notes-inline h2) {
+  font-family: var(--mono); font-weight: 400; font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+}
+body .k-label small { font-size: inherit; }
+body thead th, body thead th button { font-family: var(--mono); font-weight: 400; letter-spacing: 0; }
+body .side-foot { font-family: var(--mono); font-size: 12px; }
+
+/* ---------- Buttons: mono capitals with a heavier bottom edge ---------- */
+body :is(.btn, .ci-main) {
+  font-family: var(--mono); font-size: 13px; font-weight: 400; text-transform: uppercase; letter-spacing: .05em;
+  border: 1px solid #57534d; border-bottom-width: 2.5px; border-radius: 8px;
+}
+body .btn .sub { font-size: 12px; text-transform: none; letter-spacing: 0; }
+body :is(.btn.mini, .btn-small) { font-size: 12px; }
+body .btn:hover:not(:disabled) { border-color: var(--ink); background: #f0efee; }
+body :is(.btn.dark, .btn-primary, .ci-main) { background: var(--ink); border-color: #0c0a09; color: #fafaf9; }
+body :is(.btn.dark, .btn-primary, .ci-main):hover:not(:disabled) { background: #35302d; border-color: #0c0a09; }
+body .btn:active:not(:disabled) { transform: translateY(1px); }
+body .btn:disabled { border-color: var(--line); }
+body :is(.seg button, .dr-preset) { font-family: var(--mono); font-size: 13px; font-weight: 400; text-transform: uppercase; letter-spacing: .04em; }
+body .dr-preset[aria-pressed="true"] { background: var(--ink); color: #fafaf9; font-weight: 400; box-shadow: none; }
+body #to-top { font-family: var(--mono); font-size: 13px; font-weight: 400; text-transform: uppercase; letter-spacing: .05em; border-radius: 8px; }
+body .badge { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; padding: 4px 9px; border-radius: 4px; }
+
+/* ---------- Panels: thin rules and corner dots ---------- */
+body :is(.card, .home-card, .home-card ~ .as-card) {
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(circle, var(--dot) 3px, transparent 3.5px) left 8px top 8px / 8px 8px no-repeat,
+    radial-gradient(circle, var(--dot) 3px, transparent 3.5px) right 8px top 8px / 8px 8px no-repeat,
+    radial-gradient(circle, var(--dot) 3px, transparent 3.5px) left 8px bottom 8px / 8px 8px no-repeat,
+    radial-gradient(circle, var(--dot) 3px, transparent 3.5px) right 8px bottom 8px / 8px 8px no-repeat,
+    var(--card);
+}
+/* Smaller boxes only get the rule. :where() lets a page's own border win. */
+:where(.an, .stat, .table-wrap, .pf-card, .qcard, .pv-card) { border: 1px solid var(--line); }
+body .home-card:hover { border-color: #a6a09b; box-shadow: none; }
+
+/* ---------- Why this is built: ink, with a faint drafting grid ---------- */
+body .why {
+  border-radius: 8px; padding: 26px 28px;
+  background:
+    linear-gradient(rgba(250, 250, 249, .05) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(250, 250, 249, .05) 1px, transparent 1px) 0 0 / 28px 28px,
+    var(--ink);
+}
+body .why h2 { font-family: var(--mono); font-size: 13px; font-weight: 400; text-transform: uppercase; letter-spacing: .06em; color: var(--amber); margin-bottom: 8px; }
+body .why-goal { font-size: 28px; font-weight: 300; letter-spacing: -0.015em; margin-bottom: 16px; }
+body .why-points b { font-weight: 500; }
+/* On the home page it is a blueprint sheet inside a dashed frame. */
+body .home .why {
+  color: var(--ink); padding: 40px 44px; outline: 1px dashed #a9bfde; outline-offset: 7px; margin: 24px 0 34px;
+  background:
+    linear-gradient(rgba(255, 255, 255, .5) 1px, transparent 1px) -1px -1px / 56px 56px,
+    linear-gradient(90deg, rgba(255, 255, 255, .5) 1px, transparent 1px) -1px -1px / 56px 56px,
+    linear-gradient(160deg, #cfdff6, #b9d0ef 70%, #c4d7f4);
+}
+body .home .why h2 { color: #1f4e96; }
+body .home .why-goal { font-size: 36px; }
+@media (max-width: 600px) { body .home .why { padding: 24px 20px; } body .home .why-goal { font-size: 28px; } }
+
+/* ---------- Icons: a line icon in a thin square ---------- */
+body .mark { background: var(--card); color: var(--ink); border: 1px solid var(--edge); border-radius: 6px; }
+body :is(.home-card, .home-card ~ .as-card) .mark { border-radius: 8px; }
+
+/* ---------- Side menu ---------- */
+body .nav a { font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-radius: 6px; border: 1px solid transparent; border-left-width: 3px; }
+body .nav a:hover { color: var(--ink); }
+body .nav a.active { background: var(--blue-soft); color: var(--ink); border-left-color: var(--blue); box-shadow: none; }
+body .switcher-btn { border: 1px solid var(--line); border-radius: 8px; }
+
+/* ---------- Focus: blueprint blue ---------- */
+:is(a, button, input, select, textarea, summary):focus-visible { outline-color: var(--blue) !important; }
+::selection { background: var(--blueprint); }
