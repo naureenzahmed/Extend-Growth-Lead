@@ -75,9 +75,9 @@ const STACK = [
 // The sales process on the home page, in order. The stages are the ones on the Timing Engine's Sales tab.
 // Weekly Pipeline, Accounts, and Performance have their own steps, in js/accountStatus.js.
 const SALES_PROCESS = [
-  { name: 'Engaged', what: 'The prospect replied to us or started testing Extend, so we know they are interested.' },
-  { name: 'Meeting booked', what: 'The first call is on the calendar, with the right people from their team invited.' },
-  { name: 'Discovery', what: 'Understand which documents slow them down, how many there are, and how they handle them today.' },
+  { name: 'Engaged', what: 'The prospect responded positively to a cold call, interacted with our social media posts, or attended an event and said they intend to look into it further.' },
+  { name: 'Meeting booked', what: 'The meeting has to be on the calendar, with the right people invited.' },
+  { name: 'Discovery', what: 'The meeting has to be done, with both positive and negative responses tracked. Understand which documents slow them down, how many there are, and how they handle them today.' },
   { name: 'POC', what: 'Run a short proof of concept on their hardest documents, and agree on the accuracy that would make it a success.' },
   { name: 'Commercials', what: 'Agree on the plan, how many workspaces they need, the price, and the final terms.' },
 ];
