@@ -1,4 +1,4 @@
-import { CREDITS_PER_WORKSPACE, PLANS, PRICING, creditPriceOf, creditText } from '../revenue-ops/js/assumptions.js';
+import { CREDITS_PER_WORKSPACE, PLANS, PRICING, commitmentOf, creditPriceOf, creditText } from '../revenue-ops/js/assumptions.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { whyHtml } from './why.js';
 
@@ -26,6 +26,9 @@ function quote(plan) {
   return { credits, month, year: month * 12, saves: credits * creditPriceOf('payg') * 12 - month * 12 };
 }
 
+// The minimum commitment, and what it comes to: 6 months ($24,000 in total)
+const commitment = (plan, q) => `${commitmentOf(plan)}${PRICING[plan].months ? ` (${money(q.month * PRICING[plan].months)} in total)` : ''}`;
+
 function resultHtml() {
   const best = suggested(ui.workspaces);
   const plan = ui.plan || best;
@@ -38,6 +41,7 @@ function resultHtml() {
         <b>${money(x.month)}</b><span>a month</span>
         <span class="pc-year">${money(x.year)} a year</span>
         <span>${creditText(p)} per credit${p !== 'payg' && ui.off ? `, less ${ui.off}%` : ''}</span>
+        <span>${PRICING[p].months ? `Minimum of ${commitmentOf(p)}` : 'No minimum commitment'}</span>
         <span class="pc-saves">${x.saves > 0.5 ? `Saves ${money(x.saves)} a year` : p === 'payg' ? 'The public price' : 'Same price'}</span></button>`;
     }).join('')}</div>
     <section class="plg-detail pc-quote">
@@ -47,7 +51,8 @@ function resultHtml() {
         <div><dt>Usage</dt><dd>${count(ui.workspaces, 'workspace')}, ${count(q.credits, 'credit')} a month</dd></div>
         <div><dt>Monthly</dt><dd>${money(q.month)}</dd></div>
         <div><dt>Yearly</dt><dd><b>${money(q.year)}</b></dd></div>
-        <div><dt>Covers</dt><dd>${PRICING[plan].includes.join(', ')}</dd></div>
+        <div><dt>Minimum commitment</dt><dd>${commitment(plan, q)}</dd></div>
+        <div><dt>Included</dt><dd>${PRICING[plan].includes.join(', ')}</dd></div>
       </dl>
       <button type="button" class="btn dark" data-copy>Copy quote</button>
     </section>`;
@@ -61,7 +66,7 @@ const quoteText = () => {
     `Plan: ${PLAN_NAMES[plan]}`,
     `Usage: ${count(ui.workspaces, 'workspace')}, ${count(q.credits, 'credit')} a month`,
     `Price per credit: ${creditText(plan)}${plan !== 'payg' && ui.off ? `, less ${ui.off}%` : ''}`,
-    `Monthly: ${money(q.month)}`, `Yearly: ${money(q.year)}`, `Covers: ${PRICING[plan].includes.join(', ')}`,
+    `Monthly: ${money(q.month)}`, `Yearly: ${money(q.year)}`, `Minimum commitment: ${commitment(plan, q)}`, `Included: ${PRICING[plan].includes.join(', ')}`,
   ].join('\n');
 };
 
@@ -80,7 +85,7 @@ export function renderCalculator(el, { toast }) {
         </form>
         <div class="pc-out" aria-live="polite"></div>
       </div>
-      <p class="mx-foot">The prices are the ones on the home page. Pay As You Go is the public price on extend.ai. Growth and Enterprise are assumed to be 2/3 and 1/2 of it. The 10,000 free credits to start are left out.</p>
+      <p class="mx-foot">The prices are the ones on the home page. Pay As You Go is the public price on extend.ai. Growth and Enterprise are assumed to be 2/3 and 1/2 of it. The 10,000 free credits to get started are left out of the totals.</p>
     </div>`;
   const form = el.querySelector('form');
   const out = el.querySelector('.pc-out');

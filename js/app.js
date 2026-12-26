@@ -163,7 +163,7 @@ function renderHome(main) {
   main.innerHTML = `
         <div class="home-head">
           ${markIcon('home')}
-          <h1 class="home-title"><span class="hl">Uatu</span> version 3</h1>
+          <h1 class="home-title"><span class="hl">Uatu</span> version 2</h1>
         </div>
         ${whyHtml('home')}
         ${assumptionsView()}`;
@@ -172,7 +172,7 @@ function renderHome(main) {
 function renderShell(root, page, view) {
   const section = SECTIONS.find((x) => x.key === page);
   const v = section ? section.pages[view] : { render: renderHome };
-  document.title = section ? `${v.label} · ${section.label}` : 'Uatu version 3';
+  document.title = section ? `${v.label} · ${section.label}` : 'Uatu version 2';
   root.innerHTML = `
     <div class="shell">
       <aside class="side">

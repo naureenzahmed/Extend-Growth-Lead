@@ -1,6 +1,6 @@
 import { DOCS, SIGNUPS } from './plgData.js';
 import { timingAccounts } from '../revenue-ops/js/timing-data.js';
-import { PRICING, PLANS, creditText, firstWorkspaces, priceOf } from '../revenue-ops/js/assumptions.js';
+import { PRICING, PLANS, commitmentOf, creditText, firstWorkspaces, priceOf } from '../revenue-ops/js/assumptions.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { suggested } from './calculator.js';
 import { cap, esc } from './accountPage.js';
@@ -130,7 +130,7 @@ const pagerHtml = (d, f) => `
     ${d.uses.length ? `<h3>What Extend does for you</h3><div class="cb-products">${productsHtml(d, f.docs)}</div>` : ''}
     <h3>How we start</h3>
     <ol class="cb-steps"><li><b>Demo</b>We run your own documents.</li><li><b>Pilot</b>We agree on the accuracy that counts as a success.</li><li><b>Go live</b>We set up your first workspaces with you.</li></ol>
-    ${d.price ? `<h3>What it costs</h3><div class="cb-price"><b>${money(priceOf(d.plan) * d.workspaces)} a month</b><span>${PLAN_NAMES[d.plan]} plan, ${spaces(d.workspaces)} with average use, at ${creditText(d.plan)} per credit</span></div>` : ''}
+    ${d.price ? `<h3>What it costs</h3><div class="cb-price"><b>${money(priceOf(d.plan) * d.workspaces)} a month</b><span>${PLAN_NAMES[d.plan]} plan, ${spaces(d.workspaces)} with average use, at ${creditText(d.plan)} per credit${PRICING[d.plan].months ? `<br />Minimum commitment: ${commitmentOf(d.plan)}` : ''}</span></div>` : ''}
     <footer><b>Next step</b><p>${esc(d.next)}</p><span>extend.ai</span></footer>
   </div></article>`;
 
@@ -187,7 +187,7 @@ function slideHtml(s, d, f, n) {
   const body = s.id === 'cover' ? `<p class="cb-sub">${lines.map(esc).join('<br />')}</p>`
     : (lines.length ? `<ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '')
       + (s.id === 'products' ? `<div class="cb-products">${productsHtml(d, f.docs)}</div>` : '')
-      + (s.id === 'pricing' ? `<div class="cb-price"><b>${money(priceOf(d.plan) * d.workspaces)} a month</b><span>${PLAN_NAMES[d.plan]} plan, ${spaces(d.workspaces)} with average use, at ${creditText(d.plan)} per credit</span></div><ul class="cb-covers">${PRICING[d.plan].includes.map((x) => `<li>${x}</li>`).join('')}</ul>` : '');
+      + (s.id === 'pricing' ? `<div class="cb-price"><b>${money(priceOf(d.plan) * d.workspaces)} a month</b><span>${PLAN_NAMES[d.plan]} plan, ${spaces(d.workspaces)} with average use, at ${creditText(d.plan)} per credit${PRICING[d.plan].months ? `<br />Minimum commitment: ${commitmentOf(d.plan)}` : ''}</span></div><ul class="cb-covers">${PRICING[d.plan].includes.map((x) => `<li>${x}</li>`).join('')}</ul>` : '');
   return `
   <article class="cb-sheet cb-slide ${s.id === 'cover' ? 'cover' : ''}"><div class="cb-in">
     ${s.id === 'cover' ? `<header>${logo}</header>` : ''}
