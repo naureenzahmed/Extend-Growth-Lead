@@ -12,6 +12,7 @@ import { renderEnrichment } from './enrichment.js';
 import { renderPerformance } from './performance.js';
 import { renderAdmin } from './admin.js';
 import { renderSocials, renderAds, renderLanding, renderEvents } from './marketing.js';
+import { renderCalendar } from './calendar.js';
 import { renderMarketingPerformance } from './marketingPerformance.js';
 import { markIcon, siteLogo, sideMenu, wireMenu } from './sideMenu.js';
 import { whyHtml } from './why.js';
@@ -78,6 +79,10 @@ const VIEWS = {
 };
 
 const MARKETING = {
+  calendar: {
+    label: 'Calendar', render: renderCalendar,
+    icon: '<rect x="3" y="4.5" width="16" height="14.5" rx="2"/><path d="M3 9h16M7.5 2.5v4M14.5 2.5v4M7 12.5h.1M11 12.5h.1M15 12.5h.1M7 15.8h.1M11 15.8h.1"/>',
+  },
   performance: {
     label: 'Marketing Performance', render: renderMarketingPerformance,
     icon: '<path d="M3 19h16"/><path d="M5 19v-5h3v5M10 19V9h3v10M15 19V4h3v15"/>',
@@ -96,7 +101,7 @@ const MARKETING = {
   },
   events: {
     label: 'Conferences & External Events', render: renderEvents,
-    icon: '<rect x="3" y="4.5" width="16" height="14.5" rx="2"/><path d="M3 9h16M7.5 2.5v4M14.5 2.5v4"/>',
+    icon: '<path d="M11 19.5c-4-4-6-7-6-10a6 6 0 0 1 12 0c0 3-2 6-6 10Z"/><circle cx="11" cy="9.5" r="2.2"/>',
   },
 };
 const COLLATERAL = {

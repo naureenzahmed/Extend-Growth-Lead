@@ -112,6 +112,15 @@ const WHY = {
   },
 
   // Marketing
+  'marketing-calendar': {
+    goal: 'See everything marketing has planned in one place.',
+    points: [
+      ['Posts, emails, webinars, launches, and events', 'Nothing lands on the same day by accident'],
+      ['Extend socials next to employee-generated content', 'Our accounts and our team back each other up'],
+      ['An owner and a status on every item', 'We know who is doing what'],
+      ['The months ahead', 'Sales knows what is coming'],
+    ],
+  },
   'marketing-performance': {
     goal: 'Know if marketing is bringing in enough customers and pipeline.',
     points: [

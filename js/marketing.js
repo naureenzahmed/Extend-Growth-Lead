@@ -24,7 +24,7 @@ const int = (v) => Math.round(v).toLocaleString('en-US');
 const money = (v) => `$${int(v)}`;
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : 'N/A');
 const plural = (n, one, many = `${one}s`) => `${int(n)} ${n === 1 ? one : many}`;
-const dateOf = (day) => new Date(day * 86400000 + 43200000);
+export const dateOf = (day) => new Date(day * 86400000 + 43200000);
 const total = (list, of) => list.reduce((s, x) => s + of(x), 0);
 const companiesIn = (list) => new Set(list.map((e) => e.account)).size;
 const weighted = (r, list) => { let x = r() * total(list, (t) => t[1]); return (list.find((t) => (x -= t[1]) < 0) || list[0])[0]; };
@@ -292,7 +292,7 @@ const EVENTS = [
 
 const OUTREACH = new Set(['dials', 'emails', 'linkedin']);
 let events;
-function allEvents() {
+export function allEvents() {
   if (events) return events;
   const seen = new Map(history().map((h) => [h.account, h.events]));
   events = EVENTS.map((e, i) => {
