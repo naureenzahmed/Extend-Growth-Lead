@@ -159,7 +159,7 @@ export function renderPipeline(el, { search }) {
         <p><b>What happens next:</b> ${q.next}</p>
       </div>`).join('')}
     </div>
-    <p class="mx-foot">Sample data. Value is the first year at the price on the home page: ${PRICE_TEXT}. We assume a new client starts with one workspace for every ${EMPLOYEES_PER_WORKSPACE} employees, and at least one. Expected revenue is that value times the chance of signing, the same as on Performance, which also counts deals already won.</p>
+    <p class="mx-foot">Sample data. Value is the first year at the price in the Pricing Calculator: ${PRICE_TEXT}. We assume a new client starts with one workspace for every ${EMPLOYEES_PER_WORKSPACE} employees, and at least one. Expected revenue is that value times the chance of signing, the same as on Performance, which also counts deals already won.</p>
   `;
 
   const redraw = () => renderPipeline(el, { search });

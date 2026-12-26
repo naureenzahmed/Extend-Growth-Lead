@@ -64,7 +64,8 @@
 .cb-slide .cb-products b { font-size: 2.4cqw; }
 .cb-slide .cb-price { font-size: 1.8cqw; }
 .cb-slide .cb-price b { font-size: 5cqw; line-height: 1.2; }
-.cb-slide .cb-covers { grid-template-columns: 1fr 1fr; gap: .8cqw 3cqw; font-size: 1.7cqw; margin-top: 2cqw; }
+.cb-slide .cb-lead { font-size: 1.7cqw; margin: 1.6cqw 0 0; }
+.cb-slide .cb-covers { grid-template-columns: 1fr 1fr; gap: .6cqw 3cqw; font-size: 1.7cqw; margin-top: .8cqw; }
 .cb-slide .cb-covers li::before { top: .75cqw; }
 .cb-slide footer { margin-top: auto; padding-top: 1.4cqw; display: flex; justify-content: space-between; align-items: center; font-size: 1.4cqw; color: #57534e; }
 .cb-slide footer img { height: 2.2cqw; width: auto; }

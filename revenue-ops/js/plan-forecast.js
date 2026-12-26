@@ -34,7 +34,7 @@ export const planForecastView = () => `
       <h2>Forecast by pricing plan</h2>
       <p class="sub">What each plan brings in this year, so far and by the end of December</p>
       <div class="table-scroll">${tableHtml()}</div>
-      <p class="note">Sample data. We assume an average workspace uses ${num(CREDITS_PER_WORKSPACE)} credits a month. Prices are the ones in Assumptions on the home page.</p>
+      <p class="note">Sample data. We assume an average workspace uses ${num(CREDITS_PER_WORKSPACE)} credits a month. Prices are the ones in the Pricing Calculator.</p>
     </section>`;
 
 // Called each time the graph is drawn again, once the customers have been matched to it.

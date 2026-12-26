@@ -11,29 +11,34 @@ export const CREDIT_PRICE = 0.01;
 // ASSUMPTION: how many credits an average workspace uses in a month, which turns the price of a credit into the
 // monthly price of a workspace.
 export const CREDITS_PER_WORKSPACE = 150000;
-// What each plan includes is from extend.ai/pricing. The free credits come first on every plan.
+// The words, what each plan includes, and the order are the ones on extend.ai/pricing. These are ours: the free credits
+// come first on every plan, and ASSUMPTIONS: least is the minimum commitment, in dollars of credits to use within 12 months (0 is none), and
+// most is the maximum discount in percent, which the home page shows instead of a price.
 const FREE_CREDITS = '10,000 free credits to get started';
-// ASSUMPTION: months is the shortest time a customer can sign up for. 0 means there is no minimum.
 export const PRICING = {
   payg: {
-    of: 1, months: 0, rate: 'The public price', who: 'For small teams that start on their own',
-    includes: [FREE_CREDITS, 'Parse, Extract, Split, Classify, and Edit APIs', 'Agentic OCR', 'Composer and Review Agent', 'Studio and evals', 'Workflows', 'Zero data retention'],
+    of: 1, least: 0, rate: 'The public price', tag: 'Free', who: '10k credits ($100) free, then pay-as-you-go.',
+    lead: 'Full product access',
+    includes: [FREE_CREDITS, 'Parse API', 'Extract API', 'Classify API', 'Split API', 'Edit API', 'Studio and Evals', 'Composer & Review Agent', 'Agentic OCR', 'Workflows', 'Zero data retention'],
+    after: `$${CREDIT_PRICE} per additional credit`,
     example: 1,
   },
   growth: {
-    of: 2 / 3, months: 6, rate: '2/3 of the Pay As You Go price', who: 'For teams with more and more documents',
-    includes: [FREE_CREDITS, 'Everything in Pay As You Go', 'Custom credit volume', 'Private Slack channel', 'Higher rate limits', 'Custom data retention', 'HIPAA compliance and BAA'],
-    example: 4,
+    of: 2 / 3, most: 30, least: 1000, rate: '2/3 of the Pay As You Go price', tag: 'Custom', who: 'For teams scaling their document volume.',
+    lead: 'Everything in Pay As You Go, plus',
+    includes: [FREE_CREDITS, 'Custom credit volume', 'Private Slack Channel support', 'Volume discounts available', 'Higher rate limits', 'Custom data retention', 'HIPAA Compliance and BAA'],
+    after: 'Custom per-credit pricing',
   },
   enterprise: {
-    of: 1 / 2, months: 12, rate: '1/2 of the Pay As You Go price', who: 'For large companies and partners',
-    includes: [FREE_CREDITS, 'Everything in Growth', 'Multiple workspaces', 'BYOC and hybrid deployments', 'Custom models', 'SSO, SAML, and advanced RBAC', 'Custom MSA, DPA, and SLAs', 'Dedicated support'],
-    example: 20,
+    of: 1 / 2, most: 50, least: 5000, rate: '1/2 of the Pay As You Go price', tag: 'Custom', who: 'For organizations operating at scale.',
+    lead: 'Everything in Growth, plus',
+    includes: [FREE_CREDITS, 'BYOC (your VPC) and Hybrid deployments', 'Custom MSA, DPA, & SLAs', 'SSO and SAML', 'Advanced RBAC', 'Multiple workspaces', 'Custom models', 'Custom rate limits', 'Dedicated support'],
+    after: 'Custom per-credit pricing',
   },
 };
 export const PLANS = Object.keys(PRICING);
-// None, 6 months, 1 year
-export const commitmentOf = (plan) => { const m = PRICING[plan].months; return !m ? 'None' : m === 12 ? '1 year' : `${m} months`; };
+// None, $1,000 of credits within 12 months, $5,000 of credits within 12 months
+export const commitmentOf = (plan) => (PRICING[plan].least ? `${money(PRICING[plan].least)} of credits within 12 months` : 'None');
 export const creditPriceOf = (plan) => CREDIT_PRICE * PRICING[plan].of;
 // What a workspace costs each month.
 export const priceOf = (plan) => Math.round(creditPriceOf(plan) * CREDITS_PER_WORKSPACE);
@@ -81,20 +86,29 @@ const SALES_PROCESS = [
 const money = (v) => '$' + Math.round(v).toLocaleString('en-US');
 export const PRICE_TEXT = `${money(priceOf('payg'))} a month for each workspace on ${PLAN_NAMES.payg}, ${money(priceOf('growth'))} on ${PLAN_NAMES.growth}, and ${money(priceOf('enterprise'))} on ${PLAN_NAMES.enterprise}`;
 
+// The checklist of what a plan includes, also on the Pricing Calculator.
+export function includedHtml(plan) {
+  const { lead, includes, after } = PRICING[plan];
+  return `<p>${lead}:</p>
+            <ul>${includes.map((i) => `<li>${i.replace('&', '&amp;')}</li>`).join('')}</ul>
+            <p class="as-after">${after}</p>`;
+}
+
+// Pay As You Go shows its price and an example. The others have custom prices, so they show the maximum discount.
 function planHtml(plan) {
-  const { rate, who, includes, example } = PRICING[plan];
+  const { rate, tag, who, most, example } = PRICING[plan];
   const monthly = priceOf(plan) * example;
   return `
         <div class="as-plan">
-          <h4>${PLAN_NAMES[plan]}<span>${who}</span></h4>
-          <p class="as-big">${creditText(plan)} <span>per credit</span></p>
+          <h4><small>${tag}</small>${PLAN_NAMES[plan]}<span>${who}</span></h4>
+          ${most ? `<p class="as-big">${most}% <span>maximum discount</span></p>` : `<p class="as-big">${creditText(plan)} <span>per credit</span></p>
           <p class="as-rate">${rate}</p>
-          <p class="as-lead"><b>${money(priceOf(plan))} a month</b> for an average workspace</p>
+          <p class="as-lead"><b>${money(priceOf(plan))} a month</b> for an average workspace</p>`}
           <p class="as-lead">Minimum commitment: <b>${commitmentOf(plan)}</b></p>
           <div class="as-includes">
             <span class="as-label">Included</span>
-            <ul>${includes.map((i) => `<li>${i}</li>`).join('')}</ul>
-          </div>
+            ${includedHtml(plan)}
+          </div>${example ? `
           <div class="as-example">
             <span class="as-label">Example</span>
             <dl>
@@ -103,7 +117,7 @@ function planHtml(plan) {
               <div><dt>Per month</dt><dd>${money(monthly)}</dd></div>
               <div class="as-total"><dt>Per year</dt><dd>${money(monthly * 12)}</dd></div>
             </dl>
-          </div>
+          </div>` : ''}
         </div>`;
 }
 
@@ -128,7 +142,7 @@ const BASIS = [
 const basisBox = (n) => box(n, 'What the revenue numbers are based on', list(BASIS));
 
 const pricingBox = (n) => box(n, 'Pricing model', `
-      <p class="as-lead">There are three plans, and all of them charge for credits. Pay As You Go is the public price on extend.ai. Growth and Enterprise have custom prices, so we assume 2/3 and 1/2 of it.</p>
+      <p class="as-lead">There are three plans, and all of them charge for credits. Pay As You Go is the public price on extend.ai. Growth and Enterprise have custom prices, with a maximum discount of ${PRICING.growth.most}% on Growth and ${PRICING.enterprise.most}% on Enterprise, and both have a minimum commitment to meet within 12 months.</p>
       <p class="as-lead">One workspace is one document workflow. We assume an average one uses ${CREDITS_PER_WORKSPACE.toLocaleString('en-US')} credits a month, and leave out the free credits.</p>
       <div class="as-plans">${PLANS.map(planHtml).join('')}</div>`);
 

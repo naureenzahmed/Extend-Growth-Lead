@@ -154,7 +154,7 @@ function bodyHtml() {
         <thead><tr><th class="text">How it works</th><th class="text">What the partner gets</th><th class="num">Monthly price per workspace</th><th class="num">Signed</th><th class="num">Workspaces</th><th class="num">First-year revenue</th><th class="num">Partner’s part</th></tr></thead>
         <tbody>${REFERRAL_ROWS.map(way).join('')}</tbody>
       </table></div>
-      <p class="note">The prices and the percentage are placeholders, the same as on the home page.</p>
+      <p class="note">The prices and the percentage are placeholders. The prices are the same as in the Pricing Calculator.</p>
     </section>
 
     <section class="card">
