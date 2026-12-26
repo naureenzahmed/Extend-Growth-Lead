@@ -1,0 +1,65 @@
+/* The Timing Engine (revenue-ops/js/timing.js, timing-account.js). It shares the chips, lists and account page in plg.css. */
+.tm-search { width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 15px 20px; font-size: 17px; margin-bottom: 16px; }
+.tm-tabs { display: flex; flex-wrap: wrap; gap: 4px; background: #ebe9e8; border-radius: 10px; padding: 5px; margin-bottom: 16px; }
+.tm :is(.tm-tabs, .tm-sort, .tm-signals) button { border: 0; background: none; cursor: pointer; font-family: var(--mono); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-radius: 7px; }
+.tm .tm-tabs button { flex: 1 1 auto; padding: 11px 14px; font-size: 15px; color: var(--text); white-space: nowrap; }
+.tm-tabs button span { color: var(--muted); }
+.tm .tm-tabs button.on { background: var(--card); font-weight: 500; box-shadow: 0 1px 3px rgba(28, 25, 23, .12); }
+.tm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
+.tm-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.tm-sort button { padding: 8px 14px; }
+.tm-signals { display: flex; flex-wrap: wrap; gap: 8px; }
+.tm .tm-signals button { background: #ebe9e8; padding: 7px 13px; font-size: 13px; border-radius: 6px; }
+.tm :is(.tm-sort, .tm-signals) button:hover { color: var(--text); }
+.tm :is(.tm-sort, .tm-signals) button.on { background: var(--ink); color: #fafaf9; }
+.tm-count { display: flex; align-items: center; gap: 12px; min-height: 62px; color: var(--muted); font-size: 15px; }
+
+/* A row. The company's link covers all of it, with the checkbox above. */
+.tm-row { position: relative; display: flex; align-items: center; gap: 16px; border: 1px solid; border-radius: 10px; padding: 14px 22px; margin-bottom: 12px; }
+.tm-row.hot { background: #fdf5ea; border-color: #f1e0c6; }
+.tm-row.cold { background: #f5f9ff; border-color: #d3e1f6; }
+.tm-row.hot:hover { border-color: #d9b983; }
+.tm-row.cold:hover { border-color: #97b8e6; }
+.tm-row.did > :not(.tm-check) { opacity: .62; }
+.tm-check { position: relative; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 -10px; cursor: pointer; }
+.tm-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.plg-face.sq { border-radius: 9px; }
+.tm-trend { width: 22px; text-align: center; font-size: 19px; color: var(--muted); }
+.tm-temp { width: 62px; text-align: center; }
+.hot .tm-temp { background: #fae3bf; color: #7a4d0c; }
+.cold .tm-temp { background: var(--blue-soft); color: #1f4e96; }
+.tm-who { flex: 1; min-width: 0; font-size: 16px; }
+.tm-who p:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.tm-who p > span:not(.plg-chip) { color: var(--muted); }
+.tm-name { font-size: 19px; font-weight: 500; text-decoration: none; }
+.tm-name::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
+.tm-name:focus-visible { outline: none; }
+.tm-name:focus-visible::after { outline: 2px solid var(--blue); outline-offset: 2px; }
+.tm-owner { color: var(--muted); font-size: 16px; white-space: nowrap; }
+.tm-owner b { font-weight: 500; color: var(--text); }
+.tm-when { font-family: var(--mono); font-size: 15px; color: var(--muted); white-space: nowrap; min-width: 124px; }
+.tm-points { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); text-align: right; white-space: nowrap; min-width: 118px; }
+.tm-points b { display: block; font-family: var(--sans); font-size: 26px; line-height: 1.1; font-weight: 500; color: #1d6b43; }
+
+/* ---------- The company page ---------- */
+.tm-deal { flex-wrap: wrap; }
+.tm-deal b { font-weight: 500; }
+.tm-deal .tm-money { color: #1d6b43; }
+.tm-steps { margin-left: auto; color: #a8560f; }
+.tm-call > span:not(.plg-tag) { flex: 0 0 140px; color: var(--muted); }
+.tm-call .plg-tag { margin: 0; white-space: nowrap; }
+.plg-tag.red { background: var(--bad-bg); color: var(--bad-fg); }
+.tm-slack { background: #e9e5fa; border: 1px solid #cfc7f0; border-radius: 10px; padding: 18px 24px 20px; font-size: 16px; line-height: 1.55; }
+.tm-slack p:first-child { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: #5f5880; margin-bottom: 6px; }
+
+@media (max-width: 900px) {
+  .tm .tm-tabs button { flex: 1 1 30%; }
+  .tm-row { flex-wrap: wrap; gap: 8px 12px; padding: 14px 16px; }
+  .tm-who { flex: 1 1 100%; order: 1; }
+  .tm-owner, .tm-when, .tm-points { order: 2; }
+  .tm-points { margin-left: auto; }
+  .tm-steps { margin-left: 0; }
+  .tm-call { flex-wrap: wrap; }
+  .tm-call p { flex: 1 1 100%; order: 1; }
+  .tm-call .plg-tag { order: 2; }
+}

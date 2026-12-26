@@ -1,0 +1,137 @@
+import { PEOPLE, SIGNALS, TABS, accountBySlug, priority, timingAccounts } from './timing-data.js';
+import { DAY } from '../../js/accountPage.js';
+import { load, save } from '../../js/store.js';
+import { downloadCsv } from '../../js/shared.js';
+import { localIso } from '../../js/queueDialogs.js';
+import { whyHtml } from '../../js/why.js';
+import { renderTimingAccount } from './timing-account.js';
+
+// The Timing Engine: every account that gave us a signal, with who to contact first at the top.
+// Clicking one opens its page at #revenue-timing-its-name (timing-account.js).
+const PAGE = 25;
+const COLD_LAST = 1e9;
+const SORTS = {
+  score: ['Score', 'Highest testing score and most recent signal first', (x, y) => y.score - x.score],
+  name: ['Name', 'A to Z', (x, y) => x.a.name.localeCompare(y.a.name)],
+  signals: ['Signals', 'Most signals first', (x, y) => y.a.signals.length - x.a.signals.length || y.score - x.score],
+  testing: ['Testing', 'Highest testing score first', (x, y) => y.a.points - x.a.points || x.signal.h - y.signal.h],
+  recent: ['Recent', 'Most recent signal first', (x, y) => x.signal.h - y.signal.h || y.score - x.score],
+  cooling: ['Cooling', 'Biggest drop in usage first', (x, y) => y.a.drop - x.a.drop || (x.a.drop ? x.signal.h - y.signal.h : 0) || (x.a.hot ? COLD_LAST : 0) - (y.a.hot ? COLD_LAST : 0) || y.score - x.score],
+};
+const TREND = { up: ['↗', 'Usage is going up'], flat: ['∘', 'Usage is steady'], down: ['↘', 'Usage is going down'] };
+const STAGE_LOOK = { POC: 'done', Commercials: 'done', Customer: 'seq', Discovery: 'week' };
+const NONE = 'none';
+
+const ui = { tab: 'sales', sort: 'score', signal: '', owner: '', stage: '', q: '', limit: PAGE, picked: new Set() };
+let backTo = ''; // the account to return to when leaving its page
+
+const today = () => localIso(new Date());
+const daysText = (h) => (h < DAY ? 'today' : `${Math.floor(h / DAY)}d`);
+export const stageChip = (stage) => `<span class="plg-chip upper ${STAGE_LOOK[stage] || ''}">${stage}</span>`;
+
+const button = (attr, value, label, on, extra = '') => `<button type="button" ${attr}="${value}" aria-pressed="${on}" class="${on ? 'on' : ''}" ${extra}>${label}</button>`;
+const menu = (key, label, options) => `<select class="select small-sq plg-menu ${ui[key] ? 'on' : ''}" data-menu="${key}" aria-label="${label}">
+  ${options.map(([v, name]) => `<option value="${v}" ${ui[key] === v ? 'selected' : ''}>${name}</option>`).join('')}</select>`;
+
+function rowHtml({ a, signal }, mem) {
+  const done = mem.contacted?.[a.name] === today();
+  return `
+    <article class="tm-row ${a.hot ? 'hot' : 'cold'} ${done ? 'did' : ''}" data-slug="${a.slug}">
+      <label class="tm-check"><input type="checkbox" data-pick="${a.slug}" aria-label="Select ${a.name}" ${ui.picked.has(a.slug) ? 'checked' : ''} /></label>
+      <span class="plg-face sq" style="background:${a.color}" aria-hidden="true">${a.name[0]}</span>
+      <span class="tm-trend" role="img" aria-label="${TREND[a.trend][1]}" title="${TREND[a.trend][1]}">${TREND[a.trend][0]}</span>
+      <span class="plg-chip upper tm-temp">${a.hot ? 'Hot' : 'Cold'}</span>
+      <div class="tm-who">
+        <p><a class="tm-name" href="#revenue-timing-${a.slug}">${a.name}</a>${stageChip(a.stage)}${done ? '<span class="plg-chip done">Contacted today</span>' : ''}</p>
+        <p>${signal.what} <span>— ${signal.detail}</span></p>
+      </div>
+      <p class="tm-owner">${a.owner ? `Owner: <b>${a.owner}</b>` : '<span class="plg-none">Unassigned</span>'}</p>
+      <p class="tm-when">Signal: ${daysText(signal.h)}</p>
+      <p class="tm-points"><b>${a.points}</b>Testing score</p>
+    </article>`;
+}
+
+export function renderTiming(el, { toast }) {
+  const slug = location.hash.replace(/^#\/?revenue[/-]timing-?/, '');
+  const account = accountBySlug(slug);
+  if (account) {
+    backTo = slug;
+    renderTimingAccount(el, account, { toast });
+    return;
+  }
+  document.title = 'Timing Engine · Revenue Operations';
+
+  const mem = load();
+  const all = timingAccounts()[ui.tab];
+  const q = ui.q.trim().toLowerCase();
+  // With a signal picked, each row shows that signal, even if a newer one came after it.
+  const rows = all
+    .map((a) => ({ a, signal: ui.signal ? a.signals.find((s) => s.what === ui.signal) : a.signals[0] }))
+    .filter(({ a, signal }) => signal && (!ui.owner || a.owner === (ui.owner === NONE ? '' : ui.owner)) && (!ui.stage || a.stage === ui.stage) && (!q || a.name.toLowerCase().includes(q)))
+    .map((x) => ({ ...x, score: priority(x.a, x.signal) }))
+    .sort(SORTS[ui.sort][2]);
+  const picked = all.filter((a) => ui.picked.has(a.slug));
+  const stages = [...new Set(all.map((a) => a.stage))];
+
+  el.innerHTML = `
+    <div class="plg tm">
+      <h1>Timing Engine</h1>
+      <p class="lede">Who to contact today, and why. Pick a signal or an owner for a short list, then click a company for its full page.</p>
+      ${whyHtml('revenue-timing')}
+      <input type="search" class="tm-search" placeholder="Search accounts…  ⌘K" aria-label="Search accounts" value="${ui.q.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" />
+      <div class="tm-tabs" role="group" aria-label="Which accounts">
+        ${Object.entries(TABS).map(([k, t]) => button('data-tab', k, `${t.name} <span>${t.with}/${t.all}</span>`, ui.tab === k, `title="${t.with.toLocaleString('en-US')} of ${t.all.toLocaleString('en-US')} accounts gave us a signal"`)).join('')}
+      </div>
+      <div class="tm-bar">
+        <div class="tm-sort" role="group" aria-label="Sort"><span class="plg-label">Sort</span>${Object.entries(SORTS).map(([k, [name, title]]) => button('data-sort', k, name, ui.sort === k, `title="${title}"`)).join('')}</div>
+        ${menu('owner', 'Owner', [['', 'All owners'], ...PEOPLE.map((p) => [p, p]), ...(ui.tab === 'plg' ? [[NONE, 'Unassigned']] : [])])}
+        ${menu('stage', 'Stage', [['', 'All stages'], ...stages.map((s) => [s, s])])}
+      </div>
+      <div class="tm-signals" role="group" aria-label="Signal">
+        ${Object.entries(SIGNALS).map(([s, title]) => button('data-signal', s, s, ui.signal === s, `title="${title}"`)).join('')}
+      </div>
+      <div class="tm-count">
+        <span role="status">${picked.length ? `${picked.length} selected` : `${rows.length.toLocaleString('en-US')} ${rows.length === 1 ? 'account' : 'accounts'}`}</span>
+        ${picked.length ? '<button class="btn dark" type="button" data-did>Mark contacted today</button><button class="btn" type="button" data-csv>Export CSV</button><button class="link-btn" type="button" data-clear>Clear</button>' : ''}
+      </div>
+      ${rows.slice(0, ui.limit).map((x) => rowHtml(x, mem)).join('') || '<div class="empty-view">No accounts match.</div>'}
+      ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
+    </div>`;
+
+  // Redraws, then puts the keyboard back where it was.
+  const redraw = (focus) => { renderTiming(el, { toast }); if (focus) el.querySelector(focus)?.focus({ preventScroll: true }); };
+  const on = (attr, event, fn) => el.querySelectorAll(`[${attr}]`).forEach((x) => x.addEventListener(event, () => fn(x.getAttribute(attr), x)));
+  const set = (change, focus) => { Object.assign(ui, { limit: PAGE }, change); redraw(focus); };
+  on('data-tab', 'click', (tab) => { ui.picked.clear(); set({ tab, stage: '', owner: ui.owner === NONE ? '' : ui.owner }, `[data-tab="${tab}"]`); });
+  on('data-sort', 'click', (sort) => set({ sort }, `[data-sort="${sort}"]`));
+  on('data-signal', 'click', (s) => set({ signal: ui.signal === s ? '' : s }, `[data-signal="${s}"]`));
+  on('data-menu', 'change', (key, x) => set({ [key]: x.value }, `[data-menu="${key}"]`));
+  on('data-pick', 'change', (s, x) => { if (x.checked) ui.picked.add(s); else ui.picked.delete(s); redraw(`[data-pick="${s}"]`); });
+  on('data-more', 'click', () => { ui.limit += PAGE; redraw(); });
+  on('data-clear', 'click', () => { ui.picked.clear(); redraw(); });
+  on('data-did', 'click', () => {
+    mem.contacted = { ...mem.contacted, ...Object.fromEntries(picked.map((a) => [a.name, today()])) };
+    save(mem);
+    ui.picked.clear();
+    toast(`${picked.length} ${picked.length === 1 ? 'account' : 'accounts'} marked contacted today`);
+    redraw();
+  });
+  on('data-csv', 'click', () => downloadCsv(`timing-engine-${today()}.csv`, ['Company', 'Owner', 'Stage', 'Signal', 'Detail', 'Days ago', 'Testing score'],
+    picked.map((a) => { const s = (ui.signal && a.signals.find((x) => x.what === ui.signal)) || a.signals[0]; return [a.name, a.owner || 'Unassigned', a.stage, s.what, s.detail, Math.floor(s.h / DAY), a.points]; })));
+  el.querySelector('.tm-search').addEventListener('input', (e) => {
+    const at = e.target.selectionStart;
+    set({ q: e.target.value }, '.tm-search');
+    el.querySelector('.tm-search').setSelectionRange(at, at);
+  });
+
+  // Coming back from a company's page, start from that company.
+  const row = backTo && el.querySelector(`[data-slug="${backTo}"]`);
+  backTo = '';
+  if (row) requestAnimationFrame(() => { row.scrollIntoView({ block: 'center' }); row.querySelector('.tm-name').focus({ preventScroll: true }); });
+}
+
+// ⌘K, or Ctrl+K, goes to the search box.
+document.addEventListener('keydown', (e) => {
+  const box = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]') && document.querySelector('.tm-search');
+  if (box) { e.preventDefault(); box.focus(); box.select(); }
+});

@@ -17,10 +17,9 @@ body { font-family: var(--sans); }
 /* ---------- Headlines: light and tight ---------- */
 body .main h1:not(.home-title) { font-size: 40px; font-weight: 400; letter-spacing: -0.02em; line-height: 1.1; }
 body .home h1.home-title { font-size: 46px; font-weight: 300; letter-spacing: -0.025em; line-height: 1.2; }
-body :is(.section-head h2, .sec > summary h2, h2.h2, .pv-card h2, .card .card-head h2, .co-head h2, .home-card ~ .as-card h2, .card h2) { font-size: 25px; font-weight: 400; letter-spacing: -0.015em; }
+body :is(.section-head h2, .sec > summary h2, h2.h2, .pv-card h2, .card .card-head h2, .co-head h2, .home .as-card h2, .card h2) { font-size: 25px; font-weight: 400; letter-spacing: -0.015em; }
 body :is(h3.h2, .as-head h3, .pv-corr h3, .ci-section h3) { font-size: 19px; font-weight: 400; }
 body .ci-head h2 { font-weight: 400; }
-body .home-card-link { font-size: 22px; font-weight: 400; letter-spacing: -0.01em; }
 body .as-big, body .k-val { font-weight: 400; letter-spacing: -0.02em; }
 .hl { background: var(--blue-soft); border-radius: 4px; padding: 0 .12em; margin-left: -.12em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 @media (max-width: 900px) {
@@ -29,7 +28,7 @@ body .as-big, body .k-val { font-weight: 400; letter-spacing: -0.02em; }
 }
 
 /* ---------- Small labels: DM Mono capitals ---------- */
-body :is(.k-label, .as-label, .pf-name, .pv-zone-title, .pv-top h4, .mt-card h3, .ind-col h4, .bw-label, .co-col h3, .s-label, .en-group legend, .en-table .en-gr td, .home-card .notes-inline h2) {
+body :is(.k-label, .as-label, .pf-name, .pv-zone-title, .pv-top h4, .mt-card h3, .ind-col h4, .bw-label, .co-col h3, .s-label, .en-group legend, .en-table .en-gr td, .nav-title, .mk-chart h3) {
   font-family: var(--mono); font-weight: 400; font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
 }
 body .k-label small { font-size: inherit; }
@@ -54,7 +53,7 @@ body #to-top { font-family: var(--mono); font-size: 13px; font-weight: 400; text
 body .badge { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; padding: 4px 9px; border-radius: 4px; }
 
 /* ---------- Panels: thin rules and corner dots ---------- */
-body :is(.card, .home-card, .home-card ~ .as-card) {
+body :is(.card, .home .as-card) {
   border: 1px solid var(--line);
   background:
     radial-gradient(circle, var(--dot) 3px, transparent 3.5px) left 8px top 8px / 8px 8px no-repeat,
@@ -64,8 +63,7 @@ body :is(.card, .home-card, .home-card ~ .as-card) {
     var(--card);
 }
 /* Smaller boxes only get the rule. :where() lets a page's own border win. */
-:where(.an, .stat, .table-wrap, .pf-card, .qcard, .pv-card) { border: 1px solid var(--line); }
-body .home-card:hover { border-color: #a6a09b; box-shadow: none; }
+:where(.an, .stat, .table-wrap, .pf-card, .qcard, .pv-card, .mk-chart) { border: 1px solid var(--line); }
 
 /* ---------- Why this is built: ink, with a faint drafting grid ---------- */
 body .why {
@@ -92,13 +90,12 @@ body .home .why-goal { font-size: 36px; }
 
 /* ---------- Icons: a line icon in a thin square ---------- */
 body .mark { background: var(--card); color: var(--ink); border: 1px solid var(--edge); border-radius: 6px; }
-body :is(.home-card, .home-card ~ .as-card) .mark { border-radius: 8px; }
+body .home .as-card .mark { border-radius: 8px; }
 
 /* ---------- Side menu ---------- */
 body .nav a { font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-radius: 6px; border: 1px solid transparent; border-left-width: 3px; }
 body .nav a:hover { color: var(--ink); }
 body .nav a.active { background: var(--blue-soft); color: var(--ink); border-left-color: var(--blue); box-shadow: none; }
-body .switcher-btn { border: 1px solid var(--line); border-radius: 8px; }
 
 /* ---------- Focus: blueprint blue ---------- */
 :is(a, button, input, select, textarea, summary):focus-visible { outline-color: var(--blue) !important; }

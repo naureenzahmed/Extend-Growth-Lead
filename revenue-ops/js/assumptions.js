@@ -1,6 +1,6 @@
 // Assumptions on the home page, with the software stack. Each entry is one box; add more to ASSUMPTIONS to grow the list.
 
-import { markIcon } from '../../js/switcher.js';
+import { markIcon } from '../../js/sideMenu.js';
 import { PLAN_NAMES } from './customer-list.js';
 
 // Pricing: Extend charges for credits. Pay As You Go is the public price on extend.ai/pricing. Growth and Enterprise

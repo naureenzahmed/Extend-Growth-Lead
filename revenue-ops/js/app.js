@@ -7,9 +7,10 @@ import { referralsView, bindReferrals } from './referrals.js';
 import { customerAnalyticsView, bindCustomerAnalytics } from './customer-analytics.js';
 import { activityView, bindActivity } from './activity.js';
 import { usersView, bindUsers } from './users.js';
+import { renderTiming } from './timing.js';
 import { whyHtml } from '../../js/why.js';
 import { teamView, bindTeam } from './team.js';
-import { siteLogo, pageSwitcher, wireSwitcher } from '../../js/switcher.js';
+import { siteLogo, wireMenu } from '../../js/sideMenu.js';
 import { REPS } from '../../js/data.js';
 
 // What the company panel shows for a customer. The panel never makes up a person, phone
@@ -25,6 +26,10 @@ export const PAGES = {
   forecasting: {
     label: 'Forecasting & Client Management',
     icon: '<path d="M3 15 8 10l3 3 7-7"/><path d="M14 6h4v4"/>',
+  },
+  timing: {
+    label: 'Timing Engine',
+    icon: '<circle cx="11" cy="12.5" r="7"/><path d="M11 8.5v4l2.5 1.5M8.5 2.5h5M11 2.5v3"/>',
   },
   activity: {
     label: 'Activity Mapping by Workspaces',
@@ -44,25 +49,19 @@ export const PAGES = {
   },
 };
 
-// Drawn by js/app.js, which also handles the address.
-export function renderRevenue(root, page) {
+// Drawn by js/app.js, which also handles the address and passes in the side menu.
+export function renderRevenue(root, page, { toast, menu }) {
   document.title = `${PAGES[page].label} · Revenue Operations`;
 
   root.innerHTML = `
     <div class="shell">
       <aside class="side">
         ${siteLogo()}
-        ${pageSwitcher('revenue')}
         <button class="btn menu-btn" type="button" aria-expanded="false">Menu</button>
-        <nav class="nav" aria-label="Revenue Operations">
-          ${Object.entries(PAGES).map(([key, p]) => `
-            <a href="#revenue-${key}" class="${key === page ? 'active' : ''}" ${key === page ? 'aria-current="page"' : ''}>
-              <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p.icon}</svg>
-              <span>${p.label}</span>
-            </a>`).join('')}
-        </nav>
+        ${menu}
       </aside>
       <main class="main">
+        ${page === 'timing' ? '' : `
         <div class="page-head">
           <h1>${PAGES[page].label}</h1>
         </div>
@@ -71,20 +70,16 @@ export function renderRevenue(root, page) {
           : page === 'activity' ? activityView()
           : page === 'users' ? usersView()
           : page === 'referrals' ? referralsView()
-          : teamView()}
+          : teamView()}`}
       </main>
     </div>`;
 
+  if (page === 'timing') renderTiming(root.querySelector('.main'), { toast });
   if (page === 'forecasting') { bindForecasting(root, (now) => { updateCustomers(now); updatePlanForecast(root); }); bindCustomerAnalytics(root); bindCustomers(root); }
   if (page === 'activity') bindActivity(root);
   if (page === 'users') bindUsers(root);
   if (page === 'referrals') bindReferrals(root);
   if (page === 'bandwidth') bindTeam(root);
 
-  wireSwitcher(root);
-  const side = root.querySelector('.side');
-  side.querySelector('.menu-btn').addEventListener('click', (e) => {
-    const open = side.classList.toggle('open');
-    e.currentTarget.setAttribute('aria-expanded', String(open));
-  });
+  wireMenu(root);
 }

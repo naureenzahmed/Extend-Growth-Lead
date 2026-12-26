@@ -1,12 +1,6 @@
 // The black "Why this is built" section under every page's title. Edit the wording here.
 // The table of contents beside it is filled in by js/toc.js.
 
-// What each section is for. Each home page box starts with this in its notes.
-export const ABOUT = {
-  sales: 'Sales Operations houses all the workflows and automations we use to go to market on outbound.',
-  revenue: 'Revenue Operations holds all the maintenance and reporting work we do for our current customers and partners, their account expansions, and how we can upsell further through new product launches, as well as helping them open more workspaces.',
-};
-
 // Written to be read at a glance. goal is the one thing the page is for. Each point is what the page
 // gives us, then the outcome it leads to, which is shown in bold after an arrow. Keep both to a few words.
 const WHY = {
@@ -14,10 +8,6 @@ const WHY = {
   home: {
     label: 'What we sell:',
     goal: 'Parse, extract, split, and verify your hardest documents with unmatched accuracy. Ship reliable document agents in minutes, not months.',
-    points: [
-      ['Sales Operations: outbound workflows and automations', 'More new clients'],
-      ['Revenue Operations: client reporting and account upkeep', 'More expansions, upsells, and workspaces'],
-    ],
   },
 
   // Sales Operations
@@ -28,6 +18,15 @@ const WHY = {
       ['The context behind each account', 'More relevant outreach'],
       ['Everyone who has not been contacted yet', 'No lead is missed'],
       ['Build personalized outreach', 'Build faster trust with leads'],
+    ],
+  },
+  plg: {
+    goal: 'Turn the right signups into customers while they are still testing.',
+    points: [
+      ['Every new signup, scored', 'We know who to help first'],
+      ['What they told us and what they have tested', 'More relevant outreach'],
+      ['Signups nobody has reached yet', 'No good fit is missed'],
+      ['Strong signups that went quiet', 'We win them back'],
     ],
   },
   pipeline: {
@@ -85,6 +84,40 @@ const WHY = {
     ],
   },
 
+  // Marketing
+  'marketing-socials': {
+    goal: 'Know which posts bring companies to us.',
+    points: [
+      ['Interactions by platform', 'We post where companies pay attention'],
+      ['Interactions by type of post', 'We make more of what works'],
+      ['The most engaged companies', 'Sales reaches out at the right time'],
+    ],
+  },
+  'marketing-ads': {
+    goal: 'Spend on the ads that book meetings.',
+    points: [
+      ['Spend, clicks, and meetings for each campaign', 'We see what each meeting costs'],
+      ['Campaigns side by side', 'Budget moves to the best ones'],
+      ['The companies that booked from an ad', 'We know who our ads attract'],
+    ],
+  },
+  'marketing-landing': {
+    goal: 'Turn more website visits into meetings.',
+    points: [
+      ['Visits to each page', 'We know what companies look for'],
+      ['Who stays over 10 seconds', 'We fix the pages people leave'],
+      ['High-intent views', 'Sales reaches the most interested first'],
+    ],
+  },
+  'marketing-events': {
+    goal: 'Make every event worth the trip.',
+    points: [
+      ['What is coming up and who is going', 'The team arrives prepared'],
+      ['The companies we met at each event', 'Nobody is forgotten afterwards'],
+      ['What each event cost', 'We return to the ones worth it'],
+    ],
+  },
+
   // Revenue Operations
   'revenue-forecasting': {
     goal: 'Know where our revenue comes from and how to get more.',
@@ -92,6 +125,16 @@ const WHY = {
       ['Revenue over any period', 'A full picture of our growth'],
       ['The customers behind it', 'We know which accounts have space to grow and how fast they have grown, and we flag the accounts with slow growth for further investigation'],
       ['Analytics on what drives revenue', 'We go after more of it'],
+    ],
+  },
+  'revenue-timing': {
+    goal: 'Know who to contact today, and why.',
+    points: [
+      ['Spikes and drops in usage', 'We reach out while it still matters'],
+      ['Several people at a company using Extend, or a team creating an evaluation set', 'We spot serious interest early'],
+      ['Companies hiring for document AI roles', 'We know who has the need and the budget'],
+      ['Accounts coming back after weeks of inactivity', 'We get a second chance at the deal'],
+      ['Filters by signal and by owner', 'A short list for each rep'],
     ],
   },
   'revenue-activity': {
@@ -130,13 +173,13 @@ const WHY = {
 };
 
 export function whyHtml(page) {
-  const { goal, points, label = 'Why this is built:' } = WHY[page];
+  const { goal, points = [], label = 'Why this is built:' } = WHY[page];
   return `
     <section class="why" aria-labelledby="why-title">
       <div class="why-text">
         <h2 id="why-title">${label}</h2>
         <p class="why-goal">${goal}</p>
-        <ul class="why-points">${points.map(([what, outcome]) => `<li><span>${what}</span> <b>${outcome}</b></li>`).join('')}</ul>
+        ${points.length ? `<ul class="why-points">${points.map(([what, outcome]) => `<li><span>${what}</span> <b>${outcome}</b></li>`).join('')}</ul>` : ''}
       </div>
       ${page === 'home' ? '' : '<nav class="toc" aria-labelledby="toc-title" hidden><h2 id="toc-title">Table of contents</h2><ul></ul></nav>'}
     </section>`;
