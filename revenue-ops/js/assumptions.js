@@ -54,28 +54,29 @@ export const firstWorkspaces = (employees) => Math.max(1, Math.round(employees /
 // PLACEHOLDER: the percentage is made up.
 export const REFERRAL = { commission: 0.2 };
 
-// Software currently in the GTM stack, by type, and what each is for.
-const STACK = {
+// Software currently in the GTM stack, by type, and what each is for. The Admin page lists it too.
+// Last is who owns our enterprise account: Eli, Jordan, or Darren. PLACEHOLDER: who owns which is made up.
+export const STACK = {
   Prospecting: [
-    ['Clay', 'Data enrichment, lead research, list building, and territory mapping'],
-    ['LinkedIn Sales Navigator', 'Finding prospects and building lead lists'],
-    ['RB2B', 'Website visitors'],
+    ['Clay', 'Data enrichment, lead research, list building, and territory mapping', 'Eli'],
+    ['LinkedIn Sales Navigator', 'Finding prospects and building lead lists', 'Jordan'],
+    ['RB2B', 'Website visitors', 'Darren'],
   ],
   'Calls, meetings, and chat': [
-    ['Nooks', 'Online calling and AI dialer'],
-    ['Fireflies', 'Calls'],
-    ['Fathom', 'Calls'],
-    ['Slack', 'Customer and internal chats'],
+    ['Nooks', 'Online calling and AI dialer', 'Jordan'],
+    ['Fireflies', 'Calls', 'Eli'],
+    ['Fathom', 'Calls', 'Darren'],
+    ['Slack', 'Customer and internal chats', 'Eli'],
   ],
   'Customers and billing': [
-    ['HubSpot', 'Deals and lifecycle management'],
-    ['PostHog', 'Signups and credit usage'],
-    ['Orb', 'Billing'],
+    ['HubSpot', 'Deals and lifecycle management', 'Jordan'],
+    ['PostHog', 'Signups and credit usage', 'Darren'],
+    ['Orb', 'Billing', 'Eli'],
   ],
   'AI assistants': [
-    ['Claude', 'AI assistant for research, writing, and analysis'],
-    ['Codex', 'AI coding agent'],
-    ['Grokbot', 'AI assistant'],
+    ['Claude', 'AI assistant for research, writing, and analysis', 'Darren'],
+    ['Codex', 'AI coding agent', 'Jordan'],
+    ['Grokbot', 'AI assistant', 'Eli'],
   ],
 };
 
@@ -153,7 +154,8 @@ const pricingBox = (n) => box(n, 'Pricing model', `
       <div class="as-plans">${PLANS.map(planHtml).join('')}</div>`);
 
 const stackBox = (n) => box(n, 'Software stack', `
-      <div class="as-types">${Object.entries(STACK).map(([type, tools]) => `<section><h4>${type}</h4>${list(tools)}</section>`).join('')}</div>`);
+      <p class="as-lead">Click a tool to see who owns the account and ask for access.</p>
+      <div class="as-types">${Object.entries(STACK).map(([type, tools]) => `<section><h4>${type}</h4><ul class="as-stack">${tools.map(([name, what]) => `<li><button type="button" data-tool="${name}" aria-haspopup="dialog"><b>${name}</b>${what}</button></li>`).join('')}</ul></section>`).join('')}</div>`);
 
 const salesBox = (n) => box(n, 'Our sales process', `
       <ol class="as-stack as-steps">${SALES_PROCESS.map((s) => `<li><b>${s.name}</b>${s.what}</li>`).join('')}</ol>

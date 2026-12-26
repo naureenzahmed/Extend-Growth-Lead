@@ -1,6 +1,7 @@
 import { ACCOUNTS, CONTACTS, NO_CONTACT, REPS } from './data.js';
 import { downloadCsv } from './shared.js';
 import { whyHtml } from './why.js';
+import { STACK } from '../revenue-ops/js/assumptions.js';
 
 // What was picked here is kept in this browser.
 const KEY = 'gtm-ops-admin';
@@ -71,14 +72,9 @@ function senderSection(channel) {
 }
 
 /* ---------- Connectors ---------- */
-// The software we use. Connect and Disconnect only change what this page shows; nothing is linked yet.
-const CONNECTORS = [
-  { name: 'HubSpot', use: 'CRM and email sequencing' },
-  { name: 'LinkedIn Sales Navigator', use: 'Finding prospects, connection requests, and messages' },
-  { name: 'Sybill', use: 'Sales call notes and follow-ups' },
-  { name: 'Granola', use: 'Meeting notes' },
-  { name: 'Nooks', use: 'Online calling and AI dialer' },
-];
+// The software we use, which is the Software stack on the home page. Connect and Disconnect only change what this
+// page shows; nothing is linked yet.
+const CONNECTORS = Object.values(STACK).flat().map(([name, use]) => ({ name, use }));
 
 function connectorSection() {
   return `

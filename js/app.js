@@ -21,6 +21,7 @@ import { assumptionsView } from '../revenue-ops/js/assumptions.js';
 import { PAGES as REVENUE_PAGES, renderRevenue, lookupCustomer } from '../revenue-ops/js/app.js';
 import { renderTiming } from '../revenue-ops/js/timing.js';
 import { setCompanyLookup } from './companyPanel.js';
+import { wireStack } from './softwareDialog.js';
 
 // What the company panel shows for an account: its owner and the people mapped there.
 const BY_NAME = new Map([...ACCOUNTS, ...NO_CONTACT].map((a) => [a.name, a]));
@@ -167,6 +168,7 @@ function renderHome(main) {
         </div>
         ${whyHtml('home')}
         ${assumptionsView()}`;
+  wireStack(main, toast);
 }
 
 function renderShell(root, page, view) {
