@@ -204,7 +204,7 @@ export function renderAds(el) {
     ${table('Company', met.map((m) => ({ ...m, name: companyLink(m.company) })), [
       ['Campaign', (m) => m.campaign, 'text'],
       ['Booked on', (m) => fmtDate(dateOf(m.day)), 'text'],
-      ['GTM associate', (m) => m.book || 'Customer in Revenue Operations', 'text'],
+      ['GTM associate', (m) => m.book || 'Customer in Growth Operations', 'text'],
     ], 'No meetings from ads in this period.')}
     <p class="mx-foot">Sample data. The meetings are the ones earned by Google Ads on Performance. Spend, clicks, and which campaign earned each meeting are made up until Google Ads is connected.</p>`,
     };

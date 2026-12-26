@@ -6,8 +6,8 @@
 const WHY = {
   // Home
   home: {
-    label: 'What we sell:',
-    goal: 'Parse, extract, split, and verify your hardest documents with unmatched accuracy. Ship reliable document agents in minutes, not months.',
+    label: 'Built on top of:',
+    goal: '<a href="https://x.com/bolau_/status/2120917378540138707" target="_blank" rel="noopener">Uatu Version 2, publicly available on X</a>',
   },
 
   // Sales Operations
@@ -118,7 +118,7 @@ const WHY = {
     ],
   },
 
-  // Revenue Operations
+  // Growth Operations
   'revenue-forecasting': {
     goal: 'Know where our revenue comes from and how to get more.',
     points: [

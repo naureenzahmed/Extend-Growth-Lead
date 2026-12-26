@@ -361,7 +361,7 @@ button.role:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
 .empty-box { border: 1px solid var(--line); border-radius: 8px; padding: 18px; text-align: center; color: var(--muted); font-size: 14px; margin-top: 14px; }
 
 /* ---------- Activity Mapping ---------- */
-/* What the pivot table (css/pivot.css) takes from the Revenue Operations styles. */
+/* What the pivot table (css/pivot.css) takes from the Growth Operations styles. */
 .pv-card { background: var(--card); border-radius: var(--radius); padding: 28px 28px 18px; }
 .pv-card .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
 .pv-card h2 { margin: 0; font-size: 18px; font-weight: 500; }

@@ -18,6 +18,13 @@
 .plg-menu { font-family: var(--mono); }
 .plg-menu.on { background-color: var(--ink); color: #fafaf9; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23fafaf9' stroke-width='1.4'/%3E%3C/svg%3E"); }
 .plg-menu option { background: var(--card); color: var(--text); }
+.plg-drop { position: relative; }
+.plg-drop .plg-menu { min-width: 172px; text-align: left; cursor: pointer; border-color: transparent; }
+.plg-drop .plg-menu:not(.on) { background-color: var(--unaware-bg); color: #67625d; }
+.plg-options { position: absolute; z-index: 5; top: calc(100% + 8px); left: 0; min-width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, .1); padding: 6px; }
+.plg-options button { display: block; width: 100%; border: 0; background: none; text-align: left; white-space: nowrap; font-size: 16px; color: #67625d; border-radius: 6px; padding: 9px 14px; cursor: pointer; }
+.plg-options button:is(:hover, :focus-visible) { background: var(--unaware-bg); color: var(--text); outline: none; }
+.plg-options [aria-checked="true"] { color: var(--text); font-weight: 500; }
 
 /* A row. The company name's button covers the whole top, with the score above it so it can be changed. */
 .plg-row { margin-bottom: 14px; }
@@ -58,12 +65,6 @@
 .plg-tag.green { background: #e0f0e6; color: #1d6b43; }
 .plg-tag.amber { background: #fbecc8; color: #7a5412; }
 
-/* The scores load in once, the first time the page opens. */
-.plg.loading .plg-score::after { content: ''; position: absolute; inset: 0; border-radius: 6px; pointer-events: none; background: linear-gradient(90deg, #ecebea 30%, #f8f7f6 50%, #ecebea 70%) 0 0 / 300% 100%; animation: plg-shine .7s linear 2, plg-gone .25s 1.2s forwards; }
-@keyframes plg-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
-@keyframes plg-gone { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .plg.loading .plg-score::after { display: none; } }
-
 /* ---------- An open row ---------- */
 .plg-detail { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; margin-top: 6px; }
 .plg-cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px 40px; }
@@ -78,7 +79,6 @@
 .plg-time { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 18px; }
 .plg-line { display: grid; grid-template-columns: 76px 1fr; align-items: center; font-family: var(--mono); font-size: 13px; text-transform: uppercase; color: var(--muted); height: 34px; }
 .plg-line div { position: relative; height: 1px; background: var(--edge); margin-right: 14px; }
-.plg-line em { position: absolute; left: 0; top: -11px; background: var(--card); padding-right: 12px; font-style: normal; text-transform: none; }
 .plg-line i { position: absolute; top: -6px; margin-left: -6px; }
 .plg-time i { width: 13px; height: 13px; border-radius: 50%; background: #35794f; box-sizing: border-box; }
 .plg-time i.feature { background: #6e4fd0; }

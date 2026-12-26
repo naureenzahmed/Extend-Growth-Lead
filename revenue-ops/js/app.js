@@ -51,7 +51,7 @@ export const PAGES = {
 
 // Drawn by js/app.js, which also handles the address and passes in the side menu.
 export function renderRevenue(root, page, { toast, menu }) {
-  document.title = `${PAGES[page].label} · Revenue Operations`;
+  document.title = `${PAGES[page].label} · Growth Operations`;
 
   root.innerHTML = `
     <div class="shell">

@@ -59,7 +59,7 @@ export function renderTiming(el, { toast }) {
     renderTimingAccount(el, account, { toast });
     return;
   }
-  document.title = 'Timing Engine · Revenue Operations';
+  document.title = 'Timing Engine · Growth Operations';
 
   const mem = load();
   const all = timingAccounts()[ui.tab];

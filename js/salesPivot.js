@@ -56,7 +56,7 @@ export function companies() {
 
 const { goal, use, docType, month } = FIELDS;
 
-// The fields, listed under the same kind of headings as the pivot table in Revenue Operations.
+// The fields, listed under the same kind of headings as the pivot table in Growth Operations.
 const KIND = 'What they need';
 const PROGRESS = 'Progress';
 const WHERE = 'Who and where';

@@ -71,7 +71,7 @@ body :is(.main, .home) { padding-bottom: 110px; } /* so the button never covers 
   .home .as-stack { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 }
 
-/* ---------- Assumptions, on the site home page and the Revenue Operations home page ---------- */
+/* ---------- Assumptions, on the site home page and the Growth Operations home page ---------- */
 .hypo { margin: 4px 0 0; font-size: 12px; color: var(--muted); font-style: italic; }
 .as-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; margin-top: 20px; }
 .as-box { border: 1px solid var(--line); border-radius: 8px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }

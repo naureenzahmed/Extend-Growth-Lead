@@ -58,7 +58,7 @@ function signalsOf(a) {
   const list = [];
   const add = (h, what, detail, strength) => { if (h < 14 * DAY) list.push({ h, what, detail, strength }); };
   const first = a.tests.at(-1);
-  if (a.surge) add(a.lastH, 'usage spike (2x+)', `${a.week} tests this week, ${a.weekBefore} the week before`, 72);
+  if (a.surge) add(a.lastH, 'usage spike (2x+)', 'processor runs doubled this week', 72);
   if (a.users > 1 && a.tests.length > 1) add(a.tests[1].h, 'multiple users active', `${a.users} teammates running workflows`, 64);
   const feature = a.tests.find((e) => e.type === 'feature');
   if (feature) add(feature.h, 'created evaluation set', `${a.samples} sample documents uploaded`, 58);
@@ -77,8 +77,8 @@ const comm = (h, type, text) => ({ h, type, text });
 const FIRST = [
   { name: 'Lumen Ledger', score: 'High', lastH: 1, signupH: 33.3 * DAY, quietDays: 21, users: 3, owner: OWNERS[0], industry: 'Fintech', size: 48, samples: 40,
     uses: ['extract', 'classify', 'parse'], cares: ['accuracy', 'latency'], start: 'AI-assisted code', heard: 'LinkedIn', credits: 12400,
-    tests: tests(t('run', 1, 26, 74, 101, 235, 295), t('feature', 161)), visits: { h: 50, n: 3 },
-    comms: [comm(54, 'message', 'Maya sent a LinkedIn message about table accuracy'), comm(134, 'opened', 'They opened the extraction accuracy guide'), comm(208, 'sent', 'Theo shared the extraction accuracy guide'), comm(640, 'sent', 'Theo sent a check-in email'), comm(742, 'opened', 'They opened the onboarding email'), comm(790, 'sent', 'Maya sent the onboarding email')],
+    tests: tests(t('run', 1, 26, 74, 101, 235, 295), t('feature', 50)), visits: { h: 78, n: 3 },
+    comms: [comm(54, 'sent', 'Maya replied to their onboarding email'), comm(134, 'opened', 'They opened the extraction accuracy guide'), comm(208, 'sent', 'Theo shared the extraction accuracy guide'), comm(640, 'sent', 'Theo sent a check-in email'), comm(742, 'opened', 'They opened the onboarding email'), comm(790, 'sent', 'Maya sent the onboarding email')],
     feedback: [{ id: 'EXT-1042', what: REQUESTS[0] }], next: 'Offer a working session on table extraction accuracy while their evaluation is still running.' },
   { name: 'Pinecrest Health', score: 'Medium', lastH: 2, signupH: 52, users: 1, industry: 'Healthcare', size: 120, uses: ['parse'], cares: ['accuracy'], start: 'Dashboard', heard: 'X', tests: tests(t('run', 2, 27, 49)), comms: [] },
   { name: 'Saltbox Studio', score: 'Not a fit', lastH: 3, signupH: 3, users: 1, industry: 'Design', size: 4, uses: [], cares: [], tests: [], comms: [] },

@@ -1,6 +1,6 @@
 # Extend-Growth-Lead
 
-A sales and revenue operations prototype. Static site (no build step). Run locally with `python3 dev-server.py 8160` and open http://localhost:8160.
+A sales and growth operations prototype. Static site (no build step). Run locally with `python3 dev-server.py 8160` and open http://localhost:8160.
 
 Everything in it is sample data: the customers, the team, the revenue, the workspaces, the usage and the prospects are all placeholders.
 

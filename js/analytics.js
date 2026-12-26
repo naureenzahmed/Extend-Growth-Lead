@@ -104,7 +104,7 @@ export function answer(text, accounts, from) {
   };
 }
 
-// The box, also used above Customers in Revenue Operations (revenue-ops/js/customer-analytics.js).
+// The box, also used above Customers in Growth Operations (revenue-ops/js/customer-analytics.js).
 // ui.chat is the conversation, ui.draft what is typed but not sent.
 export function analyticsBox(ui, examples = EXAMPLES) {
   return `

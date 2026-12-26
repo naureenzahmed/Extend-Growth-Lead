@@ -86,6 +86,9 @@ body .home .why {
 }
 body .home .why h2 { color: #1f4e96; }
 body .home .why-goal { font-size: 36px; }
+body .home .why-goal a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
+body .home .why-goal a:hover { color: #1f4e96; }
+body .home .why-goal a:focus-visible { outline: 2px solid #1f4e96; outline-offset: 4px; }
 @media (max-width: 600px) { body .home .why { padding: 24px 20px; } body .home .why-goal { font-size: 28px; } }
 
 /* ---------- Icons: a line icon in a thin square ---------- */

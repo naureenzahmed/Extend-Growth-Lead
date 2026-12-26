@@ -1,4 +1,4 @@
-// Pivot table at the top of Activity Mapping in Revenue Operations and Sales Operations, laid out like
+// Pivot table at the top of Activity Mapping in Growth Operations and Sales Operations, laid out like
 // Excel: a fields panel on the left (Filters, Columns, Rows, Values) and the
 // table on the right. Fields can be dragged between areas or set from the
 // menus. The layout you pick is remembered in this browser.

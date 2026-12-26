@@ -14,7 +14,6 @@ const SORTS = {
   usage: ['Usage', (x, y) => y.points - x.points || x.lastH - y.lastH],
 };
 const ui = { tab: 'inbox', days: 30, score: '', owner: '', temp: '', sort: 'recent', open: '', limit: PAGE };
-let first = true; // the scores load in the first time the page is opened
 let backTo = ''; // the account to return to when leaving its page
 let searchAt = ''; // what was in the search box when the account page opened
 
@@ -24,8 +23,37 @@ export const scoreOf = (a, mem) => mem.plg?.score?.[a.name] || a.score;
 export const agoText = (h) => (h < DAY ? `${Math.max(1, Math.round(h))}h ago` : `${Math.floor(h / DAY)}d ago`);
 
 const pill = (attr, value, label, on) => `<button type="button" class="plg-pill ${on ? 'on' : ''}" ${attr}="${value}" aria-pressed="${on}">${label}</button>`;
-const menu = (key, label, options) => `<select class="select small-sq plg-menu ${ui[key] && key !== 'sort' ? 'on' : ''}" data-menu="${key}" aria-label="${label}">
-  ${options.map(([v, name]) => `<option value="${v}" ${ui[key] === v ? 'selected' : ''}>${name}</option>`).join('')}</select>`;
+// A dropdown: a button that opens a small list under it. wireMenus() makes it work.
+const menu = (key, label, options) => {
+  const now = options.find(([v]) => v === ui[key])[1];
+  return `<div class="plg-drop">
+    <button type="button" class="select small-sq plg-menu ${ui[key] && key !== 'sort' ? 'on' : ''}" data-menu="${key}" aria-haspopup="menu" aria-expanded="false" aria-label="${label}: ${now}">${now}</button>
+    <div class="plg-options" role="menu" aria-label="${label}" hidden>
+      ${options.map(([v, name]) => `<button type="button" role="menuitemradio" aria-checked="${v === ui[key]}" tabindex="-1" data-pick="${key}" data-value="${v}">${name}</button>`).join('')}
+    </div></div>`;
+};
+
+const closeMenus = () => document.querySelectorAll('.plg-options:not([hidden])').forEach((x) => { x.hidden = true; x.previousElementSibling.setAttribute('aria-expanded', 'false'); });
+// Registered once, since the page redraws.
+document.addEventListener('click', (e) => { if (!e.target.closest('.plg-drop')) closeMenus(); });
+
+function wireMenus(el) {
+  el.querySelectorAll('.plg-drop').forEach((drop) => {
+    const [button, list] = drop.children;
+    const items = [...list.children];
+    const open = () => { closeMenus(); list.hidden = false; button.setAttribute('aria-expanded', 'true'); (items.find((x) => x.getAttribute('aria-checked') === 'true') || items[0]).focus({ preventScroll: true }); };
+    button.addEventListener('click', () => (list.hidden ? open() : closeMenus()));
+    drop.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') { closeMenus(); return; }
+      if (e.key === 'Escape' && !list.hidden) { closeMenus(); button.focus(); return; }
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      if (list.hidden) open();
+      else items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
+    });
+  });
+}
 
 function rowHtml(a) {
   const open = ui.open === a.slug;
@@ -56,8 +84,7 @@ function lineHtml(label, events, names) {
   const shown = events.filter((e) => e.h <= 14 * DAY);
   const text = shown.map((e) => `${names[e.type]}, ${agoText(e.h)}`);
   return `<div class="plg-line"><span>${label}</span><div role="img" aria-label="${label}: ${text.join('; ') || 'nothing in the last 14 days'}">
-    ${shown.map((e, i) => `<i class="${e.type}" style="left:${(100 - (e.h / (14 * DAY)) * 100).toFixed(1)}%" title="${text[i]}"></i>`).join('')}
-    ${shown.length ? '' : '<em>Nothing in the last 14 days</em>'}</div></div>`;
+    ${shown.map((e, i) => `<i class="${e.type}" style="left:${(100 - (e.h / (14 * DAY)) * 100).toFixed(1)}%" title="${text[i]}"></i>`).join('')}</div></div>`;
 }
 
 function detailHtml(a) {
@@ -72,13 +99,13 @@ function detailHtml(a) {
             ${fact('Start mode', a.start)}
             ${fact('Heard via', a.heard)}
           </dl>` : '<p class="plg-sub">They skipped the questionnaire.</p>'}
-          <div class="plg-steps">${a.steps.map(([name, done]) => `<span class="plg-chip ${done ? 'done' : 'todo'}">${done ? '✓ ' : ''}${name}${done ? '' : ': not yet'}</span>`).join('')}</div>
+          <div class="plg-steps">${a.steps.map(([name, done]) => `<span class="plg-chip ${done ? 'done' : 'todo'}">${done ? '✓' : '○'} ${name}</span>`).join('')}</div>
         </section>
         <section>
           <h3>Account</h3>
           <dl>
             ${fact('Owner', a.owner || '<span class="plg-none">Unassigned</span>')}
-            ${fact('Usage', `<b>Testing score ${a.points}</b> · ${a.temp}`)}
+            ${fact('Usage', `<b>Testing score ${a.points}</b>`)}
             ${fact('Activity', a.lastH < DAY ? 'Active today' : `Last active ${agoText(a.lastH)}`)}
             ${fact('Outreach', a.inSequence ? '<span class="plg-good">In sequence</span>' : 'Untouched')}
             ${fact('', `<a class="plg-link" href="#sales-plg-${a.slug}">Open account page →</a>`)}
@@ -89,7 +116,7 @@ function detailHtml(a) {
         <h3>Timeline · last 14 days</h3>
         ${lineHtml('Test', a.tests, TEST_NAMES)}
         ${lineHtml('Comms', a.comms, COMM_NAMES)}
-        <p class="plg-key">${Object.entries({ ...TEST_NAMES, ...COMM_NAMES }).map(([k, name]) => `<span><i class="${k}"></i>${name}</span>`).join('')}</p>
+        ${[...a.tests, ...a.comms].some((e) => e.h <= 14 * DAY) ? `<p class="plg-key">${Object.entries({ ...TEST_NAMES, ...COMM_NAMES }).map(([k, name]) => `<span><i class="${k}"></i>${name}</span>`).join('')}</p>` : ''}
       </section>
     </div>`;
 }
@@ -117,7 +144,7 @@ export function renderPlg(el, { search, toast }) {
     .sort(SORTS[ui.sort][1]);
 
   el.innerHTML = `
-    <div class="plg ${first ? 'loading' : ''}">
+    <div class="plg">
       <div class="plg-head">
         <h1>${STAR}PLG Inbox</h1>
         <span class="plg-count" role="status">${rows.length} ${rows.length === 1 ? 'account' : 'accounts'}</span>
@@ -139,7 +166,6 @@ export function renderPlg(el, { search, toast }) {
       ${rows.slice(0, ui.limit).map(rowHtml).join('') || '<div class="empty-view">No accounts match.</div>'}
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
     </div>`;
-  first = false;
 
   // Redraws, then puts the keyboard back where it was.
   const redraw = (focus) => { renderPlg(el, { search, toast }); if (focus) el.querySelector(focus)?.focus({ preventScroll: true }); };
@@ -148,7 +174,8 @@ export function renderPlg(el, { search, toast }) {
   pick('data-tab', 'tab');
   pick('data-days', 'days', Number);
   pick('data-filter', 'score');
-  on('data-menu', 'change', (key, x) => { Object.assign(ui, { [key]: x.value, limit: PAGE }); redraw(`[data-menu="${key}"]`); });
+  wireMenus(el);
+  on('data-pick', 'click', (key, x) => { Object.assign(ui, { [key]: x.dataset.value, limit: PAGE }); redraw(`[data-menu="${key}"]`); });
   on('data-open', 'click', (s) => { ui.open = ui.open === s ? '' : s; redraw(`[data-open="${s}"]`); });
   on('data-score', 'change', (name, x) => { remember(mem, 'score', name, x.value); toast(`${name} scored ${x.value}`); redraw(`[data-score="${name}"]`); });
   el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit += PAGE; redraw(); });

@@ -51,7 +51,7 @@ export function allMeetings(mem) {
     const closed = a.history.lostDate ? dayNumber(isoDate(new Date(a.history.lostDate))) : LAST - 30 - Math.floor(r() * 610);
     return upTo(stage, closed - 5 - Math.floor(r() * 20), lead);
   });
-  // The clients in Revenue Operations went through every stage before they started.
+  // The clients in Growth Operations went through every stage before they started.
   for (const c of CUSTOMERS) list.push(...upTo(STATUSES[STATUSES.length - 1], dayNumber(c.startDate) - 14, { company: c.company, account: null, book: '' }));
   cache = { key, list };
   return list;

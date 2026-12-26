@@ -86,7 +86,7 @@ const FEEDBACK = {
 // The side menu, in order.
 const SECTIONS = [
   { key: 'sales', label: 'Sales Operations', pages: VIEWS },
-  { key: 'revenue', label: 'Revenue Operations', pages: REVENUE_PAGES },
+  { key: 'revenue', label: 'Growth Operations', pages: REVENUE_PAGES },
   { key: 'marketing', label: 'Marketing', pages: MARKETING },
   { key: 'feedback', label: 'Product Feedback', pages: FEEDBACK },
 ];
@@ -97,7 +97,7 @@ function route() {
   // Page names are plain, like #sales-queue, so links to them work on the published page too.
   // Older links looked like #/sales/queue, and before that #/gtm/queue.
   const [page, sub] = location.hash.replace(/^#\/?/, '').replace(/^gtm/, 'sales').split(/[/-]/);
-  // Revenue Operations opens on its first page, Forecasting & Client Management.
+  // Growth Operations opens on its first page, Forecasting & Client Management.
   // Two pages moved: Qualification is now part of Activity Mapping, and My Accounts part of Accounts.
   const moved = { qualification: 'matrix', myAccounts: 'accounts' };
   if (page === 'sales') return { page, view: moved[sub] || (VIEWS[sub] ? sub : 'queue') };
@@ -111,7 +111,7 @@ function render() {
   const r = route();
   const root = document.getElementById('root');
   // The two halves of the site have their own styles; only one set is on at a time. The Timing Engine is in
-  // Revenue Operations but uses the Sales styles, since it shares its account page and pop-ups with the PLG Inbox.
+  // Growth Operations but uses the Sales styles, since it shares its account page and pop-ups with the PLG Inbox.
   const revenueLook = r.page === 'revenue' && r.view !== 'timing';
   document.getElementById('css-sales').media = revenueLook ? 'not all' : 'all';
   document.getElementById('css-revenue').media = revenueLook ? 'all' : 'not all';

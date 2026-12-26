@@ -4,7 +4,7 @@ import { FIRST_NAMES, INITIALS } from './names.js';
 import { isShared, openStore } from './companyStore.js';
 
 // The company panel. It slides in from the right wherever a company name is clicked, in both
-// Sales Operations and Revenue Operations. Use companyLink() to make a name clickable.
+// Sales Operations and Growth Operations. Use companyLink() to make a name clickable.
 // A button with data-company and data-glow="workspaces" opens it at the customer's workspaces, with that section glowing.
 // Starting details are made up. Edits and added activities go to companyStore.js.
 

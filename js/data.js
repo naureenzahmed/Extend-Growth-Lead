@@ -12,7 +12,7 @@ export const SIZES = ['1–10', '11–50', '51–200', '201+'];
 export const STAGES = ['Hot', 'Engaged', 'Aware', 'Unaware'];
 
 // What a company makes. share is how many of the sample companies do, and goal is what they would most often
-// use us for, one of the goals in Revenue Operations (workspaces-data.js).
+// use us for, one of the goals in Growth Operations (workspaces-data.js).
 export const AREAS = [
   { name: 'Business software', share: 0.22, goal: 'Extract data' },
   { name: 'Developer tools', share: 0.09, goal: 'Parse documents' },
