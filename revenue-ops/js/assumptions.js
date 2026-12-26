@@ -60,7 +60,6 @@ const STACK = [
   { name: 'Clay', use: 'Data enrichment and lead research' },
   { name: 'LinkedIn Sales Navigator', use: 'Finding prospects and building lead lists' },
   { name: 'Nooks', use: 'Online calling and AI dialer' },
-  { name: 'Sybill', use: 'Sales call notes and follow-ups' },
   { name: 'Fireflies', use: 'Calls' },
   { name: 'Fathom', use: 'Calls' },
   { name: 'Granola', use: 'Meeting notes' },
