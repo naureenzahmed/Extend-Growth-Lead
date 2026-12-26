@@ -4,7 +4,7 @@ import { markIcon } from '../../js/sideMenu.js';
 import { PLAN_NAMES } from './customer-list.js';
 
 // Pricing: Extend charges for credits. Pay As You Go is the public price on extend.ai/pricing. Growth and Enterprise
-// have custom prices there, so ASSUMPTION: Growth pays 2/3 of it for each credit, and Enterprise pays 1/2.
+// have custom prices there, so ASSUMPTION: Growth gets its maximum discount of 30%, and Enterprise its 50%.
 // Change a number here and every page follows. If the new prices can't add up to the monthly figures in
 // forecasting.js exactly, the workspaces come as close as they can.
 export const CREDIT_PRICE = 0.01;
@@ -24,13 +24,13 @@ export const PRICING = {
     example: 1,
   },
   growth: {
-    of: 2 / 3, most: 30, least: 1000, rate: '2/3 of the Pay As You Go price', tag: 'Custom', who: 'For teams scaling their document volume.',
+    of: 0.7, most: 30, least: 1000, rate: '30% maximum discount', tag: 'Custom', who: 'For teams scaling their document volume.',
     lead: 'Everything in Pay As You Go, plus',
     includes: [FREE_CREDITS, 'Custom credit volume', 'Private Slack Channel support', 'Volume discounts available', 'Higher rate limits', 'Custom data retention', 'HIPAA Compliance and BAA'],
     after: 'Custom per-credit pricing',
   },
   enterprise: {
-    of: 1 / 2, most: 50, least: 5000, rate: '1/2 of the Pay As You Go price', tag: 'Custom', who: 'For organizations operating at scale.',
+    of: 1 / 2, most: 50, least: 5000, rate: '50% maximum discount', tag: 'Custom', who: 'For organizations operating at scale.',
     lead: 'Everything in Growth, plus',
     includes: [FREE_CREDITS, 'BYOC (your VPC) and Hybrid deployments', 'Custom MSA, DPA, & SLAs', 'SSO and SAML', 'Advanced RBAC', 'Multiple workspaces', 'Custom models', 'Custom rate limits', 'Dedicated support'],
     after: 'Custom per-credit pricing',
@@ -42,7 +42,7 @@ export const commitmentOf = (plan) => (PRICING[plan].least ? `${money(PRICING[pl
 export const creditPriceOf = (plan) => CREDIT_PRICE * PRICING[plan].of;
 // What a workspace costs each month.
 export const priceOf = (plan) => Math.round(creditPriceOf(plan) * CREDITS_PER_WORKSPACE);
-// $0.01, $0.00667, $0.005
+// $0.01, $0.007, $0.005
 export const creditText = (plan) => `$${Number(creditPriceOf(plan).toPrecision(3))}`;
 
 // About how many workspaces a new client starts with: one for every 50 employees, and at least one. SAMPLE DATA.

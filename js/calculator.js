@@ -7,22 +7,19 @@ import { whyHtml } from './why.js';
 
 // ASSUMPTION: the plan we suggest, by how many workspaces they need.
 export const suggested = (workspaces) => (workspaces <= 1 ? 'payg' : workspaces < 10 ? 'growth' : 'enterprise');
-const MOST_OFF = 50; // the highest extra discount that can be entered, in percent
-const START = { company: '', workspaces: 4, credits: CREDITS_PER_WORKSPACE, off: 0, plan: '' };
+const START = { company: '', workspaces: 4, credits: CREDITS_PER_WORKSPACE, plan: '' };
 const ui = { ...START };
 
 const FIELDS = {
   workspaces: ['Workspaces', 'One workspace is one document workflow', 1, 1000, 1],
   credits: ['Credits a month, for each workspace', `An average workspace uses ${CREDITS_PER_WORKSPACE.toLocaleString('en-US')}`, 0, 100000000, 10000],
-  off: ['Extra discount, in percent', `Growth and Enterprise only, up to ${MOST_OFF}`, 0, MOST_OFF, 1],
 };
 const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
 const count = (n, one) => `${n.toLocaleString('en-US')} ${n === 1 ? one : `${one}s`}`;
 
 function quote(plan) {
   const credits = ui.workspaces * ui.credits;
-  const list = credits * creditPriceOf(plan);
-  const month = list * (1 - (plan === 'payg' ? 0 : ui.off / 100));
+  const month = credits * creditPriceOf(plan);
   return { credits, month, year: month * 12, saves: credits * creditPriceOf('payg') * 12 - month * 12 };
 }
 
@@ -41,9 +38,10 @@ function resultHtml() {
         <span class="pc-who">${PRICING[p].who}</span>
         <b>${money(x.month)}</b><span>a month</span>
         <span class="pc-year">${money(x.year)} a year</span>
-        <span>${creditText(p)} per credit${p !== 'payg' && ui.off ? `, less ${ui.off}%` : ''}</span>
+        <span>${creditText(p)} per credit</span>${PRICING[p].most ? `
+        <span>${PRICING[p].rate}</span>` : ''}
         <span>${PRICING[p].least ? `Minimum of ${commitmentOf(p)}` : 'No minimum commitment'}</span>
-        <span class="pc-saves">${x.saves > 0.5 ? `Saves ${money(x.saves)} a year` : p === 'payg' ? 'The public price' : 'Same price'}</span></button>`;
+        <span class="pc-saves">${x.saves > 0.5 ? `Saves ${money(x.saves)} a year` : p === 'payg' ? PRICING.payg.rate : 'Same price'}</span></button>`;
     }).join('')}</div>
     <section class="plg-detail pc-quote">
       <h3>Quote</h3>
@@ -66,7 +64,7 @@ const quoteText = () => {
     `Extend quote${ui.company.trim() ? ` for ${ui.company.trim()}` : ''}`,
     `Plan: ${PLAN_NAMES[plan]}`,
     `Usage: ${count(ui.workspaces, 'workspace')}, ${count(q.credits, 'credit')} a month`,
-    `Price per credit: ${creditText(plan)}${plan !== 'payg' && ui.off ? `, less ${ui.off}%` : ''}`,
+    `Price per credit: ${creditText(plan)}`,
     `Monthly: ${money(q.month)}`, `Yearly: ${money(q.year)}`, `Minimum commitment: ${commitmentOf(plan)}`, `Included: ${included(plan)}`,
   ].join('\n');
 };
@@ -86,7 +84,7 @@ export function renderCalculator(el, { toast }) {
         </form>
         <div class="pc-out" aria-live="polite"></div>
       </div>
-      <p class="mx-foot">Pay As You Go is the public price on extend.ai. Growth and Enterprise are assumed to be 2/3 and 1/2 of it. The 10,000 free credits to get started are left out of the totals.</p>
+      <p class="mx-foot">Pay As You Go is the public price on extend.ai. Growth and Enterprise are shown at their maximum discounts, ${PRICING.growth.most}% and ${PRICING.enterprise.most}%. The 10,000 free credits to get started are left out of the totals.</p>
     </div>`;
   const form = el.querySelector('form');
   const out = el.querySelector('.pc-out');
