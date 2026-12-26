@@ -1,4 +1,8 @@
 import { ME, ACCOUNTS, NO_CONTACT } from './data.js';
+import { renderMission } from './mission.js';
+import { renderCalculator } from './calculator.js';
+import { renderDeck, renderPager } from './collateral.js';
+import { renderDefect, renderRequest } from './feedback.js';
 import { renderQueue } from './queue.js';
 import { renderPlg } from './plg.js';
 import { renderPipeline } from './pipeline.js';
@@ -8,11 +12,13 @@ import { renderEnrichment } from './enrichment.js';
 import { renderPerformance } from './performance.js';
 import { renderAdmin } from './admin.js';
 import { renderSocials, renderAds, renderLanding, renderEvents } from './marketing.js';
+import { renderMarketingPerformance } from './marketingPerformance.js';
 import { markIcon, siteLogo, sideMenu, wireMenu } from './sideMenu.js';
 import { whyHtml } from './why.js';
 import { bindToc, bindToTop, openSection } from './toc.js';
 import { assumptionsView } from '../revenue-ops/js/assumptions.js';
 import { PAGES as REVENUE_PAGES, renderRevenue, lookupCustomer } from '../revenue-ops/js/app.js';
+import { renderTiming } from '../revenue-ops/js/timing.js';
 import { setCompanyLookup } from './companyPanel.js';
 
 // What the company panel shows for an account: its owner and the people mapped there.
@@ -25,6 +31,10 @@ setCompanyLookup((name) => {
 
 // The Sales Operations pages, in menu order. Icon colour comes from --icon in css/site.css.
 const VIEWS = {
+  mission: {
+    label: 'Mission Control', render: renderMission,
+    icon: '<circle cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="2.2"/><path d="M11 1.8V6M11 16v4.2M1.8 11H6M16 11h4.2"/>',
+  },
   queue: {
     label: 'Priority Lead List', render: renderQueue,
     icon: '<path d="M3 15 8 10l3 3 7-7"/><path d="M14 6h4v4"/>',
@@ -33,9 +43,17 @@ const VIEWS = {
     label: 'PLG Inbox', render: renderPlg,
     icon: '<path d="m11 2.5 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9-4.3-4.1 5.9-.8Z"/>',
   },
+  timing: {
+    label: 'Timing Engine', render: renderTiming,
+    icon: '<circle cx="11" cy="12.5" r="7"/><path d="M11 8.5v4l2.5 1.5M8.5 2.5h5M11 2.5v3"/>',
+  },
   pipeline: {
     label: 'Weekly Pipeline', render: renderPipeline,
     icon: '<path d="M3 4h16l-6 7.5V18l-4-2v-4.5Z"/>',
+  },
+  calculator: {
+    label: 'Pricing Calculator', render: renderCalculator,
+    icon: '<rect x="4" y="2.5" width="14" height="17" rx="2"/><path d="M7.5 6.5h7M7.5 11h.1M11 11h.1M14.5 11h.1M7.5 15h.1M11 15h.1M14.5 15h.1"/>',
   },
   accounts: {
     label: 'Accounts', render: renderAccounts,
@@ -60,6 +78,10 @@ const VIEWS = {
 };
 
 const MARKETING = {
+  performance: {
+    label: 'Marketing Performance', render: renderMarketingPerformance,
+    icon: '<path d="M3 19h16"/><path d="M5 19v-5h3v5M10 19V9h3v10M15 19V4h3v15"/>',
+  },
   socials: {
     label: 'Socials Engagement', render: renderSocials,
     icon: '<path d="M4 4h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 18 15h-7l-4.5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 4Z"/><path d="M7 9.5h8"/>',
@@ -77,10 +99,19 @@ const MARKETING = {
     icon: '<rect x="3" y="4.5" width="16" height="14.5" rx="2"/><path d="M3 9h16M7.5 2.5v4M14.5 2.5v4"/>',
   },
 };
-// In the menu but not built yet: give one a render function, like those above, to fill it in.
+const COLLATERAL = {
+  pager: {
+    label: 'One Pager', render: renderPager,
+    icon: '<path d="M5 2.5h8l4.500 4.500v12.500H5Z"/><path d="M13 2.500V7h4.500M8 11h6.500M8 14.500h6.500"/>',
+  },
+  deck: {
+    label: 'Deck Builder', render: renderDeck,
+    icon: '<rect x="2.500" y="4" width="17" height="11" rx="1.500"/><path d="M11 15v4M7.500 19h7M6.500 8h6M6.500 11h9"/>',
+  },
+};
 const FEEDBACK = {
-  request: { label: 'Request Feature', icon: '<circle cx="11" cy="11" r="8"/><path d="M11 7.5v7M7.5 11h7"/>' },
-  defect: { label: 'Report Defect', icon: '<path d="M11 3 20 18.5H2Z"/><path d="M11 9v4.5M11 16v.1"/>' },
+  request: { label: 'Request Feature', render: renderRequest, icon: '<circle cx="11" cy="11" r="8"/><path d="M11 7.5v7M7.5 11h7"/>' },
+  defect: { label: 'Report Defect', render: renderDefect, icon: '<path d="M11 3 20 18.5H2Z"/><path d="M11 9v4.5M11 16v.1"/>' },
 };
 
 // The side menu, in order.
@@ -88,12 +119,15 @@ const SECTIONS = [
   { key: 'sales', label: 'Sales Operations', pages: VIEWS },
   { key: 'revenue', label: 'Growth Operations', pages: REVENUE_PAGES },
   { key: 'marketing', label: 'Marketing', pages: MARKETING },
+  { key: 'collateral', label: 'Collateral Builder', pages: COLLATERAL },
   { key: 'feedback', label: 'Product Feedback', pages: FEEDBACK },
 ];
 
 const state = { search: '' };
 
 function route() {
+  // The Timing Engine moved here from Growth Operations, so its old addresses lead to the new ones.
+  if (/^#\/?revenue[/-]timing/.test(location.hash)) history.replaceState(null, '', location.hash.replace(/^#\/?revenue[/-]timing/, '#sales-timing'));
   // Page names are plain, like #sales-queue, so links to them work on the published page too.
   // Older links looked like #/sales/queue, and before that #/gtm/queue.
   const [page, sub] = location.hash.replace(/^#\/?/, '').replace(/^gtm/, 'sales').split(/[/-]/);
@@ -102,7 +136,7 @@ function route() {
   const moved = { qualification: 'matrix', myAccounts: 'accounts' };
   if (page === 'sales') return { page, view: moved[sub] || (VIEWS[sub] ? sub : 'queue') };
   if (page === 'revenue') return { page, view: REVENUE_PAGES[sub] ? sub : 'forecasting' };
-  const other = { marketing: MARKETING, feedback: FEEDBACK }[page];
+  const other = { marketing: MARKETING, collateral: COLLATERAL, feedback: FEEDBACK }[page];
   if (other) return { page, view: other[sub] ? sub : Object.keys(other)[0] };
   return { page: 'home' };
 }
@@ -110,9 +144,8 @@ function route() {
 function render() {
   const r = route();
   const root = document.getElementById('root');
-  // The two halves of the site have their own styles; only one set is on at a time. The Timing Engine is in
-  // Growth Operations but uses the Sales styles, since it shares its account page and pop-ups with the PLG Inbox.
-  const revenueLook = r.page === 'revenue' && r.view !== 'timing';
+  // The two halves of the site have their own styles; only one set is on at a time.
+  const revenueLook = r.page === 'revenue';
   document.getElementById('css-sales').media = revenueLook ? 'not all' : 'all';
   document.getElementById('css-revenue').media = revenueLook ? 'all' : 'not all';
   if (r.page === 'revenue') { renderRevenue(root, r.view, { toast, menu: sideMenu(SECTIONS, r.page, r.view) }); return; }
@@ -151,8 +184,7 @@ function renderShell(root, page, view) {
 
   const main = root.querySelector('#view');
   const draw = () => {
-    if (v.render) v.render(main, { search: state.search.trim().toLowerCase(), toast });
-    else main.innerHTML = `<h1>${v.label}</h1><div class="empty-view">Not built yet.</div>`;
+    v.render(main, { search: state.search.trim().toLowerCase(), toast });
   };
   draw();
 

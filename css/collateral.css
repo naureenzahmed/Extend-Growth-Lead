@@ -1,0 +1,89 @@
+/* Collateral Builder (js/collateral.js). The form uses the fields in tools.css. Sizes on a sheet are a share of
+   its width (cqw), so it looks the same in the preview and in the PDF. */
+.cb-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 24px; align-items: start; }
+.cb-cols .plg-detail { margin-top: 0; }
+.cb-cols > div > .cb-edit { margin-top: 20px; }
+.cb-checks, .cb-slides { width: 100%; min-width: 0; border: 0; margin: 0; padding: 0; }
+.cb-checks { display: flex; flex-wrap: wrap; gap: 10px 20px; font-size: 16px; }
+.cb-checks legend, .cb-slides legend { font-size: 15px; font-weight: 500; padding: 0; margin-bottom: 8px; }
+.cb-checks label, .cb-check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 16px; }
+.cb input[type='checkbox'] { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+.cb-two { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.cb-two .select { width: 100%; }
+.cb-buttons { display: flex; align-items: center; gap: 18px; }
+.cb .cb-wrong { color: var(--bad-fg); }
+.cb-slides ol { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; }
+.cb-slides li { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 14px; }
+.cb-slides li + li { border-top: 1px solid var(--line); }
+.cb-slides li.on { background: var(--blue-soft); }
+.cb-slides li button { border: 0; background: none; cursor: pointer; font: inherit; color: var(--text); padding: 8px 10px; }
+.cb-slides li button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.cb-slides .cb-pick { flex: 1; text-align: left; font-size: 16px; }
+.cb-slides .cb-move { color: var(--muted); }
+.cb-slides .cb-move:disabled { opacity: .3; cursor: default; }
+.cb-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; font-size: 15px; color: var(--muted); }
+.cb-view { box-shadow: 0 0 0 1px var(--line); border-radius: 6px; overflow: hidden; }
+.cb-view.off { opacity: .45; }
+
+/* The sheets */
+.cb-sheet { container-type: inline-size; background: #fff; color: #1c1917; overflow: hidden; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cb-pager { aspect-ratio: 8.5 / 11; }
+.cb-slide { aspect-ratio: 16 / 9; }
+.cb-in { box-sizing: border-box; height: 100%; display: flex; flex-direction: column; }
+.cb-sheet :is(h2, h3, p, ol, ul) { margin: 0; padding: 0; }
+.cb-sheet h2 { font-family: var(--sans); font-weight: 400; letter-spacing: -0.02em; line-height: 1.12; overflow-wrap: anywhere; text-wrap: balance; }
+.cb-sheet p, .cb-sheet li { overflow-wrap: anywhere; }
+
+.cb-pager .cb-in { padding: 6cqw 7cqw; font-size: 1.75cqw; line-height: 1.45; }
+.cb-pager header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 5cqw; }
+.cb-pager header img { height: 4cqw; width: auto; }
+.cb-pager header span { text-align: right; font-size: 1.5cqw; color: #57534e; }
+.cb-pager h2 { font-size: 5cqw; }
+.cb-pager .cb-intro { font-size: 2.05cqw; color: #44403c; margin-top: 2cqw; }
+.cb-pager h3 { font-family: var(--mono); font-size: 1.4cqw; font-weight: 400; text-transform: uppercase; letter-spacing: .06em; color: #57534e; margin: 3.4cqw 0 1.4cqw; }
+.cb-pager .cb-products { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqw 3.4cqw; }
+.cb-products b { font-weight: 500; }
+.cb-products > div { border-top: 1px solid #d6d3d1; padding-top: 1cqw; }
+.cb-pager .cb-products b { font-size: 2cqw; }
+.cb-steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4cqw; }
+.cb-steps b { display: block; font-weight: 500; font-size: 2cqw; }
+.cb-pager .cb-price { background: #dfeafb; border-radius: .8cqw; padding: 1.8cqw 2.2cqw; }
+.cb-price b { display: block; font-weight: 400; letter-spacing: -0.02em; }
+.cb-pager .cb-price b { font-size: 3.2cqw; }
+.cb-pager footer { margin-top: auto; background: #1c1917; color: #fff; border-radius: .8cqw; padding: 2.2cqw; }
+.cb-pager footer b { font-weight: 500; font-size: 2cqw; }
+.cb-pager footer span { display: block; margin-top: 1cqw; color: #c4d7f4; }
+
+.cb-slide .cb-in { padding: 5.5cqw 6cqw 3.4cqw; font-size: 2.1cqw; line-height: 1.4; }
+.cb-slide h2 { font-size: 4.4cqw; margin-bottom: 3cqw; }
+.cb-slide ul { list-style: none; display: grid; gap: 1.5cqw; }
+.cb-slide li { padding-left: 2.4cqw; position: relative; }
+.cb-slide li::before { content: ''; position: absolute; left: 0; top: .95cqw; width: .9cqw; height: .9cqw; background: #4f8fdb; }
+.cb-slide .cb-products { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4cqw; font-size: 1.7cqw; }
+.cb-slide ul + .cb-products, .cb-slide ul + .cb-price { margin-top: 2cqw; }
+.cb-slide .cb-products b { font-size: 2.4cqw; }
+.cb-slide .cb-price { font-size: 1.8cqw; }
+.cb-slide .cb-price b { font-size: 5cqw; line-height: 1.2; }
+.cb-slide .cb-covers { grid-template-columns: 1fr 1fr; gap: .8cqw 3cqw; font-size: 1.7cqw; margin-top: 2cqw; }
+.cb-slide .cb-covers li::before { top: .75cqw; }
+.cb-slide footer { margin-top: auto; padding-top: 1.4cqw; display: flex; justify-content: space-between; align-items: center; font-size: 1.4cqw; color: #57534e; }
+.cb-slide footer img { height: 2.2cqw; width: auto; }
+.cb-slide.cover { background: #dfeafb; }
+.cb-slide.cover header img { height: 4.4cqw; width: auto; }
+.cb-slide.cover h2 { font-size: 6.4cqw; margin: auto 0 1.6cqw; }
+.cb-slide.cover .cb-sub { font-size: 2.6cqw; margin-bottom: auto; }
+
+@media (max-width: 900px) {
+  .cb-cols { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Save as PDF: only the sheets, one to a page */
+#cb-print { display: none; }
+@media print {
+  html:has(#cb-print) { zoom: 1; }
+  html:has(#cb-print), body:has(> #cb-print) { margin: 0; padding: 0; background: #fff; }
+  body:has(> #cb-print) > :not(#cb-print) { display: none !important; }
+  #cb-print { display: block; }
+  #cb-print .cb-sheet { width: 100vw; break-inside: avoid; }
+  #cb-print .cb-sheet + .cb-sheet { break-before: page; }
+}

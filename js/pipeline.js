@@ -4,7 +4,7 @@ import { load } from './store.js';
 import { companyLink } from './companyPanel.js';
 import { downloadCsv, matchesSearch } from './shared.js';
 import { whyHtml } from './why.js';
-import { EMPLOYEES_PER_WORKSPACE, PRICE_TEXT, SALES_PROCESS } from '../revenue-ops/js/assumptions.js';
+import { EMPLOYEES_PER_WORKSPACE, PRICE_TEXT } from '../revenue-ops/js/assumptions.js';
 import { STUCK_DAYS, WEEK, allDeals, daysBack, expectedLastWeek, moveOf, movedThisWeek } from './deals.js';
 
 // Weekly Pipeline: the open deals, their value by stage, what moved this week, what is at risk, and what
@@ -43,8 +43,8 @@ const QUALIFY = [
   },
 ];
 
-// The steps of the sales process on the home page, by the status each one has on Accounts.
-const stepName = (status) => SALES_PROCESS[STATUSES.indexOf(status)].name;
+// The steps are the statuses on Accounts (accountStatus.js).
+const stepName = (status) => (status === SIGNED ? 'Signed contract and onboarding' : status);
 const stepLabel = (status) => `${STATUSES.indexOf(status) + 1}. ${stepName(status)}`;
 
 const companyCell = (d) => `<span class="co"><b>${companyLink(d.a.name)}</b><span>${d.a.area}</span></span>`;
@@ -130,7 +130,7 @@ export function renderPipeline(el, { search }) {
     </div>
 
     <h2 class="h2 q-h">Value by stage</h2>
-    <p class="section-desc">What the deals at each step would pay us in the first year, and what we expect once the chance of signing is counted. The steps are the sales process on the home page, and signed contracts are not in the total because they are already won.</p>
+    <p class="section-desc">What the deals at each step would pay us in the first year, and what we expect once the chance of signing is counted. The steps are the statuses on Accounts, and signed contracts are not in the total because they are already won.</p>
     ${stageTable(deals)}
 
     <h2 class="h2 q-h">What moved this week</h2>

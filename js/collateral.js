@@ -1,0 +1,272 @@
+import { DOCS, SIGNUPS } from './plgData.js';
+import { timingAccounts } from '../revenue-ops/js/timing-data.js';
+import { PRICING, PLANS, creditText, firstWorkspaces, priceOf } from '../revenue-ops/js/assumptions.js';
+import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
+import { suggested } from './calculator.js';
+import { cap, esc } from './accountPage.js';
+import { load, save } from './store.js';
+import { whyHtml } from './why.js';
+
+// Collateral Builder: a one pager and a short deck for any company, to send or show to a customer.
+// Both start filled in from what we know about the company. They leave out everything internal: scores,
+// signals, notes, deals and owners. Changes are kept in this browser, separately for each company.
+
+// What each product does, in the order it is shown.
+const PRODUCTS = {
+  parse: ['Parse', (docs) => `Turns ${docs} into clean text and tables, including scans and complex layouts.`],
+  extract: ['Extract', (docs) => `Pulls the fields you need out of ${docs}, in the format your systems expect.`],
+  split: ['Split', () => 'Breaks one large file into the separate documents inside it.'],
+  classify: ['Classify', () => 'Works out what each document is and sends it to the right place.'],
+  verify: ['Verify', () => 'Checks the results, so your team only looks at what needs a person.'],
+};
+const USUAL = ['parse', 'extract', 'verify']; // for companies that have not told us their use case
+const FIRST = 'Lumen Ledger'; // the company shown when the page is first opened
+
+let all;
+function companies() {
+  if (!all) {
+    all = new Map(Object.values(timingAccounts()).flat().map((a) => [a.name, a]));
+    for (const s of SIGNUPS) all.set(s.name, { ...all.get(s.name), ...s });
+  }
+  return all;
+}
+function factsOf(name) {
+  const a = companies().get(name);
+  const uses = (a.uses || []).filter((u) => PRODUCTS[u]);
+  const workspaces = Math.min(1000, firstWorkspaces(a.size));
+  return { name, docs: DOCS[a.industry] || 'documents', industry: a.industry, uses: uses.length ? uses : USUAL, workspaces, plan: suggested(workspaces) };
+}
+const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
+const spaces = (n) => `${n} ${n === 1 ? 'workspace' : 'workspaces'}`;
+const today = () => new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+const logo = '<img src="img/extend-logo.png" alt="Extend" />';
+const productsHtml = (d, docs) => Object.keys(PRODUCTS).filter((k) => d.uses.includes(k)).map((k) => `<div><b>${PRODUCTS[k][0]}</b><p>${PRODUCTS[k][1](docs)}</p></div>`).join('');
+
+// The company picked on either page, so moving between the two keeps it.
+const ui = { company: FIRST, slide: 0 };
+
+/* ---------- Saved work ---------- */
+const saved = (kind) => load().collateral?.[kind]?.[ui.company];
+function keep(kind, doc) {
+  const mem = load();
+  const mine = { ...mem.collateral?.[kind] };
+  if (doc) mine[ui.company] = doc; else delete mine[ui.company];
+  mem.collateral = { ...mem.collateral, [kind]: mine };
+  save(mem);
+}
+
+/* ---------- Save as PDF: prints only the pages, each filling its own sheet ---------- */
+function printPages(html, size, title) {
+  const box = document.createElement('div');
+  box.id = 'cb-print';
+  box.innerHTML = html;
+  const page = document.createElement('style');
+  page.textContent = `@page { size: ${size}; margin: 0; }`;
+  const was = document.title;
+  const done = () => { box.remove(); page.remove(); document.title = was; };
+  document.head.append(page);
+  document.body.append(box);
+  document.title = title; // the name the browser suggests for the file
+  window.addEventListener('afterprint', done, { once: true });
+  Promise.all([...box.querySelectorAll('img')].map((i) => i.decode().catch(() => {}))).then(() => window.print());
+}
+
+/* ---------- Parts both pages share ---------- */
+const companyField = () => `
+  <label class="q-field">Company<input class="q-input" data-company list="cb-companies" autocomplete="off" value="${esc(ui.company)}" /><small class="cb-wrong" role="alert" hidden>Pick a company from the list.</small></label>
+  <datalist id="cb-companies">${[...companies().keys()].sort().map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>`;
+const text = (name, label, value, max, rows = 0) => `
+  <label class="q-field">${label}${rows ? `<textarea class="q-input" name="${name}" rows="${rows}" maxlength="${max}">${esc(value)}</textarea>` : `<input class="q-input" name="${name}" maxlength="${max}" autocomplete="off" value="${esc(value)}" />`}</label>`;
+const usesField = (uses) => `
+  <fieldset class="cb-checks"><legend>What we show</legend>${Object.entries(PRODUCTS).map(([k, [name]]) => `<label><input type="checkbox" name="use" value="${k}" ${uses.includes(k) ? 'checked' : ''} />${name}</label>`).join('')}</fieldset>`;
+const priceFields = (d) => `
+  <div class="cb-two">
+    <label class="q-field">Plan<select class="select small-sq" name="plan">${PLANS.map((p) => `<option value="${p}" ${p === d.plan ? 'selected' : ''}>${PLAN_NAMES[p]}</option>`).join('')}</select></label>
+    <label class="q-field">Workspaces<input class="q-input" type="number" name="workspaces" min="1" max="1000" value="${d.workspaces}" /></label>
+  </div>`;
+const buttons = '<div class="cb-buttons"><button type="button" class="btn dark" data-pdf>Save as PDF</button><button type="button" class="link-btn" data-reset>Start over</button></div>';
+
+function wire(el, kind, doc, { toast, draw, again, pdf }) {
+  const company = el.querySelector('[data-company]');
+  company.addEventListener('focus', () => company.select());
+  company.addEventListener('change', () => {
+    const typed = company.value.trim().toLowerCase();
+    const found = [...companies().keys()].find((n) => n.toLowerCase() === typed);
+    el.querySelector('.cb-wrong').hidden = Boolean(found);
+    if (!found || found === ui.company) return;
+    Object.assign(ui, { company: found, slide: 0 });
+    again('[data-company]');
+  });
+  const change = () => { keep(kind, doc); draw(); };
+  el.querySelector('form').addEventListener('submit', (e) => e.preventDefault());
+  el.querySelector('form').addEventListener('input', ({ target }) => {
+    if (target.name === 'use') doc.uses = [...el.querySelectorAll('[name=use]:checked')].map((x) => x.value);
+    else if (target.name === 'workspaces') doc.workspaces = Math.min(1000, Math.max(1, Math.round(Number(target.value)) || 1));
+    else if (target.name === 'price') doc.price = target.checked;
+    else if (target.name === 'plan') doc.plan = target.value;
+    else return;
+    change();
+  });
+  el.querySelector('form').addEventListener('change', ({ target }) => { if (target.name === 'workspaces') target.value = doc.workspaces; });
+  el.querySelector('[data-pdf]').addEventListener('click', pdf);
+  el.querySelector('[data-reset]').addEventListener('click', () => { keep(kind, null); ui.slide = 0; again('[data-reset]'); toast('Back to the first version'); });
+  return change;
+}
+
+/* ---------- One Pager ---------- */
+function newPager(f) {
+  return {
+    title: `${cap(f.docs)}, ready to use in minutes`,
+    intro: `${f.name} works with ${f.docs} every day. Extend turns them into data your systems can use, so your team spends less time typing and checking.`,
+    uses: f.uses, price: true, plan: f.plan, workspaces: f.workspaces,
+    next: `Send us a few of your hardest ${f.docs}. We will run them with you on a call, so you can see the accuracy for yourself.`,
+  };
+}
+const pagerHtml = (d, f) => `
+  <article class="cb-sheet cb-pager"><div class="cb-in">
+    <header>${logo}<span>Prepared for ${esc(ui.company)}<br />${today()}</span></header>
+    <h2>${esc(d.title)}</h2>
+    <p class="cb-intro">${esc(d.intro)}</p>
+    ${d.uses.length ? `<h3>What Extend does for you</h3><div class="cb-products">${productsHtml(d, f.docs)}</div>` : ''}
+    <h3>How we start</h3>
+    <ol class="cb-steps"><li><b>Demo</b>We run your own documents.</li><li><b>Pilot</b>We agree on the accuracy that counts as a success.</li><li><b>Go live</b>We set up your first workspaces with you.</li></ol>
+    ${d.price ? `<h3>What it costs</h3><div class="cb-price"><b>${money(priceOf(d.plan) * d.workspaces)} a month</b><span>${PLAN_NAMES[d.plan]} plan, ${spaces(d.workspaces)} with average use, at ${creditText(d.plan)} per credit</span></div>` : ''}
+    <footer><b>Next step</b><p>${esc(d.next)}</p><span>extend.ai</span></footer>
+  </div></article>`;
+
+export function renderPager(el, { toast }) {
+  const f = factsOf(ui.company);
+  const d = { ...newPager(f), ...saved('pager') };
+  el.innerHTML = `
+    <div class="plg cb">
+      <h1>One Pager</h1>
+      <p class="lede">Pick a company to get a one-page summary you can send them. Change any of the words, then save it as a PDF.</p>
+      ${whyHtml('collateral-pager')}
+      <div class="cb-cols">
+        <form class="plg-detail fb-form" novalidate>
+          ${companyField()}
+          ${text('title', 'Headline', d.title, 60)}
+          ${text('intro', 'Introduction', d.intro, 240, 4)}
+          ${usesField(d.uses)}
+          <label class="cb-check"><input type="checkbox" name="price" ${d.price ? 'checked' : ''} />Show the price</label>
+          ${priceFields(d)}
+          ${text('next', 'Next step', d.next, 180, 3)}
+          ${buttons}
+        </form>
+        <div class="cb-view" role="region" aria-label="Preview"></div>
+      </div>
+      <p class="mx-foot">Sample companies. Scores, signals, notes, and deals are never shown here. Growth and Enterprise prices are our own assumptions, so check them before you send.</p>
+    </div>`;
+  const draw = () => { el.querySelector('.cb-view').innerHTML = pagerHtml(d, f); };
+  const again = (focus) => { renderPager(el, { toast }); el.querySelector(focus)?.focus({ preventScroll: true }); };
+  const change = wire(el, 'pager', d, { toast, draw, again, pdf: () => printPages(pagerHtml(d, f), '8.5in 11in', `Extend for ${ui.company} - One pager`) });
+  el.querySelectorAll('[name=title], [name=intro], [name=next]').forEach((x) => x.addEventListener('input', () => { d[x.name] = x.value; change(); }));
+  draw();
+}
+
+/* ---------- Deck Builder ---------- */
+// Each slide has a title and lines you can change. The products and pricing slides also draw what is picked.
+function newDeck(f) {
+  const slide = (id, name, title, lines, on = true) => ({ id, name, title, text: lines.join('\n'), on });
+  return {
+    uses: f.uses, plan: f.plan, workspaces: f.workspaces,
+    slides: [
+      slide('cover', 'Cover', `Extend for ${f.name}`, [`${cap(f.docs)}, ready to use in minutes`]),
+      slide('problem', 'The problem', `Working with ${f.docs} by hand is slow`, ['People retype the same information into more than one system', 'Scans, tables, and unusual layouts break simple tools', 'Mistakes are found late, when they are harder to fix']),
+      slide('products', 'What we do', 'What Extend does for you', []),
+      slide('demo', 'Your documents', 'See it on your own documents', [`Send us a few of your hardest ${f.docs}`, 'We run them together on a call', 'You see the accuracy on every field']),
+      slide('pilot', 'Pilot', 'A short pilot, with a clear goal', ['Choose the document types to start with', 'Agree on the accuracy that counts as a success', 'Compare the results with how you work today']),
+      slide('pricing', 'Pricing', 'What it costs', []),
+      slide('security', 'Security', 'Built for sensitive documents', ['Zero data retention', 'HIPAA compliance and BAA, on Growth and Enterprise', 'SSO, SAML, and hybrid deployments, on Enterprise'], ['Healthcare', 'Insurance', 'Fintech', 'Lending'].includes(f.industry)),
+      slide('next', 'Next steps', 'Next steps', ['Pick the documents for the demo', 'Choose who from your team should join', 'Set a date for the call']),
+    ],
+  };
+}
+function slideHtml(s, d, f, n) {
+  const lines = s.text.split('\n').map((x) => x.trim()).filter(Boolean);
+  const body = s.id === 'cover' ? `<p class="cb-sub">${lines.map(esc).join('<br />')}</p>`
+    : (lines.length ? `<ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '')
+      + (s.id === 'products' ? `<div class="cb-products">${productsHtml(d, f.docs)}</div>` : '')
+      + (s.id === 'pricing' ? `<div class="cb-price"><b>${money(priceOf(d.plan) * d.workspaces)} a month</b><span>${PLAN_NAMES[d.plan]} plan, ${spaces(d.workspaces)} with average use, at ${creditText(d.plan)} per credit</span></div><ul class="cb-covers">${PRICING[d.plan].includes.map((x) => `<li>${x}</li>`).join('')}</ul>` : '');
+  return `
+  <article class="cb-sheet cb-slide ${s.id === 'cover' ? 'cover' : ''}"><div class="cb-in">
+    ${s.id === 'cover' ? `<header>${logo}</header>` : ''}
+    <h2>${esc(s.title)}</h2>${body}
+    <footer>${s.id === 'cover' ? `<span>${today()}</span>` : `${logo}<span>${n}</span>`}</footer>
+  </div></article>`;
+}
+
+export function renderDeck(el, { toast }) {
+  const f = factsOf(ui.company);
+  const d = structuredClone(saved('deck') || newDeck(f));
+  const pageNumber = (s) => d.slides.filter((x) => x.on).indexOf(s) + 1;
+  el.innerHTML = `
+    <div class="plg cb">
+      <h1>Deck Builder</h1>
+      <p class="lede">Pick a company to get a short deck for the call. Choose the slides, change any of the words, then save it as a PDF.</p>
+      ${whyHtml('collateral-deck')}
+      <div class="cb-cols">
+        <form class="plg-detail fb-form" novalidate>
+          ${companyField()}
+          <fieldset class="cb-slides"><legend>Slides</legend><ol></ol></fieldset>
+          ${usesField(d.uses)}
+          ${priceFields(d)}
+          ${buttons}
+        </form>
+        <div>
+          <div class="cb-view" role="region" aria-label="Preview"></div>
+          <div class="cb-nav"><button type="button" class="btn" data-go="-1">← Previous</button><span role="status"></span><button type="button" class="btn" data-go="1">Next →</button></div>
+          <div class="plg-detail fb-form cb-edit"></div>
+        </div>
+      </div>
+      <p class="mx-foot">Sample companies. Scores, signals, notes, and deals are never shown here. Growth and Enterprise prices are our own assumptions, so check them before you present.</p>
+    </div>`;
+
+  const drawSlide = () => {
+    const s = d.slides[ui.slide];
+    const count = d.slides.filter((x) => x.on).length;
+    el.querySelector('.cb-view').innerHTML = slideHtml(s, d, f, pageNumber(s) || '');
+    el.querySelector('.cb-view').classList.toggle('off', !s.on);
+    el.querySelector('.cb-nav span').textContent = s.on ? `Slide ${pageNumber(s)} of ${count}` : 'Left out of the deck';
+    el.querySelector('[data-go="-1"]').disabled = ui.slide === 0;
+    el.querySelector('[data-go="1"]').disabled = ui.slide === d.slides.length - 1;
+    el.querySelector('[data-pdf]').disabled = !count;
+  };
+  const drawList = (focus) => {
+    el.querySelector('.cb-slides ol').innerHTML = d.slides.map((s, i) => `
+      <li class="${i === ui.slide ? 'on' : ''}">
+        <input type="checkbox" data-on="${i}" ${s.on ? 'checked' : ''} aria-label="Include ${s.name}" />
+        <button type="button" class="cb-pick" data-pick="${i}" ${i === ui.slide ? 'aria-current="true"' : ''}>${s.name}</button>
+        <button type="button" class="cb-move" data-move="${i}" data-by="-1" aria-label="Move ${s.name} up" ${i ? '' : 'disabled'}>↑</button>
+        <button type="button" class="cb-move" data-move="${i}" data-by="1" aria-label="Move ${s.name} down" ${i < d.slides.length - 1 ? '' : 'disabled'}>↓</button>
+      </li>`).join('');
+    if (focus) (el.querySelector(`${focus}:not(:disabled)`) || el.querySelector(`[data-pick="${ui.slide}"]`)).focus({ preventScroll: true });
+  };
+  const drawEdit = () => {
+    const s = d.slides[ui.slide];
+    el.querySelector('.cb-edit').innerHTML = `<h3>Edit this slide</h3>${text('title', 'Title', s.title, 70)}${text('text', s.id === 'cover' ? 'Line under the title' : 'Points, one on each line', s.text, 360, 4)}`;
+  };
+  const again = (focus) => { renderDeck(el, { toast }); el.querySelector(focus)?.focus({ preventScroll: true }); };
+  const change = wire(el, 'deck', d, { toast, draw: drawSlide, again,
+    pdf: () => printPages(d.slides.filter((s) => s.on).map((s) => slideHtml(s, d, f, pageNumber(s))).join(''), '13.333in 7.5in', `Extend for ${ui.company} - Deck`) });
+  const pick = (i, focus) => { ui.slide = i; drawList(focus); drawSlide(); drawEdit(); };
+
+  el.querySelector('.cb-slides').addEventListener('click', ({ target }) => {
+    const b = target.closest('[data-pick], [data-move]');
+    if (!b) return;
+    if (b.dataset.pick) { pick(Number(b.dataset.pick), `[data-pick="${b.dataset.pick}"]`); return; }
+    const from = Number(b.dataset.move), to = from + Number(b.dataset.by);
+    d.slides.splice(to, 0, ...d.slides.splice(from, 1));
+    keep('deck', d);
+    pick(to, `[data-move="${to}"][data-by="${b.dataset.by}"]`);
+  });
+  el.querySelector('.cb-slides').addEventListener('change', ({ target }) => {
+    const i = Number(target.dataset.on);
+    d.slides[i].on = target.checked;
+    keep('deck', d);
+    pick(i, `[data-on="${i}"]`);
+  });
+  el.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => pick(ui.slide + Number(b.dataset.go))));
+  el.querySelector('.cb-edit').addEventListener('input', ({ target }) => { d.slides[ui.slide][target.name] = target.value; change(); });
+  pick(ui.slide);
+}

@@ -1,0 +1,62 @@
+/* Mission Control (js/mission.js). It shares the chips and dropdowns in plg.css and the tabs in timing.css. */
+.mc .mc-count { font-family: var(--mono); font-size: 16px; color: var(--muted); margin-top: 6px; }
+.mc-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+.mc-card { display: flex; flex-direction: column; gap: 5px; min-height: 122px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px; font-family: var(--mono); }
+.mc-card span { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.mc-card b { font-size: 32px; line-height: 1.15; font-weight: 500; }
+.mc-card small { font-size: 13px; color: var(--muted); }
+.mc-card.main-one { background: #f5f8ff; border-color: #c3d3f3; }
+.mc-card.main-one b { color: #3f52d4; }
+.mc .mc-tabs button { flex: 1 1 0; }
+.mc-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 20px; }
+.mc-filters .plg-menu { min-width: 0; font-family: inherit; }
+.mc-filters .plg-menu:not(.on) { background-color: var(--card); border-color: var(--line); color: var(--text); }
+.mc .plg-options button:is(:hover, :focus-visible) { background: #2f6fe0; color: #fff; }
+
+.mc-table { border: 1px solid var(--line); border-radius: 10px; }
+.mc-table table { width: 100%; min-width: 1180px; border-collapse: collapse; }
+.mc-table th { padding: 0; text-align: left; }
+.mc-table th button { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; white-space: nowrap; font-family: var(--mono); font-size: 13px; font-weight: 400; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 17px 14px; }
+.mc-table th button:hover { color: var(--text); }
+.mc-table th button.on { color: #1f56b8; }
+.mc-table th button:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px; }
+.mc-table th i { display: inline-block; width: 1.3em; text-align: center; font-style: normal; }
+.mc-table td { position: static; border-top: 1px solid var(--line); padding: 13px 14px; vertical-align: middle; white-space: nowrap; }
+.mc-table :is(td:first-child, th:first-child button) { padding-left: 24px; }
+.mc-table :is(td:last-child, th:last-child button) { padding-right: 24px; }
+.mc-table th.mc-h-testing button { text-align: center; padding-left: calc(14px + 1.3em); }
+.mc-table th.mc-h-stale button { text-align: right; }
+.mc-table tbody tr { position: relative; }
+.mc-table tbody tr:has(.mc-name):hover { background: #f6f5f4; }
+.mc-deal { display: flex; align-items: center; gap: 16px; }
+.mc-deal div { display: grid; gap: 2px; }
+.mc-deal div span { font-family: var(--mono); font-size: 14px; color: var(--muted); }
+.mc-name { font-size: 18px; font-weight: 500; text-decoration: none; }
+.mc-name::after { content: ''; position: absolute; inset: 0; }
+.mc-name:focus-visible { outline: none; }
+.mc-name:focus-visible::after { outline: 2px solid var(--blue); outline-offset: -3px; }
+.mc-acv { font-family: var(--mono); font-size: 18px; font-weight: 500; }
+.mc-table .plg-chip { text-transform: none; font-weight: 400; }
+.mc-close, .mc-stage, .mc-stale { font-family: var(--mono); font-size: 15px; color: var(--muted); }
+.mc-close.soon { font-weight: 500; color: var(--text); }
+.mc-stage { text-transform: uppercase; }
+.mc-stage i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #a8a29c; margin-right: 9px; vertical-align: 1px; }
+.mc-stage i.amber { background: #e0a008; }
+.mc-stage i.purple { background: #9b84e6; }
+.mc-stage i.green { background: #35794f; }
+.mc-none { color: #a8a29c; }
+.mc-tag { display: inline-block; font-size: 15px; border: 1px solid; border-radius: 6px; padding: 3px 11px; }
+.mc-tag.reformer { background: #e6f2fc; border-color: #bfdcf3; color: #1d5a8c; }
+.mc-tag.guru { background: #ebe6fb; border-color: #ebe6fb; color: #5b46c4; }
+.mc-tag.extract { background: #fdf3d3; border-color: #f0dc9c; color: #7a5412; }
+.mc-tag.office { background: #eeeff6; border-color: #d5d7e6; color: #4b4f6b; }
+.mc-mid { text-align: center; }
+.mc-test { display: inline-block; min-width: 38px; font-family: var(--mono); font-size: 15px; border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+.mc-test.high { background: #fbecc8; border-color: #ecd08a; color: #7a5412; }
+.mc-table .mc-stale { text-align: right; }
+.mc-stale.old { color: var(--bad-fg); font-weight: 500; }
+
+@media (max-width: 900px) {
+  .mc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .mc .mc-tabs button { padding: 11px 6px; }
+}

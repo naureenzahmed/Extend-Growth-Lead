@@ -1,5 +1,7 @@
 import { TABS, detailsOf } from './timing-data.js';
 import { DAY, actionsBar, bindAccount, dateOf, day, head, list, notesOf, signalsSection, titleBar } from '../../js/accountPage.js';
+import { opened } from '../../js/missionData.js';
+import { feedbackSection, feedbackText, wireFeedback } from '../../js/feedback.js';
 import { load } from '../../js/store.js';
 import { stageChip } from './timing.js';
 
@@ -19,15 +21,17 @@ export function renderTimingAccount(el, a, { toast }) {
 
   el.innerHTML = `
     <div class="plg plg-page">
-      ${actionsBar('#revenue-timing')}
+      ${actionsBar(opened.slug === a.slug ? '#sales-mission' : '#sales-timing')}
       ${titleBar({ ...a, watching, owner: a.team, kind: a.customer ? 'Customer' : TABS[a.tab].name, chips: `${stageChip(a.customer ? 'Customer' : a.stage)}<span class="plg-chip done">Testing ${a.points}</span>` })}
 
       ${head('Open deals', deals.length)}
       ${list(deals.map((d, i) => `
         <div class="plg-item tm-deal"><b>${dealName(d, i)}</b><span class="plg-chip upper ${d[1] === 'Onboarding' ? 'seq' : ''}">${d[1]}</span><b class="tm-money">${money(d[2])}</b>
-          <span class="plg-sub">Close ${day(closes[i])} · Owner: ${a.owner}</span>${steps(d[4])}</div>`), 'No open deals yet.')}
+          <span class="plg-sub">Close ${day(closes[i])} · Owner: ${d[5] || a.owner}</span>${steps(d[4])}</div>`), 'No open deals yet.')}
 
       ${signalsSection(a.signals)}
+
+      ${feedbackSection(mem, a.name)}
 
       ${head('Calls', calls.length)}
       ${list(calls.map(([days, type, text, went]) => `
@@ -41,12 +45,14 @@ export function renderTimingAccount(el, a, { toast }) {
 
   const redraw = (focus) => { renderTimingAccount(el, a, { toast }); el.querySelector(focus)?.focus({ preventScroll: true }); };
   const [main] = a.signals;
+  wireFeedback(el);
   bindAccount(el, {
     mem, name: a.name, watching, noteGoes: 'Notes', toast, redraw,
     pager: [
       ['Company', `${a.industry}, ${a.size} employees`], ['Owner', a.team || 'Unassigned'], ['Stage', a.customer ? 'Customer' : a.stage], ['Testing score', String(a.points)],
       ['Why now', `${main.what}, ${main.detail} (${day(dateOf(main.h))})`],
       ['Open deals', deals.map((d, i) => `${dealName(d, i)}, ${money(d[2])}, closes ${day(closes[i])}`).join('; ') || 'None'],
+      ['Has asked for', feedbackText(mem, a.name)],
       ['Last call', calls[0] ? `${day(dateOf(calls[0][0] * DAY))}: ${calls[0][2]}` : 'None'], ...(slack ? [['From Slack', slack]] : []),
     ],
   });

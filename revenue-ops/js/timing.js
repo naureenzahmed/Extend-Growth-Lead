@@ -1,5 +1,6 @@
 import { PEOPLE, SIGNALS, TABS, accountBySlug, priority, timingAccounts } from './timing-data.js';
 import { DAY } from '../../js/accountPage.js';
+import { opened } from '../../js/missionData.js';
 import { load, save } from '../../js/store.js';
 import { downloadCsv } from '../../js/shared.js';
 import { localIso } from '../../js/queueDialogs.js';
@@ -8,7 +9,7 @@ import { whyHtml } from '../../js/why.js';
 import { renderTimingAccount } from './timing-account.js';
 
 // The Timing Engine: every account that gave us a signal, with who to contact first at the top.
-// Clicking one opens its page at #revenue-timing-its-name (timing-account.js).
+// Clicking one opens its page at #sales-timing-its-name (timing-account.js).
 const PAGE = 25;
 const COLD_LAST = 1e9;
 const SORTS = {
@@ -42,7 +43,7 @@ function rowHtml({ a, signal }, mem) {
       <span class="tm-trend" role="img" aria-label="${TREND[a.trend][1]}" title="${TREND[a.trend][1]}">${TREND[a.trend][0]}</span>
       <span class="plg-chip upper tm-temp">${a.hot ? 'Hot' : 'Cold'}</span>
       <div class="tm-who">
-        <p><a class="tm-name" href="#revenue-timing-${a.slug}">${a.name}</a>${stageChip(a.stage)}${done ? '<span class="plg-chip done">Contacted today</span>' : ''}</p>
+        <p><a class="tm-name" href="#sales-timing-${a.slug}">${a.name}</a>${stageChip(a.stage)}${done ? '<span class="plg-chip done">Contacted today</span>' : ''}</p>
         <p>${signal.what} <span>— ${signal.detail}</span></p>
       </div>
       <p class="tm-owner">${a.owner ? `Owner: <b>${a.owner}</b>` : '<span class="plg-none">Unassigned</span>'}</p>
@@ -51,15 +52,16 @@ function rowHtml({ a, signal }, mem) {
     </article>`;
 }
 
-export function renderTiming(el, { toast }) {
-  const slug = location.hash.replace(/^#\/?revenue[/-]timing-?/, '');
+export function renderTiming(el, { search, toast }) {
+  const slug = location.hash.replace(/^#\/?sales[/-]timing-?/, '');
   const account = accountBySlug(slug);
   if (account) {
     backTo = slug;
     renderTimingAccount(el, account, { toast });
     return;
   }
-  document.title = 'Timing Engine · Growth Operations';
+  opened.slug = '';
+  document.title = 'Timing Engine · Sales Operations';
 
   const mem = load();
   const all = timingAccounts()[ui.tab];
@@ -67,7 +69,7 @@ export function renderTiming(el, { toast }) {
   // With a signal picked, each row shows that signal, even if a newer one came after it.
   const rows = all
     .map((a) => ({ a, signal: ui.signal ? a.signals.find((s) => s.what === ui.signal) : a.signals[0] }))
-    .filter(({ a, signal }) => signal && (!ui.owner || a.owner === (ui.owner === NONE ? '' : ui.owner)) && (!ui.stage || a.stage === ui.stage) && (!q || a.name.toLowerCase().includes(q)))
+    .filter(({ a, signal }) => signal && (!ui.owner || a.owner === (ui.owner === NONE ? '' : ui.owner)) && (!ui.stage || a.stage === ui.stage) && [q, search].every((x) => !x || a.name.toLowerCase().includes(x)))
     .map((x) => ({ ...x, score: priority(x.a, x.signal) }))
     .sort(SORTS[ui.sort][2]);
   const picked = all.filter((a) => ui.picked.has(a.slug));
@@ -78,7 +80,7 @@ export function renderTiming(el, { toast }) {
       <input type="search" class="tm-search" placeholder="Search accounts…  ⌘K" aria-label="Search accounts" value="${ui.q.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" />
       <h1>Timing Engine</h1>
       <p class="lede">Who to contact today, and why. Pick a signal or an owner for a short list, then click a company for its full page.</p>
-      ${whyHtml('revenue-timing')}
+      ${whyHtml('timing')}
       <div class="tm-tabs" role="group" aria-label="Which accounts">
         ${Object.entries(TABS).map(([k, t]) => button('data-tab', k, `${t.name} <span>${t.with}/${t.all}</span>`, ui.tab === k, `title="${t.with.toLocaleString('en-US')} of ${t.all.toLocaleString('en-US')} accounts gave us a signal"`)).join('')}
       </div>
@@ -99,7 +101,7 @@ export function renderTiming(el, { toast }) {
     </div>`;
 
   // Redraws, then puts the keyboard back where it was.
-  const redraw = (focus) => { renderTiming(el, { toast }); if (focus) el.querySelector(focus)?.focus({ preventScroll: true }); };
+  const redraw = (focus) => { renderTiming(el, { search, toast }); if (focus) el.querySelector(focus)?.focus({ preventScroll: true }); };
   const on = (attr, event, fn) => el.querySelectorAll(`[${attr}]`).forEach((x) => x.addEventListener(event, () => fn(x.getAttribute(attr), x)));
   const set = (change, focus) => { Object.assign(ui, { limit: PAGE }, change); redraw(focus); };
   on('data-tab', 'click', (tab) => { ui.picked.clear(); set({ tab, stage: '', owner: ui.owner === NONE ? '' : ui.owner }, `[data-tab="${tab}"]`); });

@@ -11,6 +11,15 @@ const WHY = {
   },
 
   // Sales Operations
+  mission: {
+    goal: 'Know where every deal stands, and keep it moving.',
+    points: [
+      ['New business, expansions, and renewals', 'No deal is forgotten'],
+      ['The pipeline and what should close this quarter', 'We know if we are on track'],
+      ['How long each deal has been stale', 'The right deals get a follow-up'],
+      ['Filters by owner, stage, forecast, persona, and use case', 'Each person sees what is theirs'],
+    ],
+  },
   queue: {
     goal: 'Reach the hottest leads first, every day.',
     points: [
@@ -36,6 +45,24 @@ const WHY = {
       ['What moved this week', 'We see progress as it happens'],
       ['What is at risk, and why', 'We step in before a deal is lost'],
       ['What counts as an MQL and an SQL', 'Everyone counts leads the same way'],
+    ],
+  },
+  timing: {
+    goal: 'Know who to contact today, and why.',
+    points: [
+      ['Spikes and drops in usage', 'We reach out while it still matters'],
+      ['Several people at a company using Extend, or a team creating an evaluation set', 'We spot serious interest early'],
+      ['Companies hiring for document AI roles', 'We know who has the need and the budget'],
+      ['Accounts coming back after weeks of inactivity', 'We get a second chance at the deal'],
+      ['Filters by signal and by owner', 'A short list for each rep'],
+    ],
+  },
+  calculator: {
+    goal: 'Give a customer a price while we are still on the call.',
+    points: [
+      ['The price on all three plans, side by side', 'We suggest the plan that fits'],
+      ['The same prices as everywhere else on the site', 'Every quote is right'],
+      ['A quote ready to copy', 'The follow-up goes out the same day'],
     ],
   },
   accounts: {
@@ -85,6 +112,14 @@ const WHY = {
   },
 
   // Marketing
+  'marketing-performance': {
+    goal: 'Know if marketing is bringing in enough customers and pipeline.',
+    points: [
+      ['Goals next to how much of the quarter is gone', 'We see early if we are behind'],
+      ['Visitors, signups, and demo requests', 'We know where people drop off'],
+      ['How people heard about us', 'We put money where it works'],
+    ],
+  },
   'marketing-socials': {
     goal: 'Know which posts bring companies to us.',
     points: [
@@ -118,6 +153,38 @@ const WHY = {
     ],
   },
 
+  // Collateral Builder
+  'collateral-pager': {
+    goal: 'Send every customer a page that is about them.',
+    points: [
+      ['Filled in from their industry and use case', 'It takes minutes, not an afternoon'],
+      ['Nothing internal on the page', 'It is safe to send'],
+    ],
+  },
+  'collateral-deck': {
+    goal: 'Walk into every call with a deck made for that customer.',
+    points: [
+      ['Slides for their documents and use case', 'The call is about their problem'],
+      ['The same prices as the calculator', 'The deck and the quote agree'],
+    ],
+  },
+
+  // Product Feedback
+  'feedback-request': {
+    goal: 'Know what a customer has asked for before we call.',
+    points: [
+      ['Requests on each customer’s account page', 'We walk into the call prepared'],
+      ['How many companies want the same thing', 'We build what matters most'],
+    ],
+  },
+  'feedback-defect': {
+    goal: 'Never be surprised by a bug the customer already told us about.',
+    points: [
+      ['Bug reports on each customer’s account page', 'We can say what is being done'],
+      ['How many companies hit the same bug', 'We fix the worst ones first'],
+    ],
+  },
+
   // Growth Operations
   'revenue-forecasting': {
     goal: 'Know where our revenue comes from and how to get more.',
@@ -125,16 +192,6 @@ const WHY = {
       ['Revenue over any period', 'A full picture of our growth'],
       ['The customers behind it', 'We know which accounts have space to grow and how fast they have grown, and we flag the accounts with slow growth for further investigation'],
       ['Analytics on what drives revenue', 'We go after more of it'],
-    ],
-  },
-  'revenue-timing': {
-    goal: 'Know who to contact today, and why.',
-    points: [
-      ['Spikes and drops in usage', 'We reach out while it still matters'],
-      ['Several people at a company using Extend, or a team creating an evaluation set', 'We spot serious interest early'],
-      ['Companies hiring for document AI roles', 'We know who has the need and the budget'],
-      ['Accounts coming back after weeks of inactivity', 'We get a second chance at the deal'],
-      ['Filters by signal and by owner', 'A short list for each rep'],
     ],
   },
   'revenue-activity': {

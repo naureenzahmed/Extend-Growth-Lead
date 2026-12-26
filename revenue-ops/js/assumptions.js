@@ -47,26 +47,31 @@ export const REFERRAL = { commission: 0.2 };
 
 // Software currently in the GTM stack, and what each is for.
 const STACK = [
-  { name: 'HubSpot', use: 'CRM and email sequencing' },
+  { name: 'HubSpot', use: 'Deals and lifecycle management' },
   { name: 'Clay', use: 'Data enrichment and lead research' },
   { name: 'LinkedIn Sales Navigator', use: 'Finding prospects and building lead lists' },
   { name: 'Nooks', use: 'Online calling and AI dialer' },
   { name: 'Sybill', use: 'Sales call notes and follow-ups' },
+  { name: 'Fireflies', use: 'Calls' },
+  { name: 'Fathom', use: 'Calls' },
   { name: 'Granola', use: 'Meeting notes' },
+  { name: 'Slack', use: 'Customer and internal chats' },
   { name: 'Claude', use: 'AI assistant for research, writing, and analysis' },
   { name: 'Codex', use: 'AI coding agent' },
   { name: 'Grokbot', use: 'AI assistant' },
-  { name: 'PostHog', use: 'Product analytics' },
+  { name: 'PostHog', use: 'Signups and credit usage' },
+  { name: 'Orb', use: 'Billing' },
+  { name: 'RB2B', use: 'Website visitors' },
 ];
 
-// The sales process, in order, also shown on Weekly Pipeline. There is one step for each status in
-// js/accountStatus.js, in the same order.
-export const SALES_PROCESS = [
-  { name: 'Discovery / cold call', what: 'Understand which documents slow the prospect down, how many there are, and how they handle them today.' },
-  { name: 'Demo meeting', what: 'Run their own hardest documents through Parse, Extract, Split, and Verify, and show the accuracy.' },
-  { name: 'Pilot meeting', what: 'Agree on a short pilot, with the document types, evaluation set, and accuracy that would make it a success.' },
-  { name: 'Pricing and negotiations', what: 'Agree on the plan, how many workspaces they need, and the final terms.' },
-  { name: 'Signed contract and onboarding', what: 'The contract is signed, the deal is closed won, and we set up their first workspaces.' },
+// The sales process on the home page, in order. The stages are the ones on the Timing Engine's Sales tab.
+// Weekly Pipeline, Accounts, and Performance have their own steps, in js/accountStatus.js.
+const SALES_PROCESS = [
+  { name: 'Engaged', what: 'The prospect replied to us or started testing Extend, so we know they are interested.' },
+  { name: 'Meeting booked', what: 'The first call is on the calendar, with the right people from their team invited.' },
+  { name: 'Discovery', what: 'Understand which documents slow them down, how many there are, and how they handle them today.' },
+  { name: 'POC', what: 'Run a short proof of concept on their hardest documents, and agree on the accuracy that would make it a success.' },
+  { name: 'Commercials', what: 'Agree on the plan, how many workspaces they need, the price, and the final terms.' },
 ];
 
 const money = (v) => '$' + Math.round(v).toLocaleString('en-US');

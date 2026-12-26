@@ -1,5 +1,6 @@
 import { briefingOf, colorOf } from './plgData.js';
 import { CREDIT_PRICE } from '../revenue-ops/js/assumptions.js';
+import { feedbackSection, feedbackText, wireFeedback } from './feedback.js';
 import { load } from './store.js';
 import { actionsBar, bindAccount, cap, dateOf, day, head, list, notesOf, remember, signalsSection, titleBar } from './accountPage.js';
 import { scoreOf } from './plg.js';
@@ -37,8 +38,7 @@ export function renderPlgAccount(el, a, { toast }) {
       ${head('Contacts', people.length, `<button class="btn dark" type="button" data-find ${left ? '' : 'disabled'}>${left ? 'Find people' : 'Everyone found'}</button>`)}
       ${list(people.map((p) => `<div class="plg-item plg-person"><b>${p.name}</b><span>${p.title}</span><span>${p.how}</span></div>`), '')}
 
-      ${head('Product Feedback', a.feedback.length)}
-      ${list(a.feedback.map((f) => `<div class="plg-item"><span class="plg-id">${f.id}</span><span class="plg-chip ${f.what[0] === 'Defect' ? 'surge' : 'ask'}">${f.what[0]}</span>${f.what[1]}</div>`), 'No requests or defects yet.')}
+      ${feedbackSection(mem, a.name)}
 
       ${head('Billing', 'Orb')}
       ${list([`<p class="plg-item">${billingText(a)}</p>`])}
@@ -55,9 +55,10 @@ export function renderPlgAccount(el, a, { toast }) {
     pager: [
       ['Company', `${a.industry}, ${a.size} employees`], ['Owner', a.owner || 'Unassigned'], ['Score', `${score}, testing score ${a.points}`],
       ['Use case', a.uses.map(cap).join(', ') || 'Not answered'], ['Cares about', a.cares.map(cap).join(', ') || 'Not answered'],
-      ['Situation', summary], ['Next step', next], ['Billing', billingText(a)],
+      ['Situation', summary], ['Next step', next], ['Billing', billingText(a)], ['Has asked for', feedbackText(mem, a.name)],
     ],
   });
+  wireFeedback(el);
   on('data-refresh', () => {
     redraw('[data-refresh]');
     el.querySelector('.plg-brief').classList.add('fresh');

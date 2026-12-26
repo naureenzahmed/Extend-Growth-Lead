@@ -7,7 +7,6 @@ import { referralsView, bindReferrals } from './referrals.js';
 import { customerAnalyticsView, bindCustomerAnalytics } from './customer-analytics.js';
 import { activityView, bindActivity } from './activity.js';
 import { usersView, bindUsers } from './users.js';
-import { renderTiming } from './timing.js';
 import { whyHtml } from '../../js/why.js';
 import { teamView, bindTeam } from './team.js';
 import { siteLogo, wireMenu } from '../../js/sideMenu.js';
@@ -26,10 +25,6 @@ export const PAGES = {
   forecasting: {
     label: 'Forecasting & Client Management',
     icon: '<path d="M3 15 8 10l3 3 7-7"/><path d="M14 6h4v4"/>',
-  },
-  timing: {
-    label: 'Timing Engine',
-    icon: '<circle cx="11" cy="12.5" r="7"/><path d="M11 8.5v4l2.5 1.5M8.5 2.5h5M11 2.5v3"/>',
   },
   activity: {
     label: 'Activity Mapping by Workspaces',
@@ -61,7 +56,6 @@ export function renderRevenue(root, page, { toast, menu }) {
         ${menu}
       </aside>
       <main class="main">
-        ${page === 'timing' ? '' : `
         <div class="page-head">
           <h1>${PAGES[page].label}</h1>
         </div>
@@ -70,11 +64,10 @@ export function renderRevenue(root, page, { toast, menu }) {
           : page === 'activity' ? activityView()
           : page === 'users' ? usersView()
           : page === 'referrals' ? referralsView()
-          : teamView()}`}
+          : teamView()}
       </main>
     </div>`;
 
-  if (page === 'timing') renderTiming(root.querySelector('.main'), { toast });
   if (page === 'forecasting') { bindForecasting(root, (now) => { updateCustomers(now); updatePlanForecast(root); }); bindCustomerAnalytics(root); bindCustomers(root); }
   if (page === 'activity') bindActivity(root);
   if (page === 'users') bindUsers(root);

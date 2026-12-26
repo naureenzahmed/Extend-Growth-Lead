@@ -1,0 +1,66 @@
+/* Marketing Performance (js/marketingPerformance.js). The dropdown is in plg.css. */
+.mp { --mp-blue: #3a62b3; --mp-fill: #5b87d3; --mp-dark: #4a74bb; --mp-light: #dbe3f3; }
+.mp-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.mp-top > div { display: flex; align-items: center; gap: 16px; font-size: 18px; }
+.mp-sec { display: flex; align-items: center; gap: 14px; margin: 40px 0 16px; min-height: 40px; }
+.mp-sec h2 { margin: 0; }
+.mp-sec > span { font-family: var(--mono); font-size: 15px; color: #2f5fb0; }
+.mp-sec > div { margin-left: auto; color: var(--muted); font-size: 16px; }
+.mp .plg-menu { font-family: inherit; }
+.mp .plg-drop .plg-menu { min-width: 196px; background-color: var(--card); border-color: var(--line); color: var(--text); }
+.mp .plg-options { left: auto; right: 0; }
+.mp .plg-options button:is(:hover, :focus-visible) { background: #2f6fe0; color: #fff; }
+
+.mp-goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.mp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.mp-card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px 28px; }
+.mp-goals .mp-card { padding-bottom: 44px; }
+.mp > .mp-card { margin-top: 20px; }
+.mp-card header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; color: var(--muted); font-size: 15px; }
+.mp-card h3 { margin: 0; font-size: 19px; font-weight: 500; color: var(--text); }
+.mp .mp-big { margin: 14px 0 0; font-size: 44px; font-weight: 500; line-height: 1.15; letter-spacing: -0.02em; color: var(--mp-blue); overflow-wrap: anywhere; }
+.mp-goals .mp-big { font-size: 54px; margin-top: 20px; }
+.mp .mp-note { margin: 8px 0 0; font-size: 15px; color: var(--muted); }
+.mp .mp-share { margin: 14px 0 0; font-size: 16px; font-weight: 500; color: var(--mp-blue); }
+.mp-track { position: relative; height: 11px; border-radius: 6px; background: #e8edf7; margin-top: 24px; }
+.mp-track i { display: block; height: 100%; border-radius: 6px; background: var(--mp-fill); }
+.mp-track b { position: absolute; top: -8px; bottom: -8px; width: 3px; margin-left: -1.5px; background: var(--ink); }
+.mp-ends { position: relative; display: flex; justify-content: space-between; margin-top: 16px; font-size: 14px; color: var(--muted); }
+.mp-mark { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.mp-mark::before { content: ''; display: inline-block; width: 1px; height: 1em; background: currentColor; margin-right: 8px; vertical-align: -2px; }
+
+.mp-key { display: inline-flex; align-items: center; gap: 8px; }
+.mp-key i { width: 12px; height: 12px; background: var(--mp-dark); }
+.mp-key i.other { background: var(--mp-light); margin-left: 12px; }
+.mp-weeks { list-style: none; margin: 20px 0 0; padding: 0; display: flex; justify-content: space-between; gap: 6px; }
+.mp-weeks li { width: 64px; text-align: center; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.mp-plot { height: 190px; padding-top: 28px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; transition: opacity .5s; }
+.mp-plot b { flex: none; font-size: 15px; font-weight: 500; color: var(--mp-blue); margin: 0 0 6px; }
+.mp-bar { flex: none; position: relative; border-radius: 5px 5px 0 0; background: var(--mp-light); overflow: hidden; }
+.mp-bar i { position: absolute; inset: auto 0 0; background: var(--mp-dark); }
+.mp-weeks li > span:not(.mp-hide) { display: block; margin-top: 10px; }
+.mp-weeks.week li:not(.last) .mp-plot { opacity: .35; }
+.mp-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.mp-scroll { overflow-x: auto; margin-top: 10px; }
+.mp table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 17px; }
+.mp :is(th, td) { position: static; background: none; text-align: left; font-weight: 400; padding: 12px 8px; vertical-align: middle; border-bottom: 1px solid var(--line); }
+.mp tbody th { font-family: inherit; font-size: inherit; color: var(--text); text-transform: none; }
+.mp thead th { font-size: 14px; color: var(--muted); }
+.mp td small { display: block; font-size: 14px; color: var(--muted); }
+.mp .mp-wide { width: 36%; padding-right: 20px; }
+.mp-line { height: 10px; border-radius: 5px; background: var(--mp-light); overflow: hidden; }
+.mp-line i { display: block; height: 100%; background: var(--mp-dark); }
+.mp td.up { color: #1d6b43; }
+.mp td.down { color: var(--bad-fg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .mp.play .mp-grow { animation: mp-grow .9s cubic-bezier(.2, .7, .2, 1); transform-origin: left; }
+  .mp.play .mp-rise { animation: mp-rise .9s cubic-bezier(.2, .7, .2, 1); transform-origin: bottom; }
+  @keyframes mp-grow { from { transform: scaleX(0); } }
+  @keyframes mp-rise { from { transform: scaleY(0); } }
+}
+@media (max-width: 900px) {
+  .mp-goals, .mp-stats { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .mp-card { padding: 20px; }
+}

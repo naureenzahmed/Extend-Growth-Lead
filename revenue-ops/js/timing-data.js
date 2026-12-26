@@ -3,6 +3,7 @@
 import { rng } from '../../js/rng.js';
 import { DAY } from '../../js/accountPage.js';
 import { COLORS, DOCS, SIGNUPS, colorOf as plgColor } from '../../js/plgData.js';
+import { dealsAt } from '../../js/missionData.js';
 import { firstWorkspaces, priceOf } from './assumptions.js';
 
 export const PEOPLE = ['Maya', 'Jordan', 'Priya', 'Ken'];
@@ -191,7 +192,9 @@ export function detailsOf(a) {
   const fill = (s) => s.replace('{docs}', DOCS[a.industry]).replace('{owner}', a.owner).replace('{growth}', GROWTH[a.owner]);
   const year = firstWorkspaces(a.size) * priceOf(planFor(a.size)) * 12;
   const [main] = a.signals;
-  const deals = a.deals || (a.customer ? [...(a.trend !== 'down' && r() < 0.6 ? [['Expansion', 'Engaged', Math.round((year * 0.4) / 1000) * 1000, int(14, 60), int(0, 3)]] : []), ['Renewal', 'Onboarding', year, int(40, 200), 0]]
+  // The deals on Mission Control come first, so a company has the same ones in both places.
+  const listed = dealsAt(a.name).map((d) => [d.kind, d.stage, d.acv, (d.close - Date.now()) / 864e5, 0, d.owner]);
+  const deals = a.deals || (listed.length ? listed : a.customer ? [...(a.trend !== 'down' && r() < 0.6 ? [['Expansion', 'Engaged', Math.round((year * 0.4) / 1000) * 1000, int(14, 60), int(0, 3)]] : []), ['Renewal', 'Onboarding', year, int(40, 200), 0]]
     : a.tab === 'sales' ? [['New business', a.stage, year, int(14, 90), int(0, 3)]] : []);
   const said = CALLS[a.tab] || [];
   let at = main.h / DAY;

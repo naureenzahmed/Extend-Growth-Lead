@@ -6,7 +6,7 @@ const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 
 function sections(main) {
   return [...main.querySelectorAll('h2, [data-toc]')]
-    .filter((el) => !el.closest('.why, dialog') && !el.parentElement.closest('[data-toc]') && el.offsetParent)
+    .filter((el) => !el.closest('.why, dialog, .cb-sheet') && !el.parentElement.closest('[data-toc]') && el.offsetParent)
     .map((el) => ({ el, label: el.dataset.toc || el.textContent.trim() }))
     .map((s) => ({ ...s, id: slug(s.label) }));
 }
