@@ -3,6 +3,7 @@ import { DAY } from '../../js/accountPage.js';
 import { load, save } from '../../js/store.js';
 import { downloadCsv } from '../../js/shared.js';
 import { localIso } from '../../js/queueDialogs.js';
+import { dropdown, wireDropdowns } from '../../js/dropdown.js';
 import { whyHtml } from '../../js/why.js';
 import { renderTimingAccount } from './timing-account.js';
 
@@ -30,8 +31,7 @@ const daysText = (h) => (h < DAY ? 'today' : `${Math.floor(h / DAY)}d`);
 export const stageChip = (stage) => `<span class="plg-chip upper ${STAGE_LOOK[stage] || ''}">${stage}</span>`;
 
 const button = (attr, value, label, on, extra = '') => `<button type="button" ${attr}="${value}" aria-pressed="${on}" class="${on ? 'on' : ''}" ${extra}>${label}</button>`;
-const menu = (key, label, options) => `<select class="select small-sq plg-menu ${ui[key] ? 'on' : ''}" data-menu="${key}" aria-label="${label}">
-  ${options.map(([v, name]) => `<option value="${v}" ${ui[key] === v ? 'selected' : ''}>${name}</option>`).join('')}</select>`;
+const menu = (key, label, options) => dropdown(key, label, options, ui[key], ui[key]);
 
 function rowHtml({ a, signal }, mem) {
   const done = mem.contacted?.[a.name] === today();
@@ -75,10 +75,10 @@ export function renderTiming(el, { toast }) {
 
   el.innerHTML = `
     <div class="plg tm">
+      <input type="search" class="tm-search" placeholder="Search accounts…  ⌘K" aria-label="Search accounts" value="${ui.q.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" />
       <h1>Timing Engine</h1>
       <p class="lede">Who to contact today, and why. Pick a signal or an owner for a short list, then click a company for its full page.</p>
       ${whyHtml('revenue-timing')}
-      <input type="search" class="tm-search" placeholder="Search accounts…  ⌘K" aria-label="Search accounts" value="${ui.q.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" />
       <div class="tm-tabs" role="group" aria-label="Which accounts">
         ${Object.entries(TABS).map(([k, t]) => button('data-tab', k, `${t.name} <span>${t.with}/${t.all}</span>`, ui.tab === k, `title="${t.with.toLocaleString('en-US')} of ${t.all.toLocaleString('en-US')} accounts gave us a signal"`)).join('')}
       </div>
@@ -105,7 +105,7 @@ export function renderTiming(el, { toast }) {
   on('data-tab', 'click', (tab) => { ui.picked.clear(); set({ tab, stage: '', owner: ui.owner === NONE ? '' : ui.owner }, `[data-tab="${tab}"]`); });
   on('data-sort', 'click', (sort) => set({ sort }, `[data-sort="${sort}"]`));
   on('data-signal', 'click', (s) => set({ signal: ui.signal === s ? '' : s }, `[data-signal="${s}"]`));
-  on('data-menu', 'change', (key, x) => set({ [key]: x.value }, `[data-menu="${key}"]`));
+  wireDropdowns(el, (key, value) => set({ [key]: value }, `[data-menu="${key}"]`));
   on('data-pick', 'change', (s, x) => { if (x.checked) ui.picked.add(s); else ui.picked.delete(s); redraw(`[data-pick="${s}"]`); });
   on('data-more', 'click', () => { ui.limit += PAGE; redraw(); });
   on('data-clear', 'click', () => { ui.picked.clear(); redraw(); });

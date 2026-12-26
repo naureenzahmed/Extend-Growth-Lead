@@ -1,5 +1,5 @@
 /* The Timing Engine (revenue-ops/js/timing.js, timing-account.js). It shares the chips, lists and account page in plg.css. */
-.tm-search { width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 15px 20px; font-size: 17px; margin-bottom: 16px; }
+.tm-search { width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 10px; padding: 15px 20px; font-size: 17px; margin-bottom: 26px; }
 .tm-tabs { display: flex; flex-wrap: wrap; gap: 4px; background: #ebe9e8; border-radius: 10px; padding: 5px; margin-bottom: 16px; }
 .tm :is(.tm-tabs, .tm-sort, .tm-signals) button { border: 0; background: none; cursor: pointer; font-family: var(--mono); font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border-radius: 7px; }
 .tm .tm-tabs button { flex: 1 1 auto; padding: 11px 14px; font-size: 15px; color: var(--text); white-space: nowrap; }
@@ -13,6 +13,10 @@
 .tm :is(.tm-sort, .tm-signals) button:hover { color: var(--text); }
 .tm :is(.tm-sort, .tm-signals) button.on { background: var(--ink); color: #fafaf9; }
 .tm-count { display: flex; align-items: center; gap: 12px; min-height: 62px; color: var(--muted); font-size: 15px; }
+
+.tm .plg-menu { min-width: 156px; }
+.tm .plg-menu:not(.on) { background-color: var(--card); border-color: var(--line); color: var(--text); }
+.tm .plg-options button:is(:hover, :focus-visible) { background: #2f6fe0; color: #fff; }
 
 /* A row. The company's link covers all of it, with the checkbox above. */
 .tm-row { position: relative; display: flex; align-items: center; gap: 16px; border: 1px solid; border-radius: 10px; padding: 14px 22px; margin-bottom: 12px; }
