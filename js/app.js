@@ -86,13 +86,13 @@ function render() {
   document.getElementById('css-revenue').media = r.page === 'revenue' ? 'all' : 'not all';
   if (r.page === 'revenue') { renderRevenue(root, r.view); return; }
   if (r.page === 'home') {
-    document.title = 'Sales and Revenue Operations Platform Prototype';
+    document.title = 'Uatu version 3';
     root.innerHTML = `
       <header class="topbar">${siteLogo()}</header>
       <div class="home">
         <div class="home-head">
           ${markIcon('home')}
-          <h1 class="home-title"><span class="hl">Sales and Revenue Operations</span> Platform Prototype</h1>
+          <h1 class="home-title"><span class="hl">Uatu</span> version 3</h1>
         </div>
         ${whyHtml('home')}
         ${HOME_CARDS.map(homeCard).join('')}
