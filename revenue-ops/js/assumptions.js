@@ -54,23 +54,30 @@ export const firstWorkspaces = (employees) => Math.max(1, Math.round(employees /
 // PLACEHOLDER: the percentage is made up.
 export const REFERRAL = { commission: 0.2 };
 
-// Software currently in the GTM stack, and what each is for.
-const STACK = [
-  { name: 'HubSpot', use: 'Deals and lifecycle management' },
-  { name: 'Clay', use: 'Data enrichment and lead research' },
-  { name: 'LinkedIn Sales Navigator', use: 'Finding prospects and building lead lists' },
-  { name: 'Nooks', use: 'Online calling and AI dialer' },
-  { name: 'Fireflies', use: 'Calls' },
-  { name: 'Fathom', use: 'Calls' },
-  { name: 'Granola', use: 'Meeting notes' },
-  { name: 'Slack', use: 'Customer and internal chats' },
-  { name: 'Claude', use: 'AI assistant for research, writing, and analysis' },
-  { name: 'Codex', use: 'AI coding agent' },
-  { name: 'Grokbot', use: 'AI assistant' },
-  { name: 'PostHog', use: 'Signups and credit usage' },
-  { name: 'Orb', use: 'Billing' },
-  { name: 'RB2B', use: 'Website visitors' },
-];
+// Software currently in the GTM stack, by type, and what each is for.
+const STACK = {
+  Prospecting: [
+    ['Clay', 'Data enrichment, lead research, list building, and territory mapping'],
+    ['LinkedIn Sales Navigator', 'Finding prospects and building lead lists'],
+    ['RB2B', 'Website visitors'],
+  ],
+  'Calls, meetings, and chat': [
+    ['Nooks', 'Online calling and AI dialer'],
+    ['Fireflies', 'Calls'],
+    ['Fathom', 'Calls'],
+    ['Slack', 'Customer and internal chats'],
+  ],
+  'Customers and billing': [
+    ['HubSpot', 'Deals and lifecycle management'],
+    ['PostHog', 'Signups and credit usage'],
+    ['Orb', 'Billing'],
+  ],
+  'AI assistants': [
+    ['Claude', 'AI assistant for research, writing, and analysis'],
+    ['Codex', 'AI coding agent'],
+    ['Grokbot', 'AI assistant'],
+  ],
+};
 
 // The sales process on the home page, in order. The stages are the ones on the Timing Engine's Sales tab.
 // Weekly Pipeline, Accounts, and Performance have their own steps, in js/accountStatus.js.
@@ -145,7 +152,8 @@ const pricingBox = (n) => box(n, 'Pricing model', `
       <p class="as-lead">One workspace is one document workflow. We assume an average one uses ${CREDITS_PER_WORKSPACE.toLocaleString('en-US')} credits a month, and leave out the free credits.</p>
       <div class="as-plans">${PLANS.map(planHtml).join('')}</div>`);
 
-const stackBox = (n) => box(n, 'Software currently in our stack', list(STACK.map((s) => [s.name, s.use || ''])));
+const stackBox = (n) => box(n, 'Software stack', `
+      <div class="as-types">${Object.entries(STACK).map(([type, tools]) => `<section><h4>${type}</h4>${list(tools)}</section>`).join('')}</div>`);
 
 const salesBox = (n) => box(n, 'Our sales process', `
       <ol class="as-stack as-steps">${SALES_PROCESS.map((s) => `<li><b>${s.name}</b>${s.what}</li>`).join('')}</ol>
