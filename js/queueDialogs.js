@@ -409,7 +409,7 @@ export function openCall(a, p, onContinue) {
     title: 'Call',
     who: `${p.name}, ${p.title} · ${a.name}`,
     body: `
-      <p class="q-note">You will be cold calling this company. Choose how to call from the following options. When you click Continue, we will pull the call information from your Granola or Sybill.</p>
+      <p class="q-note">You will be cold calling this company. Choose how to call from the following options. When you click Continue, we will pull the call information from your Fireflies or Fathom.</p>
       <fieldset class="q-options"><legend class="sr">Call from</legend>
         ${option('from', 'your personal number', 'Your personal number')}
         ${option('from', 'a Nooks online number', 'Nooks online number')}
