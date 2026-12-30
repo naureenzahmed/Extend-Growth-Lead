@@ -43,6 +43,10 @@
 .pc-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
 .pc-fields [data-wrong] { color: var(--bad-fg); }
 .pc-intro { margin: -8px 0 14px; font-size: 15px; color: var(--muted); }
+.pc-pages { grid-column: 1 / -1; min-width: 0; width: 100%; border: 0; border-top: 1px solid var(--line); margin: 0; padding: 18px 0 0; }
+.pc-pages legend { float: left; width: 100%; font-size: 15px; font-weight: 500; padding: 0; margin-bottom: 14px; }
+.pc-pages > div { clear: both; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin-bottom: 10px; }
+.pc-fields input:read-only { background: #f1f0ee; }
 /* The features, each with what it means folded under it. */
 .pc-split { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .pc-split .plg-detail { margin: 0; }
@@ -52,7 +56,6 @@
 .pc-feat label b { font-weight: 500; }
 .pc-feat input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--ink); }
 .pc-rate { text-align: right; font-variant-numeric: tabular-nums; }
-.pc-needs .pc-feat { grid-template-columns: minmax(0, 1fr) auto; }
 .pc-means { grid-column: 1 / -1; padding-left: 30px; font-size: 15px; }
 .pc-means summary { width: fit-content; cursor: pointer; color: var(--muted); }
 .pc :is(.pc-means, .pc-fold) summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
@@ -60,6 +63,25 @@
 .pc-means ul { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; color: var(--muted); }
 .pc-means li > b { font-weight: 500; color: var(--text); margin-right: 10px; }
 .pc-means li > span { color: var(--text); margin-right: 10px; }
+/* Advanced features, under Verify: a box for each one, side by side. */
+.pc-adv { border-top: 1px solid var(--line); padding: 16px 22px 20px; }
+.pc-adv > summary { width: fit-content; cursor: pointer; font-weight: 500; }
+.pc-adv > p { margin: 8px 0 14px; font-size: 15px; color: var(--muted); }
+.pc-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 12px; align-items: start; }
+.pc-box { position: relative; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
+.pc-box:has(:checked) { background: #f5f8ff; border-color: #2f6fe0; }
+.pc-box > input { position: absolute; top: 16px; left: 14px; width: 18px; height: 18px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.pc-box summary { position: relative; display: grid; align-content: start; gap: 4px; min-height: 92px; box-sizing: border-box; padding: 14px 34px 14px 44px; cursor: pointer; list-style: none; }
+.pc-box summary::-webkit-details-marker { display: none; }
+.pc-box summary::after { content: '+'; position: absolute; top: 11px; right: 14px; font-size: 20px; line-height: 1.2; color: var(--muted); }
+.pc-box [open] summary::after { content: '−'; }
+.pc-box summary b { font-weight: 500; line-height: 1.35; }
+.pc-box summary span { font-size: 14px; color: var(--muted); }
+.pc-box p { margin: 0 14px 12px; }
+.pc-box ul { list-style: none; margin: 0 14px 14px; padding: 0; display: grid; gap: 6px; color: var(--muted); }
+.pc-box li b { font-weight: 500; color: var(--text); margin-right: 8px; }
+:is(.pc-adv > summary, .pc-box summary):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+.pc-cost [data-cost] > dl + p + h3 { margin-top: 26px; }
 .pc-cost dl > div { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
 .pc-cost dd { text-align: right; }
 .pc-cost .pc-sum { border-top: 1px solid var(--line); padding-top: 10px; }
@@ -77,14 +99,29 @@
 .pc-fold p { margin: 6px 0 4px 18px; color: var(--muted); max-width: 75ch; }
 .pc-every { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 26px 36px; }
 .pc .plg-detail > .pc-fold, .pc-every .pc-fold { padding: 7px 0; font-size: 16px; }
+/* Common Pricing Questions: a chat box. */
+.plg .pc-ask .plg-sec { margin-top: 52px; }
+.plg .pc-ask .plg-sec h2 { font-size: 32px; letter-spacing: -0.02em; }
+.pc-chat { display: grid; gap: 14px; }
+.ch-log { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow-y: auto; }
+.ch-log:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 6px; }
+.ch-log p { margin: 0; max-width: min(75ch, 88%); padding: 11px 16px; border-radius: 10px; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.ch-us { align-self: flex-start; background: #f1f0ee; }
+.ch-us b { display: block; font-weight: 500; }
+.ch-you { align-self: flex-end; background: #dfeafb; }
+.ch-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+.ch-ideas button { border: 1px solid var(--line); border-radius: 6px; background: none; padding: 7px 12px; font: inherit; font-size: 14px; color: var(--text); text-align: left; cursor: pointer; }
+.ch-ideas button:hover { border-color: #a6a09b; }
+.ch-ideas button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pc-chat form { display: flex; gap: 10px; }
+.pc-chat form .q-input { flex: 1; min-width: 0; margin: 0; font: inherit; font-size: 16px; }
+.pc-chat small { font-size: 14px; color: var(--muted); }
 .pc-mail { margin-top: 16px; }
 
 @media (max-width: 600px) {
   .pc-feat { grid-template-columns: minmax(0, 1fr) auto; padding: 14px 16px; }
   .pc-feat .select { grid-row: 2; grid-column: 1; justify-self: start; margin-left: 30px; }
   .pc-rate { min-width: 0; }
-  .pc-needs .pc-feat { grid-template-columns: minmax(0, 1fr); }
-  .pc-needs .pc-rate { text-align: left; padding-left: 30px; color: var(--muted); }
   .pc-buttons .btn { width: 100%; justify-content: center; }
 }
 @media (max-width: 900px) {

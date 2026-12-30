@@ -101,6 +101,18 @@ export function costOf(picked) {
     },
   };
 }
+// The credits needed for the pages they expect in a month, as { extract: 50000 }. A page that goes through Extract and
+// Split is parsed once, so Parse covers the larger of the two, or its own number if that is higher. ASSUMPTIONS: Auto
+// counts every page as Performance, and a document has 10 pages, which sets the fee for each document on Agentic Verify.
+export function usageOf(picked, pages) {
+  const parsed = Math.max(0, ...Object.keys(PAID).filter((k) => PAID[k].parses && picked[k]).map((k) => pages[k] || 0));
+  const lines = costOf(picked).lines.map((l) => {
+    const n = l.key === 'parse' ? Math.max(pages.parse || 0, parsed) : pages[l.key] || 0;
+    return { ...l, pages: n, credits: Math.ceil(n * l.range[1] + (Math.ceil(n / DOC_PAGES) * l.doc) / CREDIT_PRICE - 1e-6) };
+  });
+  return { lines, credits: lines.reduce((n, l) => n + l.credits, 0) };
+}
+export const pagesText = (picked, pages) => usageOf(picked, pages).lines.filter((l) => l.pages).map((l) => `${PAID[l.key].name} ${l.pages.toLocaleString('en-US')}`).join(', ');
 export const pickedText = (picked) => costOf(picked).lines.map((l) => `${PAID[l.key].name} (${l.name}${l.added ? ', runs automatically' : ''})`).join(', ');
 
 /* ---------- Features that depend on the plan ---------- */

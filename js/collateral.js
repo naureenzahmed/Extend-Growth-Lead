@@ -3,7 +3,7 @@ import { docsOf, everyAccount } from '../revenue-ops/js/timing-data.js';
 import { CREDITS_PER_WORKSPACE, PRICING, PLANS, commitmentOf, creditPriceOf, creditText, firstWorkspaces } from '../revenue-ops/js/assumptions.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { cap, esc } from './accountPage.js';
-import { PAID, costOf, needsText, pickedText, suggested } from './pricingFeatures.js';
+import { PAID, costOf, needsText, pagesText, pickedText, suggested } from './pricingFeatures.js';
 import { load, save } from './store.js';
 import { whyHtml } from './why.js';
 
@@ -46,7 +46,7 @@ function priceHtml(d, cls = '') {
   const picked = d.picked && Object.fromEntries(d.uses.map((k) => [k, d.picked[k] || PAID[k].first]));
   const lines = [
     `${PLAN_NAMES[d.plan]} plan, ${spaces(d.workspaces)} with ${d.credits === undefined ? 'average use' : `${d.credits.toLocaleString('en-US')} credits a month each`}, at ${creditText(d.plan)} per credit`,
-    ...(picked && d.uses.length ? [`Covers about ${costOf(picked).pages(credits)} pages a month with ${pickedText(picked)}`] : []),
+    ...(picked && d.uses.length ? [d.pages && pagesText(picked, d.pages) ? `Pages a month: ${pagesText(picked, d.pages)}, with ${pickedText(picked)}` : `Covers about ${costOf(picked).pages(credits)} pages a month with ${pickedText(picked)}`] : []),
     ...(d.needs?.length ? [`You also asked for: ${needsText(d.needs, d.plan)}`] : []),
     ...(PRICING[d.plan].least ? [`Minimum commitment: ${commitmentOf(d.plan)}`] : []),
   ];
@@ -71,11 +71,11 @@ function keep(kind, doc) {
 }
 
 // From the Pricing Calculator: opens the one pager for that company with its price filled in. Words changed there before stay.
-export function startPager({ company, workspaces, credits, plan, picked, needs }) {
+export function startPager({ company, workspaces, credits, plan, picked, pages, needs }) {
   const typed = company.toLowerCase();
   Object.assign(ui, { company: names().find((n) => n.toLowerCase() === typed) || company, slide: 0 });
   const uses = Object.keys(picked);
-  const doc = { ...newPager(factsOf(ui.company)), ...saved('pager'), price: true, plan, workspaces, credits, picked, needs };
+  const doc = { ...newPager(factsOf(ui.company)), ...saved('pager'), price: true, plan, workspaces, credits, picked, pages, needs };
   keep('pager', { ...doc, uses: uses.length ? uses : doc.uses, picked: uses.length ? picked : undefined });
   location.hash = '#collateral-pager';
 }
