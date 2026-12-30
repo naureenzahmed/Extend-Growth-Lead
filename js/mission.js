@@ -56,6 +56,11 @@ const inPeriod = (d) => {
   return day >= from && day <= to;
 };
 
+// Whether the value by stage table is unfolded, kept in this browser.
+const STAGES_KEY = 'gtm-ops-mission-stages';
+let stagesOpen = true;
+try { stagesOpen = localStorage.getItem(STAGES_KEY) !== 'closed'; } catch { /* storage off: starts open */ }
+
 // What needs someone's attention: a close date that has passed, nothing moving for a while, a move this week, or a risk.
 // Sales deals moved when they changed stage, and are at risk for the reasons in deals.js. Existing customers have no
 // stage history, so theirs moved when anything did, and are at risk when late, stale, or using Extend less.
@@ -143,8 +148,11 @@ export function renderMission(el, { search, toast }) {
         ${card('Closing this quarter', money(sum(rows.filter(thisQuarter), (d) => d.acv)), 'by close date')}
       </div>
       ${period.view()}
-      <h2 class="h2 mc-h2">Value by stage</h2>
-      ${stageTable([...rows, ...closed], steps)}
+      <details class="mc-stages" ${stagesOpen ? 'open' : ''}>
+        <summary><h2 class="h2">Value by Stage</h2><span>${rows.length} open ${rows.length === 1 ? 'deal' : 'deals'}, ${money(sum(rows, (d) => d.acv))}</span></summary>
+        ${stageTable([...rows, ...closed], steps)}
+      </details>
+      <h2 class="h2 mc-h2">PLG Inbox</h2>
       <div class="tm"><div class="tm-tabs mc-tabs" role="group" aria-label="Kind of deal">
         ${Object.entries(TABS).map(([k, name]) => `<button type="button" data-tab="${k}" class="${ui.tab === k ? 'on' : ''}" aria-pressed="${ui.tab === k}">${name} <span>${DEALS[k].length}</span></button>`).join('')}
       </div></div>
@@ -184,6 +192,10 @@ export function renderMission(el, { search, toast }) {
   on('data-tab', (tab) => set({ tab, stage: stagesOf(tab).includes(ui.stage) ? ui.stage : '', flag: '' }, `[data-tab="${tab}"]`));
   on('data-sort', (k) => set({ sort: k, down: ui.sort === k ? !ui.down : COLUMNS[k][2] }, `[data-sort="${k}"]`));
   on('data-flag', (k) => set({ flag: ui.flag === k ? '' : k }, `[data-flag="${k}"]`));
+  el.querySelector('.mc-stages').addEventListener('toggle', (e) => {
+    stagesOpen = e.target.open;
+    try { localStorage.setItem(STAGES_KEY, stagesOpen ? 'open' : 'closed'); } catch { /* storage off: lasts this visit only */ }
+  });
   on('data-more', () => { ui.limit += PAGE; redraw(); });
   on('data-clear', () => set({ owner: '', stage: '', contract: '', size: '', persona: '', use: '', flag: '' }, '[data-menu="owner"]'));
   // Only the Deal column opens the panel. The rest of the row is on the way to it.

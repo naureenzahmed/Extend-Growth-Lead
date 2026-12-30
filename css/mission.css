@@ -11,7 +11,19 @@
 .mc .pd { margin-top: 26px; }
 .mc .mc-h2 { margin: 28px 0 14px; }
 .mc .wp-stages { min-width: 860px; }
-.mc .table-wrap:has(.wp-stages) { margin-bottom: 26px; }
+.mc-stages { margin: 20px 0 22px; }
+.mc-stages summary { display: inline-flex; align-items: baseline; gap: 10px; cursor: pointer; list-style: none; border-radius: 6px; }
+.mc-stages summary::-webkit-details-marker { display: none; }
+.mc-stages summary::before { content: '▸'; color: var(--text); font-size: 20px; line-height: 1; }
+.mc-stages[open] summary::before { content: '▾'; }
+.mc-stages summary:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.mc .mc-stages summary h2.h2 { margin: 0; font-size: 17px; }
+.mc-stages summary span { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.mc-stages[open] summary span { display: none; } /* the table has it */
+.mc-stages .table-wrap { margin-top: 8px; }
+.mc .wp-stages.data td { padding: 5px 14px; font-size: 14px; line-height: 1.35; }
+.mc .wp-stages.data th { padding: 8px 14px 6px; font-size: 12px; }
+.mc .wp-stages .wp-bar { height: 8px; }
 .mc-stage .plg-chip { display: table; margin-top: 5px; }
 .mc .mc-tabs button { flex: 1 1 0; }
 .mc-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 20px; }
