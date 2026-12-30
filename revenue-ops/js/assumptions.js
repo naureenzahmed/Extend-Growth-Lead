@@ -12,7 +12,8 @@ export const CREDIT_PRICE = 0.01;
 // ASSUMPTION: how many credits an average workspace uses in a month, which turns the price of a credit into the
 // monthly price of a workspace.
 export const CREDITS_PER_WORKSPACE = 150000;
-// The words, what each plan includes, and the order are the ones on extend.ai/pricing. These are ours: the free credits
+// What each plan includes is what extend.ai/pricing says, in its order. Where its short lists and its comparison table
+// disagree, we follow the table (js/pricingFeatures.js has all of it). These are ours: the free credits
 // come first on every plan, and ASSUMPTIONS: least is the minimum commitment, in dollars of credits to use within 12 months (0 is none), and
 // most is the maximum discount in percent, which the home page shows instead of a price.
 const FREE_CREDITS = '10,000 free credits to get started';
@@ -20,20 +21,20 @@ export const PRICING = {
   payg: {
     of: 1, least: 0, rate: 'The public price', tag: 'Free', who: '10k credits ($100) free, then pay-as-you-go.',
     lead: 'Full product access',
-    includes: [FREE_CREDITS, 'Parse API', 'Extract API', 'Classify API', 'Split API', 'Edit API', 'Studio and Evals', 'Composer & Review Agent', 'Agentic OCR', 'Workflows', 'Zero data retention'],
+    includes: [FREE_CREDITS, 'Parse API', 'Extract API', 'Classify API', 'Split API', 'Edit API', 'Verify API', 'Studio and Evals', 'Composer & Review Agent', 'Agentic OCR', 'Workflows', 'Chat support', 'EU Data Residency', 'Zero data retention, available on request', 'BAA, as an add-on'],
     after: `$${CREDIT_PRICE} per additional credit`,
     example: 1,
   },
   growth: {
     of: 0.7, most: 30, least: 1000, rate: '30% maximum discount', tag: 'Custom', who: 'For teams scaling their document volume.',
     lead: 'Everything in Pay As You Go, plus',
-    includes: [FREE_CREDITS, 'Custom credit volume', 'Private Slack Channel support', 'Volume discounts available', 'Higher rate limits', 'Custom data retention', 'HIPAA Compliance and BAA'],
+    includes: [FREE_CREDITS, 'Custom credit volume', 'Private Slack Channel support', 'Volume discounts available', 'Higher rate limits', 'Custom and zero data retention', 'HIPAA Compliance and BAA', 'Custom MSA, DPA, & SLAs'],
     after: 'Custom per-credit pricing',
   },
   enterprise: {
     of: 1 / 2, most: 50, least: 5000, rate: '50% maximum discount', tag: 'Custom', who: 'For organizations operating at scale.',
     lead: 'Everything in Growth, plus',
-    includes: [FREE_CREDITS, 'BYOC (your VPC) and Hybrid deployments', 'Custom MSA, DPA, & SLAs', 'SSO and SAML', 'Advanced RBAC', 'Multiple workspaces', 'Custom models', 'Custom rate limits', 'Dedicated support'],
+    includes: [FREE_CREDITS, 'BYOC (your VPC) and Hybrid deployments', 'Deployed engineering', 'SSO and SAML', 'Advanced RBAC', 'Multiple workspaces', 'Custom models', 'Custom rate limits', 'Dedicated support'],
     after: 'Custom per-credit pricing',
   },
 };
@@ -132,7 +133,7 @@ function planHtml(plan) {
 }
 
 const box = (n, title, body) => `
-    <article class="as-box as-wide">
+    <article class="as-box as-wide" data-toc="${title}">
       <header class="as-head">
         <span class="as-num">${n}</span>
         <h3>${title}</h3>

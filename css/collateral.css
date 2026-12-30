@@ -50,6 +50,10 @@
 .cb-pager .cb-price { background: #dfeafb; border-radius: .8cqw; padding: 1.8cqw 2.2cqw; }
 .cb-price b { display: block; font-weight: 400; letter-spacing: -0.02em; }
 .cb-pager .cb-price b { font-size: 3.2cqw; }
+/* A lot on the page, so everything sits a little closer together. */
+.cb-pager.full .cb-in { padding: 5cqw 6cqw; font-size: 1.6cqw; }
+.cb-pager.full header { margin-bottom: 3.4cqw; }
+.cb-pager.full h3 { margin: 2.6cqw 0 1.1cqw; }
 .cb-pager footer { margin-top: auto; background: #1c1917; color: #fff; border-radius: .8cqw; padding: 2.2cqw; }
 .cb-pager footer b { font-weight: 500; font-size: 2cqw; }
 .cb-pager footer span { display: block; margin-top: 1cqw; color: #c4d7f4; }

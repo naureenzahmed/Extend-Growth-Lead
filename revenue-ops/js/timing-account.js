@@ -1,3 +1,4 @@
+import { whyHtml } from '../../js/why.js';
 import { ONBOARDING } from '../../js/accountStatus.js';
 import { TABS, detailsOf } from './timing-data.js';
 import { DAY, actionsBar, bindAccount, cap, dateOf, day, head, list, notesOf, signalsSection, titleBar } from '../../js/accountPage.js';
@@ -32,6 +33,8 @@ export function renderTimingAccount(el, a, { toast, back = opened.slug === a.slu
     <div class="plg plg-page">
       ${actionsBar(back)}
       ${titleBar({ ...a, watching, owner: a.team, kind: a.customer ? 'Customer' : TABS[a.tab].name, chips: `${stageChip(a.customer ? 'Customer' : a.stage)}<span class="plg-chip done">Testing ${a.points}</span>` })}
+
+      ${whyHtml('company', `${from === 'PLG Inbox' ? '#sales-plg' : '#sales-timing'}-${a.slug}`)}
 
       ${head('Open deals', deals.length)}
       ${list(deals.map((d) => `

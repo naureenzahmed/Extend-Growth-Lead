@@ -5,6 +5,7 @@ import { load, save } from '../../js/store.js';
 import { downloadCsv } from '../../js/shared.js';
 import { localIso } from '../../js/queueDialogs.js';
 import { dropdown, wireDropdowns } from '../../js/dropdown.js';
+import { companyIn } from '../../js/toc.js';
 import { whyHtml } from '../../js/why.js';
 import { renderTimingAccount } from './timing-account.js';
 
@@ -54,9 +55,9 @@ function rowHtml({ a, signal }, mem) {
 
 export function renderTiming(el, { search, toast }) {
   const slug = location.hash.replace(/^#\/?sales[/-]timing-?/, '');
-  const account = accountBySlug(slug);
+  const account = companyIn(slug, accountBySlug);
   if (account) {
-    backTo = slug;
+    backTo = account.slug;
     renderTimingAccount(el, account, { toast });
     return;
   }
@@ -82,6 +83,7 @@ export function renderTiming(el, { search, toast }) {
       <h1>Timing Engine</h1>
       <p class="lede">Who to contact today, and why. Pick a signal or an owner for a short list, then click a company for its full page.</p>
       ${whyHtml('timing')}
+      <h2 class="h2 pg-h">Filters</h2>
       <div class="tm-tabs" role="group" aria-label="Which accounts">
         ${Object.entries(TABS).map(([k, { name }]) => { const t = countsOf(k, every[k]); return button('data-tab', k, `${name} <span>${t.with}/${t.all}</span>`, ui.tab === k, `title="${t.with.toLocaleString('en-US')} of ${t.all.toLocaleString('en-US')} accounts gave us a signal"`); }).join('')}
       </div>
@@ -93,6 +95,7 @@ export function renderTiming(el, { search, toast }) {
       <div class="tm-signals" role="group" aria-label="Signal">
         ${Object.entries(SIGNALS).map(([s, title]) => button('data-signal', s, s, ui.signal === s, `title="${title}"`)).join('')}
       </div>
+      <h2 class="h2 pg-h">Who to contact</h2>
       <div class="tm-count">
         <span role="status">${picked.length ? `${picked.length} selected` : `${rows.length.toLocaleString('en-US')} ${rows.length === 1 ? 'account' : 'accounts'}`}</span>
         ${picked.length ? '<button class="btn dark" type="button" data-did>Mark contacted today</button><button class="btn" type="button" data-csv>Export CSV</button><button class="link-btn" type="button" data-clear>Clear</button>' : ''}

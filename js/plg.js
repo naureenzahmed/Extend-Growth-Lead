@@ -2,6 +2,7 @@ import { SIGNUPS, SIGNUP_BY_SLUG, REACTIVATION, SCORES, OWNERS, TEST_NAMES, COMM
 import { load } from './store.js';
 import { DAY, cap, remember } from './accountPage.js';
 import { dropdown, wireDropdowns } from './dropdown.js';
+import { companyIn } from './toc.js';
 import { whyHtml } from './why.js';
 import { inSequence } from './companies.js';
 import { accountBySlug } from '../revenue-ops/js/timing-data.js';
@@ -96,10 +97,10 @@ function detailHtml(a) {
 
 export function renderPlg(el, { search, toast }) {
   const slug = location.hash.replace(/^#\/?(sales|gtm)[/-]plg-?/, '');
-  const account = SIGNUP_BY_SLUG.get(slug);
-  if (account && (backTo !== slug || search === searchAt)) {
-    if (backTo !== slug) { backTo = slug; searchAt = search; }
-    renderTimingAccount(el, accountBySlug(slug), { toast, back: '#sales-plg', from: 'PLG Inbox' });
+  const account = companyIn(slug, (s) => SIGNUP_BY_SLUG.get(s));
+  if (account && (backTo !== account.slug || search === searchAt)) {
+    if (backTo !== account.slug) { backTo = account.slug; searchAt = search; }
+    renderTimingAccount(el, accountBySlug(account.slug), { toast, back: '#sales-plg', from: 'PLG Inbox' });
     return;
   }
   // Typing in the search box on an account page goes back to the list.
@@ -129,6 +130,7 @@ export function renderPlg(el, { search, toast }) {
       </div>
       <p class="lede">${inbox ? 'New signups, scored. Expand a row for onboarding answers and timeline.' : 'The signups that tested the most, then went quiet for over 30 days.'}</p>
       ${whyHtml('plg')}
+      <h2 class="h2 pg-h">Filters</h2>
       <div class="plg-bar">
         ${inbox ? `<div role="group" aria-label="Active in the last">${PERIODS.map((d) => pill('data-days', d, `${d}d`, ui.days === d)).join('')}</div>` : ''}
         <div role="group" aria-label="Score"><span class="plg-label">Score</span>${['', 'High', 'Medium', 'Check', 'Low'].map((s) => pill('data-filter', s, s || 'All', ui.score === s)).join('')}</div>
@@ -138,6 +140,7 @@ export function renderPlg(el, { search, toast }) {
           ${menu('sort', 'Sort', Object.entries(SORTS).map(([k, [name]]) => [k, `Sort: ${name}`]))}
         </div>
       </div>
+      <h2 class="h2 pg-h">Accounts</h2>
       ${rows.slice(0, ui.limit).map(rowHtml).join('') || '<div class="empty-view">No accounts match.</div>'}
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
     </div>`;

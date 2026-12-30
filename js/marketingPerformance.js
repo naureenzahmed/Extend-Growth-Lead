@@ -120,7 +120,7 @@ export function renderMarketingPerformance(el, { toast }) {
         ${stat(observed, 'demos', 'Inbound demo requests', p.demos, 'Website form submitters')}
       </div>
 
-      <article class="mp-card">
+      <article class="mp-card" data-toc="Weekly PLG demand">
         <header><h3>Weekly PLG demand</h3><span class="mp-key"><i></i>Qualified<i class="other"></i>Other signups</span></header>
         <ol class="mp-weeks ${ui.period}">${weeks.map(({ start, signups: all, qualified: good }, i) => { const week = short(start); return `
           <li class="${i === LAST_FULL ? 'last' : ''}" title="Week of ${week}: ${all} signups, ${good} qualified">
@@ -128,7 +128,7 @@ export function renderMarketingPerformance(el, { toast }) {
             <span>${week}</span><span class="mp-hide">, ${good} qualified</span></li>`; }).join('')}</ol>
       </article>
 
-      <article class="mp-card">
+      <article class="mp-card" data-toc="How did you hear about us?">
         <header><h3>How did you hear about us?</h3><span>Self-attributed · quarter to date</span></header>
         <div class="mp-scroll"><table>
           <thead><tr><th scope="col">Source</th><th scope="col" colspan="2">PLG signups</th><th scope="col">vs prior week</th><th scope="col">Inbound demos</th></tr></thead>

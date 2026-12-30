@@ -12,7 +12,15 @@ function sections(main) {
 }
 
 // Links look like #sales-performance-by-associate: the page's own address, then the section.
-const pageHash = () => document.querySelector('.nav a.active')?.getAttribute('href');
+// A company's page is not in the menu, so it passes its own address to whyHtml.
+const pageHash = () => document.querySelector('.toc[data-base]')?.dataset.base || document.querySelector('.nav a.active')?.getAttribute('href');
+
+// The company in an address such as #sales-timing-brightwell-freight-signals, where a section may follow its name.
+// find looks a company up by the end of its address.
+export function companyIn(rest, find) {
+  for (let s = rest; s; s = s.includes('-') ? s.slice(0, s.lastIndexOf('-')) : '') { const a = find(s); if (a) return a; }
+  return undefined;
+}
 
 function goTo({ el }) {
   const fold = el.closest('details');
@@ -68,7 +76,7 @@ export function bindToc(root) {
   });
 }
 
-// The floating "Go to the top" button in index.html, which is on every page but hidden at the very top.
+// The floating "Go to the top of the page" button in index.html, which is on every page but hidden at the very top.
 export function bindToTop() {
   const btn = document.getElementById('to-top');
   const show = () => { btn.hidden = window.scrollY < 2; };

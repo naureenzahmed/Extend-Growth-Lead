@@ -53,7 +53,7 @@ function chart(list, label) {
   const slot = (W - L * 2) / cols.length;
   const width = Math.min(72, slot * 0.6);
   return `
-    <div class="mk-chart"><h3>${label} by ${per.toLowerCase()}</h3>
+    <div class="mk-chart" data-toc="${label} by ${per.toLowerCase()}"><h3>${label} by ${per.toLowerCase()}</h3>
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label} by ${per.toLowerCase()}: ${cols.map((c, i) => `${c.label} ${values[i]}`).join(', ')}">
         <line x1="${L}" x2="${W - L}" y1="${H - B}" y2="${H - B}" class="pf-grid-line"/>
         ${cols.map((c, i) => {

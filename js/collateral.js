@@ -1,9 +1,9 @@
 import { SIGNUPS } from './plgData.js';
 import { docsOf, everyAccount } from '../revenue-ops/js/timing-data.js';
-import { PRICING, PLANS, commitmentOf, creditText, firstWorkspaces, priceOf } from '../revenue-ops/js/assumptions.js';
+import { CREDITS_PER_WORKSPACE, PRICING, PLANS, commitmentOf, creditPriceOf, creditText, firstWorkspaces } from '../revenue-ops/js/assumptions.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
-import { suggested } from './calculator.js';
 import { cap, esc } from './accountPage.js';
+import { PAID, costOf, needsText, pickedText, suggested } from './pricingFeatures.js';
 import { load, save } from './store.js';
 import { whyHtml } from './why.js';
 
@@ -17,9 +17,10 @@ const PRODUCTS = {
   extract: ['Extract', (docs) => `Pulls the fields you need out of ${docs}, in the format your systems expect.`],
   split: ['Split', () => 'Breaks one large file into the separate documents inside it.'],
   classify: ['Classify', () => 'Works out what each document is and sends it to the right place.'],
-  verify: ['Verify', () => 'Checks the results, so your team only looks at what needs a person.'],
+  edit: ['Edit', () => 'Fills in PDF forms from your data and gives back the finished file.'],
+  verify: ['Verify', (docs) => `Checks ${docs} for signs of fraud, such as edited numbers or AI-generated pages.`],
 };
-const USUAL = ['parse', 'extract', 'verify']; // for companies that have not told us their use case
+const USUAL = ['parse', 'extract', 'classify']; // for companies that have not told us their use case
 const FIRST = 'Lumen Ledger'; // the company shown when the page is first opened
 
 let all;
@@ -30,13 +31,27 @@ function companies() {
   }
   return all;
 }
+// A company typed on the Pricing Calculator may not be one of ours, so it only has a name.
+const names = () => [...new Set([...companies().keys(), ...Object.keys(load().collateral?.pager || {})])].sort();
 function factsOf(name) {
-  const a = companies().get(name);
+  const a = companies().get(name) || { size: 0 };
   const uses = (a.uses || []).filter((u) => PRODUCTS[u]);
   const workspaces = Math.min(1000, firstWorkspaces(a.size));
   return { name, docs: docsOf(a.industry), industry: a.industry, uses: uses.length ? uses : USUAL, workspaces, plan: suggested(workspaces) };
 }
 const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
+// What it costs on the plan picked. A price that comes from the Pricing Calculator also has the credits, features and needs.
+function priceHtml(d, cls = '') {
+  const credits = d.workspaces * (d.credits ?? CREDITS_PER_WORKSPACE);
+  const picked = d.picked && Object.fromEntries(d.uses.map((k) => [k, d.picked[k] || PAID[k].first]));
+  const lines = [
+    `${PLAN_NAMES[d.plan]} plan, ${spaces(d.workspaces)} with ${d.credits === undefined ? 'average use' : `${d.credits.toLocaleString('en-US')} credits a month each`}, at ${creditText(d.plan)} per credit`,
+    ...(picked && d.uses.length ? [`Covers about ${costOf(picked).pages(credits)} pages a month with ${pickedText(picked)}`] : []),
+    ...(d.needs?.length ? [`You also asked for: ${needsText(d.needs, d.plan)}`] : []),
+    ...(PRICING[d.plan].least ? [`Minimum commitment: ${commitmentOf(d.plan)}`] : []),
+  ];
+  return `<div class="cb-price ${cls}"><b>${money(credits * creditPriceOf(d.plan))} a month</b><span>${lines.join('<br />')}</span></div>`;
+}
 const spaces = (n) => `${n} ${n === 1 ? 'workspace' : 'workspaces'}`;
 const today = () => new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 const logo = '<img src="img/extend-logo.png" alt="Extend" />';
@@ -53,6 +68,16 @@ function keep(kind, doc) {
   if (doc) mine[ui.company] = doc; else delete mine[ui.company];
   mem.collateral = { ...mem.collateral, [kind]: mine };
   save(mem);
+}
+
+// From the Pricing Calculator: opens the one pager for that company with its price filled in. Words changed there before stay.
+export function startPager({ company, workspaces, credits, plan, picked, needs }) {
+  const typed = company.toLowerCase();
+  Object.assign(ui, { company: names().find((n) => n.toLowerCase() === typed) || company, slide: 0 });
+  const uses = Object.keys(picked);
+  const doc = { ...newPager(factsOf(ui.company)), ...saved('pager'), price: true, plan, workspaces, credits, picked, needs };
+  keep('pager', { ...doc, uses: uses.length ? uses : doc.uses, picked: uses.length ? picked : undefined });
+  location.hash = '#collateral-pager';
 }
 
 /* ---------- Save as PDF: prints only the pages, each filling its own sheet ---------- */
@@ -74,7 +99,7 @@ function printPages(html, size, title) {
 /* ---------- Parts both pages share ---------- */
 const companyField = () => `
   <label class="q-field">Company<input class="q-input" data-company list="cb-companies" autocomplete="off" value="${esc(ui.company)}" /><small class="cb-wrong" role="alert" hidden>Pick a company from the list.</small></label>
-  <datalist id="cb-companies">${[...companies().keys()].sort().map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>`;
+  <datalist id="cb-companies">${names().map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>`;
 const text = (name, label, value, max, rows = 0) => `
   <label class="q-field">${label}${rows ? `<textarea class="q-input" name="${name}" rows="${rows}" maxlength="${max}">${esc(value)}</textarea>` : `<input class="q-input" name="${name}" maxlength="${max}" autocomplete="off" value="${esc(value)}" />`}</label>`;
 const usesField = (uses) => `
@@ -83,7 +108,8 @@ const priceFields = (d) => `
   <div class="cb-two">
     <label class="q-field">Plan<select class="select small-sq" name="plan">${PLANS.map((p) => `<option value="${p}" ${p === d.plan ? 'selected' : ''}>${PLAN_NAMES[p]}</option>`).join('')}</select></label>
     <label class="q-field">Workspaces<input class="q-input" type="number" name="workspaces" min="1" max="1000" value="${d.workspaces}" /></label>
-  </div>`;
+  </div>
+  <label class="q-field">Credits per month, per workspace<input class="q-input" type="number" name="credits" min="0" max="100000000" step="10000" value="${d.credits ?? CREDITS_PER_WORKSPACE}" /></label>`;
 const buttons = '<div class="cb-buttons"><button type="button" class="btn dark" data-pdf>Save as PDF</button><button type="button" class="link-btn" data-reset>Start over</button></div>';
 
 function wire(el, kind, doc, { toast, draw, again, pdf }) {
@@ -91,7 +117,7 @@ function wire(el, kind, doc, { toast, draw, again, pdf }) {
   company.addEventListener('focus', () => company.select());
   company.addEventListener('change', () => {
     const typed = company.value.trim().toLowerCase();
-    const found = [...companies().keys()].find((n) => n.toLowerCase() === typed);
+    const found = names().find((n) => n.toLowerCase() === typed);
     el.querySelector('.cb-wrong').hidden = Boolean(found);
     if (!found || found === ui.company) return;
     Object.assign(ui, { company: found, slide: 0 });
@@ -102,12 +128,13 @@ function wire(el, kind, doc, { toast, draw, again, pdf }) {
   el.querySelector('form').addEventListener('input', ({ target }) => {
     if (target.name === 'use') doc.uses = [...el.querySelectorAll('[name=use]:checked')].map((x) => x.value);
     else if (target.name === 'workspaces') doc.workspaces = Math.min(1000, Math.max(1, Math.round(Number(target.value)) || 1));
+    else if (target.name === 'credits') doc.credits = Math.min(100000000, Math.max(0, Math.round(Number(target.value)) || 0));
     else if (target.name === 'price') doc.price = target.checked;
     else if (target.name === 'plan') doc.plan = target.value;
     else return;
     change();
   });
-  el.querySelector('form').addEventListener('change', ({ target }) => { if (target.name === 'workspaces') target.value = doc.workspaces; });
+  el.querySelector('form').addEventListener('change', ({ target }) => { if (['workspaces', 'credits'].includes(target.name)) target.value = doc[target.name]; });
   el.querySelector('[data-pdf]').addEventListener('click', pdf);
   el.querySelector('[data-reset]').addEventListener('click', () => { keep(kind, null); ui.slide = 0; again('[data-reset]'); toast('Back to the first version'); });
   return change;
@@ -123,14 +150,14 @@ function newPager(f) {
   };
 }
 const pagerHtml = (d, f) => `
-  <article class="cb-sheet cb-pager"><div class="cb-in">
+  <article class="cb-sheet cb-pager ${d.price && (d.uses.length > 4 || d.needs?.length > 3) ? 'full' : ''}"><div class="cb-in">
     <header>${logo}<span>Prepared for ${esc(ui.company)}<br />${today()}</span></header>
     <h2>${esc(d.title)}</h2>
     <p class="cb-intro">${esc(d.intro)}</p>
     ${d.uses.length ? `<h3>What Extend does for you</h3><div class="cb-products">${productsHtml(d, f.docs)}</div>` : ''}
     <h3>How we start</h3>
     <ol class="cb-steps"><li><b>Demo</b>We run your own documents.</li><li><b>Pilot</b>We agree on the accuracy that counts as a success.</li><li><b>Go live</b>We set up your first workspaces with you.</li></ol>
-    ${d.price ? `<h3>What it costs</h3><div class="cb-price"><b>${money(priceOf(d.plan) * d.workspaces)} a month</b><span>${PLAN_NAMES[d.plan]} plan, ${spaces(d.workspaces)} with average use, at ${creditText(d.plan)} per credit${PRICING[d.plan].least ? `<br />Minimum commitment: ${commitmentOf(d.plan)}` : ''}</span></div>` : ''}
+    ${d.price ? `<h3>What it costs</h3>${priceHtml(d)}` : ''}
     <footer><b>Next step</b><p>${esc(d.next)}</p><span>extend.ai</span></footer>
   </div></article>`;
 
@@ -144,6 +171,7 @@ export function renderPager(el, { toast }) {
       ${whyHtml('collateral-pager')}
       <div class="cb-cols">
         <form class="plg-detail fb-form" novalidate>
+          <h2 class="h2">Details</h2>
           ${companyField()}
           ${text('title', 'Headline', d.title, 60)}
           ${text('intro', 'Introduction', d.intro, 240, 4)}
@@ -153,7 +181,7 @@ export function renderPager(el, { toast }) {
           ${text('next', 'Next step', d.next, 180, 3)}
           ${buttons}
         </form>
-        <div class="cb-view" role="region" aria-label="Preview"></div>
+        <div><h2 class="h2 cb-h">Preview</h2><div class="cb-view" role="region" aria-label="Preview"></div></div>
       </div>
       <p class="mx-foot">Sample companies. Scores, signals, notes, and deals are never shown here. Growth and Enterprise prices are our own assumptions, so check them before you send.</p>
     </div>`;
@@ -177,7 +205,7 @@ function newDeck(f) {
       slide('demo', 'Your documents', 'See it on your own documents', [`Send us a few of your hardest ${f.docs}`, 'We run them together on a call', 'You see the accuracy on every field']),
       slide('pilot', 'Pilot', 'A short pilot, with a clear goal', ['Choose the document types to start with', 'Agree on the accuracy that counts as a success', 'Compare the results with how you work today']),
       slide('pricing', 'Pricing', 'What it costs', []),
-      slide('security', 'Security', 'Built for sensitive documents', ['Zero data retention', 'HIPAA compliance and BAA, on Growth and Enterprise', 'SSO, SAML, and hybrid deployments, on Enterprise'], ['Healthcare', 'Insurance', 'Fintech', 'Lending'].includes(f.industry)),
+      slide('security', 'Security', 'Built for sensitive documents', ['EU data residency, on every plan', 'Zero data retention and a BAA for HIPAA, included on Growth and Enterprise', 'SSO, SAML, RBAC, and BYOC or hybrid deployments, on Enterprise'], ['Healthcare', 'Insurance', 'Fintech', 'Lending'].includes(f.industry)),
       slide('next', 'Next steps', 'Next steps', ['Pick the documents for the demo', 'Choose who from your team should join', 'Set a date for the call']),
     ],
   };
@@ -187,7 +215,7 @@ function slideHtml(s, d, f, n) {
   const body = s.id === 'cover' ? `<p class="cb-sub">${lines.map(esc).join('<br />')}</p>`
     : (lines.length ? `<ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '')
       + (s.id === 'products' ? `<div class="cb-products">${productsHtml(d, f.docs)}</div>` : '')
-      + (s.id === 'pricing' ? `<div class="cb-price"><b>${money(priceOf(d.plan) * d.workspaces)} a month</b><span>${PLAN_NAMES[d.plan]} plan, ${spaces(d.workspaces)} with average use, at ${creditText(d.plan)} per credit${PRICING[d.plan].least ? `<br />Minimum commitment: ${commitmentOf(d.plan)}` : ''}</span></div><p class="cb-lead">${PRICING[d.plan].lead}:</p><ul class="cb-covers">${PRICING[d.plan].includes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
+      + (s.id === 'pricing' ? `${priceHtml(d)}<p class="cb-lead">${PRICING[d.plan].lead}:</p><ul class="cb-covers">${PRICING[d.plan].includes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
   return `
   <article class="cb-sheet cb-slide ${s.id === 'cover' ? 'cover' : ''}"><div class="cb-in">
     ${s.id === 'cover' ? `<header>${logo}</header>` : ''}
@@ -207,6 +235,7 @@ export function renderDeck(el, { toast }) {
       ${whyHtml('collateral-deck')}
       <div class="cb-cols">
         <form class="plg-detail fb-form" novalidate>
+          <h2 class="h2">Details</h2>
           ${companyField()}
           <fieldset class="cb-slides"><legend>Slides</legend><ol></ol></fieldset>
           ${usesField(d.uses)}
@@ -214,6 +243,7 @@ export function renderDeck(el, { toast }) {
           ${buttons}
         </form>
         <div>
+          <h2 class="h2 cb-h">Preview</h2>
           <div class="cb-view" role="region" aria-label="Preview"></div>
           <div class="cb-nav"><button type="button" class="btn" data-go="-1">← Previous</button><span role="status"></span><button type="button" class="btn" data-go="1">Next →</button></div>
           <div class="plg-detail fb-form cb-edit"></div>
@@ -244,7 +274,7 @@ export function renderDeck(el, { toast }) {
   };
   const drawEdit = () => {
     const s = d.slides[ui.slide];
-    el.querySelector('.cb-edit').innerHTML = `<h3>Edit this slide</h3>${text('title', 'Title', s.title, 70)}${text('text', s.id === 'cover' ? 'Line under the title' : 'Points, one on each line', s.text, 360, 4)}`;
+    el.querySelector('.cb-edit').innerHTML = `<h2 class="h2">Edit this slide</h2>${text('title', 'Title', s.title, 70)}${text('text', s.id === 'cover' ? 'Line under the title' : 'Points, one on each line', s.text, 360, 4)}`;
   };
   const again = (focus) => { renderDeck(el, { toast }); el.querySelector(focus)?.focus({ preventScroll: true }); };
   const change = wire(el, 'deck', d, { toast, draw: drawSlide, again,

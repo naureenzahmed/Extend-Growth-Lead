@@ -103,3 +103,9 @@ body .nav a.active { background: var(--blue-soft); color: var(--ink); border-lef
 /* ---------- Focus: blueprint blue ---------- */
 :is(a, button, input, select, textarea, summary):focus-visible { outline-color: var(--blue) !important; }
 ::selection { background: var(--blueprint); }
+
+/* The home page's box is light blue, so its table of contents is dark. */
+.home .toc { border-color: rgba(28, 25, 23, .25); }
+.home .toc a { color: #1c1917; text-decoration-color: rgba(28, 25, 23, .4); }
+.home .toc a:hover { text-decoration-color: #1c1917; }
+.home .toc a:focus-visible { outline-color: #1c1917; }

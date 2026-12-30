@@ -42,12 +42,19 @@ const WHY = {
       ['Filters by signal and by owner', 'A short list for each rep'],
     ],
   },
+  company: {
+    goal: 'Know everything about a company before we talk to them.',
+    points: [
+      ['Deals, people, and signals in one place', 'No searching through other tools'],
+      ['Usage and billing next to the calls', 'We know when to reach out, and why'],
+    ],
+  },
   calculator: {
     goal: 'Give a customer a price while we are still on the call.',
     points: [
+      ['The features they want, with what each one means', 'We can answer questions on the call'],
       ['The price on all three plans, side by side', 'We suggest the plan that fits'],
-      ['The same prices as everywhere else on the site', 'Every quote is right'],
-      ['A quote ready to copy', 'The follow-up goes out the same day'],
+      ['A quote, a one pager, and an email', 'The follow-up goes out the same day'],
     ],
   },
   accounts: {
@@ -223,7 +230,8 @@ const WHY = {
   },
 };
 
-export function whyHtml(page) {
+// base is the page's address, for pages that are not in the menu.
+export function whyHtml(page, base = '') {
   const { goal, points = [], label = 'Why this is built:' } = WHY[page];
   return `
     <section class="why" aria-labelledby="why-title">
@@ -232,6 +240,6 @@ export function whyHtml(page) {
         <p class="why-goal">${goal}</p>
         ${points.length ? `<ul class="why-points">${points.map(([what, outcome]) => `<li><span>${what}</span> <b>${outcome}</b></li>`).join('')}</ul>` : ''}
       </div>
-      ${page === 'home' ? '' : '<nav class="toc" aria-labelledby="toc-title" hidden><h2 id="toc-title">Table of contents</h2><ul></ul></nav>'}
+      <nav class="toc" ${base ? `data-base="${base}"` : ''} aria-labelledby="toc-title" hidden><h2 id="toc-title">Table of contents</h2><ul></ul></nav>
     </section>`;
 }

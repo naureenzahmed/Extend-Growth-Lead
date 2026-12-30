@@ -56,11 +56,6 @@ const inPeriod = (d) => {
   return day >= from && day <= to;
 };
 
-// Whether the value by stage table is unfolded, kept in this browser.
-const STAGES_KEY = 'gtm-ops-mission-stages';
-let stagesOpen = true;
-try { stagesOpen = localStorage.getItem(STAGES_KEY) !== 'closed'; } catch { /* storage off: starts open */ }
-
 // What needs someone's attention: a close date that has passed, nothing moving for a while, a move this week, or a risk.
 // Sales deals moved when they changed stage, and are at risk for the reasons in deals.js. Existing customers have no
 // stage history, so theirs moved when anything did, and are at risk when late, stale, or using Extend less.
@@ -106,6 +101,32 @@ function rowHtml(d) {
     </tr>`;
 }
 
+// The totals of the deals in the list below, so they follow the tab, the time period, every filter and the search.
+// The top use case is the one worth the most. The others are the most common, and a tie goes to the one worth more.
+function totalsHtml(rows) {
+  const top = (of, byValue) => {
+    const groups = new Map();
+    for (const d of rows) {
+      const name = of(d);
+      const g = groups.get(name) || { name, n: 0, acv: 0 };
+      groups.set(name, { name, n: g.n + 1, acv: g.acv + d.acv });
+    }
+    return [...groups.values()].sort((a, b) => (byValue ? b.acv - a.acv : b.n - a.n || b.acv - a.acv))[0];
+  };
+  const deals = (n) => `${n} ${n === 1 ? 'deal' : 'deals'}`;
+  const item = (label, value, note) => `<div><dt>${label}</dt><dd><b>${value}</b><small>${note}</small></dd></div>`;
+  const common = (label, of) => { const t = top(of); return item(label, t ? t.name : dash, t ? `${t.n} of ${deals(rows.length)}` : 'No deals'); };
+  const use = top((d) => d.use || 'Not set', true);
+  return `
+      <dl class="mc-totals" aria-label="Totals for the deals below">
+        ${item('Total ACV', money(sum(rows, (d) => d.acv)), deals(rows.length))}
+        ${item('Top use case', use ? use.name : dash, use ? `${money(use.acv)}, ${deals(use.n)}` : 'No deals')}
+        ${common('Most common persona', (d) => d.persona || 'Not set')}
+        ${common('Most common plan', (d) => PLAN_NAMES[d.plan] || 'None yet')}
+        ${common('Most common stage', (d) => d.stage)}
+      </dl>`;
+}
+
 export function renderMission(el, { search, toast }) {
   opened.slug = '';
   const is = (key, value) => !ui[key] || (ui[key] === NONE ? !value : ui[key] === value);
@@ -148,11 +169,12 @@ export function renderMission(el, { search, toast }) {
         ${card('Closing this quarter', money(sum(rows.filter(thisQuarter), (d) => d.acv)), 'by close date')}
       </div>
       ${period.view()}
-      <details class="mc-stages" ${stagesOpen ? 'open' : ''}>
-        <summary><h2 class="h2">Value by Stage</h2><span>${rows.length} open ${rows.length === 1 ? 'deal' : 'deals'}, ${money(sum(rows, (d) => d.acv))}</span></summary>
+      <section class="mc-stages">
+        <h2 class="h2">Value by Stage</h2>
         ${stageTable([...rows, ...closed], steps)}
-      </details>
+      </section>
       <h2 class="h2 mc-h2">PLG Inbox</h2>
+      ${totalsHtml(rows)}
       <div class="tm"><div class="tm-tabs mc-tabs" role="group" aria-label="Kind of deal">
         ${Object.entries(TABS).map(([k, name]) => `<button type="button" data-tab="${k}" class="${ui.tab === k ? 'on' : ''}" aria-pressed="${ui.tab === k}">${name} <span>${DEALS[k].length}</span></button>`).join('')}
       </div></div>
@@ -177,7 +199,7 @@ export function renderMission(el, { search, toast }) {
         </table>
       </div>
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
-      <p class="mx-foot">Sample data. The time period shows the Sales deals that reached their stage in it, and the customer deals where something last moved in it. ACV is what a deal pays in a year. Close dates in this quarter are bold. Stale is the days since anything moved on a deal, and turns red at ${STALE_DAYS}. The Sales tab is every company with an open status on Accounts. Signed clients and the ones we onboard are in the table, but not in the total, because they are already won. A Sales deal moved this week when it changed stage in the last ${WEEK} days, and is at risk when it has been in the same stage for more than ${STUCK_DAYS} days, when the company went quiet, or when it is past the demo meeting and we have no decision maker. Existing customers moved when anything on the deal did, and are at risk when the close date has passed, the deal is stale, or their usage dropped. Current plan is what a company is on today, the same as under Billing on its page, and “None yet” means it has not used any credits. Forecast is the contract we think they will sign and its ACV size. Weighted is each deal’s ACV times its chance of signing, so for Sales it is the same as expected revenue there.</p>
+      <p class="mx-foot">Sample data. The time period shows the Sales deals that reached their stage in it, and the customer deals where something last moved in it. ACV is what a deal pays in a year. Close dates in this quarter are bold. Stale is the days since anything moved on a deal, and turns red at ${STALE_DAYS}. The Sales tab is every company with an open status on Accounts. Signed clients and the ones we onboard are in the table, but not in the total, because they are already won. A Sales deal moved this week when it changed stage in the last ${WEEK} days, and is at risk when it has been in the same stage for more than ${STUCK_DAYS} days, when the company went quiet, or when it is past the demo meeting and we have no decision maker. Existing customers moved when anything on the deal did, and are at risk when the close date has passed, the deal is stale, or their usage dropped. Current plan is what a company is on today, the same as under Billing on its page, and “None yet” means it has not used any credits. Forecast is the contract we think they will sign and its ACV size. The top use case is the one with the most ACV, and the most common plan is the current one. Weighted is each deal’s ACV times its chance of signing, so for Sales it is the same as expected revenue there.</p>
     </div>`;
 
   // Redraws, then puts the keyboard and the table back where they were.
@@ -192,10 +214,6 @@ export function renderMission(el, { search, toast }) {
   on('data-tab', (tab) => set({ tab, stage: stagesOf(tab).includes(ui.stage) ? ui.stage : '', flag: '' }, `[data-tab="${tab}"]`));
   on('data-sort', (k) => set({ sort: k, down: ui.sort === k ? !ui.down : COLUMNS[k][2] }, `[data-sort="${k}"]`));
   on('data-flag', (k) => set({ flag: ui.flag === k ? '' : k }, `[data-flag="${k}"]`));
-  el.querySelector('.mc-stages').addEventListener('toggle', (e) => {
-    stagesOpen = e.target.open;
-    try { localStorage.setItem(STAGES_KEY, stagesOpen ? 'open' : 'closed'); } catch { /* storage off: lasts this visit only */ }
-  });
   on('data-more', () => { ui.limit += PAGE; redraw(); });
   on('data-clear', () => set({ owner: '', stage: '', contract: '', size: '', persona: '', use: '', flag: '' }, '[data-menu="owner"]'));
   // Only the Deal column opens the panel. The rest of the row is on the way to it.

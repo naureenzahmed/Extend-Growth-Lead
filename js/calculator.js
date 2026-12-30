@@ -1,114 +1,249 @@
 import { CREDITS_PER_WORKSPACE, PLANS, PRICING, commitmentOf, creditPriceOf, creditText, includedHtml } from '../revenue-ops/js/assumptions.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
+import { esc, head } from './accountPage.js';
+import { startPager } from './collateral.js';
+import { BY_PLAN, EVERY_PLAN, NEEDS, PAID, QUESTIONS, costOf, lower, needsText, onPlan, pickedText, planText, rateOf, suggested } from './pricingFeatures.js';
+import { openDialog } from './queueDialogs.js';
 import { whyHtml } from './why.js';
 
-// Pricing Calculator: what a customer would pay on each plan. The prices come from the same place as the home page
-// (PRICING in revenue-ops/js/assumptions.js), so changing them there changes them here too.
-
-// ASSUMPTION: the plan we suggest, by how many workspaces they need.
-export const suggested = (workspaces) => (workspaces <= 1 ? 'payg' : workspaces < 10 ? 'growth' : 'enterprise');
+// Pricing Calculator: the quote first, then what goes into it. The price of a credit comes from the same place as the
+// home page (PRICING in revenue-ops/js/assumptions.js), and the features from js/pricingFeatures.js.
 const START = { company: '', workspaces: 4, credits: CREDITS_PER_WORKSPACE, plan: '' };
-const ui = { ...START };
+const ui = { ...START, picked: { extract: 'performance' }, needs: [] };
 
 const FIELDS = {
-  workspaces: ['Workspaces', 'One workspace is one document workflow', 1, 1000, 1],
-  credits: ['Credits a month, for each workspace', `An average workspace uses ${CREDITS_PER_WORKSPACE.toLocaleString('en-US')}`, 0, 100000000, 10000],
+  workspaces: ['Number of workspaces', 'One workspace is one document workflow', 1, 1000, 1],
+  credits: ['Credits per month, per workspace', `An average workspace uses ${CREDITS_PER_WORKSPACE.toLocaleString('en-US')}`, 0, 100000000, 10000],
 };
 const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
-const count = (n, one) => `${n.toLocaleString('en-US')} ${n === 1 ? one : `${one}s`}`;
+const number = (n) => n.toLocaleString('en-US');
+const count = (n, one) => `${number(n)} ${n === 1 ? one : `${one}s`}`;
 
+const planNow = () => ui.plan || suggested(ui.workspaces, ui.needs);
 function quote(plan) {
   const credits = ui.workspaces * ui.credits;
   const month = credits * creditPriceOf(plan);
   return { credits, month, year: month * 12, saves: credits * creditPriceOf('payg') * 12 - month * 12 };
 }
+const anyPicked = () => Object.keys(ui.picked).length > 0;
+const usageText = () => `${count(ui.workspaces, 'workspace')}, ${count(ui.credits, 'credit')} a month each`;
+const coversText = () => `About ${costOf(ui.picked).pages(ui.workspaces * ui.credits)} pages a month`;
 
-const included = (plan) => `${PRICING[plan].lead}: ${PRICING[plan].includes.join('; ')}`;
-
-function resultHtml() {
-  const best = suggested(ui.workspaces);
-  const plan = ui.plan || best;
+/* ---------- The quote ---------- */
+function quoteHtml() {
+  const plan = planNow();
   const q = quote(plan);
+  const { least } = PRICING[plan];
+  const missing = ui.needs.filter((k) => !onPlan(k, plan));
+  const notes = [
+    ...missing.map((k) => `${BY_PLAN[k].name}: ${lower(planText(k, plan))}, so it is not part of this quote.`),
+    ...(q.year < least ? [`This is less than the minimum commitment of ${commitmentOf(plan)}.`] : []),
+  ];
+  return `
+    <div class="pc-main">
+      <div class="pc-total">
+        <span>${ui.company.trim() ? `For ${esc(ui.company.trim())}` : 'Monthly price'}</span>
+        <b>${money(q.month)}</b><span>a month, or ${money(q.year)} a year</span>
+      </div>
+      <dl>
+        <div><dt>Plan</dt><dd>${PLAN_NAMES[plan]}, at ${creditText(plan)} per credit</dd></div>
+        <div><dt>Usage</dt><dd>${usageText()}</dd></div>
+        <div><dt>Features</dt><dd>${anyPicked() ? pickedText(ui.picked) : 'None picked yet'}</dd></div>
+        ${anyPicked() ? `<div><dt>Covers</dt><dd>${coversText()}</dd></div>` : ''}
+        ${ui.needs.length ? `<div><dt>Also needs</dt><dd>${needsText(ui.needs, plan)}</dd></div>` : ''}
+        <div><dt>Commitment</dt><dd>${least ? `At least ${commitmentOf(plan)}` : 'None'}</dd></div>
+      </dl>
+    </div>
+    ${notes.map((n) => `<p class="pc-note">${n}</p>`).join('')}`;
+}
+const quoteLines = () => {
+  const plan = planNow();
+  const q = quote(plan);
+  return [
+    `Plan: ${PLAN_NAMES[plan]}`,
+    `Usage: ${usageText()}`,
+    `Price: ${money(q.month)} a month, or ${money(q.year)} a year, at ${creditText(plan)} per credit`,
+    ...(anyPicked() ? [`Features: ${pickedText(ui.picked)}`, `Covers: ${lower(coversText())}`] : []),
+    ...(ui.needs.length ? [`Also needs: ${needsText(ui.needs, plan)}`] : []),
+    `Minimum commitment: ${commitmentOf(plan)}`,
+  ];
+};
+const quoteText = () => {
+  const { lead, includes } = PRICING[planNow()];
+  return [`Extend quote${ui.company.trim() ? ` for ${ui.company.trim()}` : ''}`, ...quoteLines(), `Included: ${lead}: ${includes.join('; ')}`].join('\n');
+};
+
+/* ---------- The pricing email: written here, and sent by you ---------- */
+function openEmail(toast) {
+  const company = ui.company.trim();
+  const { most } = PRICING[planNow()];
+  const subject = `Extend pricing${company ? ` for ${company}` : ''}`;
+  const text = `Hi [first name],
+
+Here is the pricing for ${company || 'your team'}, based on what you told us.
+
+${quoteLines().map((l) => `- ${l.replace('Also needs', 'You also asked for')}`).join('\n')}
+
+You start with 10,000 free credits, so you can try it on your own documents first.
+
+Does this match what you need? If anything is different, tell me and I will update it.
+
+Best,
+[Your name]`;
+  const mail = { subject, text };
+  const { dlg, ready } = openDialog({
+    title: 'Pricing email', who: company ? esc(company) : 'Add a company name to fill it in', go: 'Copy email', wide: true,
+    body: `
+      <label class="q-field pc-mail">Subject<input class="q-input" name="subject" value="${esc(subject)}" /></label>
+      <label class="q-field pc-mail">Email<textarea class="q-input q-text" name="text" rows="17">${esc(text)}</textarea></label>
+      <p class="q-hint">Nothing is sent from here.${most ? ` This price uses the maximum discount of ${most}%, so check it before you send.` : ''} <a data-mail href="#">Open in your email app</a></p>`,
+    onContinue: () => navigator.clipboard.writeText(`Subject: ${mail.subject}\n\n${mail.text}`)
+      .then(() => toast('Email copied'), () => toast('The browser did not allow copying')),
+  });
+  const link = () => { dlg.querySelector('[data-mail]').href = `mailto:?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.text)}`; };
+  dlg.addEventListener('input', ({ target }) => { mail[target.name] = target.value; link(); });
+  link();
+  ready(true);
+}
+
+/* ---------- What goes into it ---------- */
+const means = (body, name) => `<details class="pc-means"><summary aria-label="What ${esc(name)} means">What this means</summary><div>${body}</div></details>`;
+
+const paidHtml = () => Object.entries(PAID).map(([k, f]) => `
+  <div class="pc-feat">
+    <label><input type="checkbox" name="paid" value="${k}" ${ui.picked[k] ? 'checked' : ''} /><b>${f.name}</b></label>
+    <select class="select small-sq" name="mode" data-key="${k}" aria-label="${f.name} mode">${Object.keys(f.modes).map((m) => `<option value="${m}" ${m === (ui.picked[k] || f.first) ? 'selected' : ''}>${f.modes[m][0]}</option>`).join('')}</select>
+    <span class="pc-rate" data-rate="${k}"></span>
+    ${means(`<p>${f.what} ${f.note}.</p>
+      <ul>${Object.keys(f.modes).map((m) => { const r = rateOf(k, m); return `<li><b>${r.name}</b><span>${r.doc ? r.page.replace(' +', ' per page +') : `${r.page} per page`}</span>${r.what}</li>`; }).join('')}</ul>`, f.name)}
+  </div>`).join('');
+
+const needHtml = () => NEEDS.map((k) => `
+  <div class="pc-feat">
+    <label><input type="checkbox" name="need" value="${k}" ${ui.needs.includes(k) ? 'checked' : ''} /><b>${BY_PLAN[k].name}</b></label>
+    <span class="pc-rate" data-need="${k}"></span>
+    ${means(`<p>${BY_PLAN[k].what}</p><ul>${PLANS.map((p) => `<li><b>${PLAN_NAMES[p]}</b>${onPlan(k, p) === false ? 'Not available' : planText(k, p)}</li>`).join('')}</ul>`, BY_PLAN[k].name)}
+  </div>`).join('');
+
+function costHtml() {
+  if (!anyPicked()) return '<p>Pick a feature to see what it costs.</p>';
+  const c = costOf(ui.picked);
+  return `
+    <dl>${c.lines.map((l) => `<div><dt>${PAID[l.key].name}, ${l.name}${l.added ? ' (runs automatically)' : ''}</dt><dd>${l.thousand}</dd></div>`).join('')}
+      <div class="pc-sum"><dt>Per 1,000 pages</dt><dd>${c.thousand}</dd></div>
+      <div><dt>For a 10-page document</dt><dd>${c.document}</dd></div>
+    </dl>
+    <p>This is the public price on Pay As You Go. It shows how fast credits are used, so it is not added to the quote. Growth and Enterprise prices are custom.</p>`;
+}
+
+function plansHtml() {
+  const best = suggested(ui.workspaces, ui.needs);
+  const plan = planNow();
   return `
     <div class="pc-plans" role="group" aria-label="Plan">${PLANS.map((p) => {
       const x = quote(p);
       return `<button type="button" class="pc-plan ${p === plan ? 'on' : ''}" data-plan="${p}" aria-pressed="${p === plan}">
-        <span>${PRICING[p].tag}</span>
         <span class="pc-name">${PLAN_NAMES[p]}${p === best ? '<span class="plg-chip done">Suggested</span>' : ''}</span>
         <span class="pc-who">${PRICING[p].who}</span>
         <b>${money(x.month)}</b><span>a month</span>
         <span class="pc-year">${money(x.year)} a year</span>
-        <span>${creditText(p)} per credit</span>${PRICING[p].most ? `
-        <span>${PRICING[p].rate}</span>` : ''}
+        <span>${creditText(p)} per credit${PRICING[p].most ? `, ${PRICING[p].rate}` : ''}</span>
         <span>${PRICING[p].least ? `Minimum of ${commitmentOf(p)}` : 'No minimum commitment'}</span>
         <span class="pc-saves">${x.saves > 0.5 ? `Saves ${money(x.saves)} a year` : p === 'payg' ? PRICING.payg.rate : 'Same price'}</span></button>`;
     }).join('')}</div>
-    <section class="plg-detail pc-quote">
-      <h3>Quote</h3>
-      <dl>
-        <div><dt>Plan</dt><dd>${PLAN_NAMES[plan]}</dd></div>
-        <div><dt>Usage</dt><dd>${count(ui.workspaces, 'workspace')}, ${count(q.credits, 'credit')} a month</dd></div>
-        <div><dt>Monthly</dt><dd>${money(q.month)}</dd></div>
-        <div><dt>Yearly</dt><dd><b>${money(q.year)}</b></dd></div>
-        <div><dt>Minimum commitment</dt><dd>${commitmentOf(plan)}</dd></div>
-        <div><dt>Included</dt><dd class="as-includes">${includedHtml(plan)}</dd></div>
-      </dl>
-      <button type="button" class="btn dark" data-copy>Copy quote</button>
-    </section>`;
+    <div class="plg-detail"><h3>Included with ${PLAN_NAMES[plan]}</h3><div class="as-includes">${includedHtml(plan)}</div></div>`;
 }
 
-const quoteText = () => {
-  const plan = ui.plan || suggested(ui.workspaces);
-  const q = quote(plan);
-  return [
-    `Extend quote${ui.company.trim() ? ` for ${ui.company.trim()}` : ''}`,
-    `Plan: ${PLAN_NAMES[plan]}`,
-    `Usage: ${count(ui.workspaces, 'workspace')}, ${count(q.credits, 'credit')} a month`,
-    `Price per credit: ${creditText(plan)}`,
-    `Monthly: ${money(q.month)}`, `Yearly: ${money(q.year)}`, `Minimum commitment: ${commitmentOf(plan)}`, `Included: ${included(plan)}`,
-  ].join('\n');
-};
+const cell = (v) => (v === true ? '<td>Included</td>' : v === false ? '<td class="pc-no">Not available</td>' : `<td>${v}</td>`);
+const fold = ([name, what]) => `<details class="pc-fold"><summary>${name}</summary><p>${what}</p></details>`;
 
 export function renderCalculator(el, { toast }) {
   el.innerHTML = `
     <div class="plg pc">
       <h1>Pricing Calculator</h1>
-      <p class="lede">Enter what a customer needs to see the price on each plan, then copy the quote.</p>
+      <p class="lede">Enter what a customer needs, and the quote updates as you go.</p>
       ${whyHtml('calculator')}
-      <div class="pc-cols">
-        <form class="plg-detail fb-form" novalidate>
-          <label class="q-field">Company (optional)<input class="q-input" name="company" maxlength="80" autocomplete="off" /></label>
+      <section class="plg-detail pc-quote">
+        <h2 class="h2">Quote</h2>
+        <div data-quote aria-live="polite"></div>
+        <div class="pc-buttons">
+          <button type="button" class="btn dark" data-copy>Copy Quote</button>
+          <button type="button" class="btn" data-pager>Generate One-Pager</button>
+          <button type="button" class="btn" data-email>Generate Pricing Email</button>
+        </div>
+      </section>
+      <form novalidate>
+        ${head('Customer details', '', '<button type="button" class="link-btn" data-reset>Start over</button>')}
+        <div class="plg-detail fb-form pc-fields">
+          <label class="q-field">Company name<input class="q-input" name="company" maxlength="80" autocomplete="off" /><small data-wrong role="alert"></small></label>
           ${Object.entries(FIELDS).map(([k, [label, hint, min, max, step]]) => `
           <label class="q-field">${label}<input class="q-input" type="number" inputmode="numeric" name="${k}" min="${min}" max="${max}" step="${step}" value="${ui[k]}" /><small>${hint}</small></label>`).join('')}
-          <button type="button" class="link-btn" data-reset>Start over</button>
-        </form>
-        <div class="pc-out" aria-live="polite"></div>
-      </div>
-      <p class="mx-foot">Pay As You Go is the public price on extend.ai. Growth and Enterprise are shown at their maximum discounts, ${PRICING.growth.most}% and ${PRICING.enterprise.most}%. The 10,000 free credits to get started are left out of the totals.</p>
+        </div>
+        ${head('Features that use credits')}
+        <p class="pc-intro">Pick the ones they are interested in. Prices are per 1,000 pages, at the public price.</p>
+        <div class="pc-split">
+          <div class="plg-list">${paidHtml()}</div>
+          <div class="plg-detail pc-cost"><h3>What a page costs</h3><div data-cost aria-live="polite"></div></div>
+        </div>
+        ${head('Features that depend on the plan')}
+        <p class="pc-intro">Pick what they need. If it starts at a higher plan, we suggest that plan.</p>
+        <div class="plg-list pc-needs">${needHtml()}</div>
+      </form>
+      ${head('Price on each plan')}
+      <div data-plans></div>
+      ${head('Compare the plans')}
+      <div class="plg-detail pc-scroll"><table class="pc-table">
+        <thead><tr><th scope="col">Feature</th>${PLANS.map((p) => `<th scope="col">${PLAN_NAMES[p]}</th>`).join('')}</tr></thead>
+        <tbody>${Object.values(BY_PLAN).map((f) => `<tr><th scope="row">${fold([f.name, f.what])}</th>${f.plans.map(cell).join('')}</tr>`).join('')}</tbody>
+      </table></div>
+      ${head('Included on every plan')}
+      <div class="plg-detail pc-every">${Object.entries(EVERY_PLAN).map(([group, items]) => `<section><h3>${group}</h3>${items.map(fold).join('')}</section>`).join('')}</div>
+      ${head('Common pricing questions')}
+      <div class="plg-detail">${QUESTIONS.map(fold).join('')}</div>
+      <p class="mx-foot">Pay As You Go prices and features are the ones on extend.ai. Growth and Enterprise prices are custom there, so we show them at our maximum discounts, ${PRICING.growth.most}% and ${PRICING.enterprise.most}%. The 10,000 free credits to get started are left out of the totals.</p>
     </div>`;
-  const form = el.querySelector('form');
-  const out = el.querySelector('.pc-out');
+  const form = el.querySelector('.pc > form');
+  const at = (s) => el.querySelector(s);
   form.company.value = ui.company;
 
   const draw = () => {
-    out.innerHTML = resultHtml();
-    out.querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => {
-      ui.plan = b.dataset.plan;
-      draw();
-      out.querySelector(`[data-plan="${ui.plan}"]`).focus({ preventScroll: true });
-    }));
-    out.querySelector('[data-copy]').addEventListener('click', () => navigator.clipboard.writeText(quoteText())
-      .then(() => toast('Quote copied'), () => toast('The browser did not allow copying')));
+    at('[data-quote]').innerHTML = quoteHtml();
+    at('[data-cost]').innerHTML = costHtml();
+    at('[data-plans]').innerHTML = plansHtml();
+    for (const k of Object.keys(PAID)) at(`[data-rate="${k}"]`).textContent = rateOf(k, at(`[data-key="${k}"]`).value).thousand;
+    for (const k of NEEDS) at(`[data-need="${k}"]`).textContent = planText(k, planNow());
   };
+  at('[data-plans]').addEventListener('click', ({ target }) => {
+    const b = target.closest('[data-plan]');
+    if (!b) return;
+    ui.plan = b.dataset.plan;
+    draw();
+    at(`[data-plan="${ui.plan}"]`).focus({ preventScroll: true });
+  });
+  at('[data-copy]').addEventListener('click', () => navigator.clipboard.writeText(quoteText())
+    .then(() => toast('Quote copied'), () => toast('The browser did not allow copying')));
+  at('[data-email]').addEventListener('click', () => openEmail(toast));
+  at('[data-pager]').addEventListener('click', () => {
+    if (!ui.company.trim()) {
+      at('[data-wrong]').textContent = 'Add the company name first. It goes on the one pager.';
+      form.company.focus();
+      return;
+    }
+    startPager({ company: ui.company.trim(), workspaces: ui.workspaces, credits: ui.credits, plan: planNow(), picked: { ...ui.picked }, needs: [...ui.needs] });
+  });
   form.addEventListener('submit', (e) => e.preventDefault());
   form.addEventListener('input', ({ target }) => {
-    if (target.name === 'company') { ui.company = target.value; return; }
-    const [, , min, max] = FIELDS[target.name];
-    ui[target.name] = Math.min(max, Math.max(min, Math.round(Number(target.value)) || 0));
+    const { name, value } = target;
+    if (name === 'company') { ui.company = value; at('[data-wrong]').textContent = ''; }
+    else if (name === 'paid') { if (target.checked) ui.picked[value] = at(`[data-key="${value}"]`).value; else delete ui.picked[value]; }
+    else if (name === 'mode') { ui.picked[target.dataset.key] = value; at(`[name=paid][value="${target.dataset.key}"]`).checked = true; }
+    // A plan picked before goes back to the suggested one, so a new need is never left out without anyone noticing.
+    else if (name === 'need') { ui.needs = [...form.querySelectorAll('[name=need]:checked')].map((x) => x.value); if (target.checked && !onPlan(value, planNow())) ui.plan = ''; }
+    else { const [, , min, max] = FIELDS[name]; ui[name] = Math.min(max, Math.max(min, Math.round(Number(value)) || 0)); }
     draw();
   });
   // A number outside the limits is put back inside them when you leave the box.
   form.addEventListener('change', ({ target }) => { if (FIELDS[target.name]) target.value = ui[target.name]; });
-  el.querySelector('[data-reset]').addEventListener('click', () => { Object.assign(ui, START); renderCalculator(el, { toast }); });
+  at('[data-reset]').addEventListener('click', () => { Object.assign(ui, START, { picked: { extract: 'performance' }, needs: [] }); renderCalculator(el, { toast }); });
   draw();
 }
