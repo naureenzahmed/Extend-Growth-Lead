@@ -38,7 +38,7 @@ export const titleBar = ({ name, color, watching, chips, industry, size, kind, o
         ${chips}
       </div>
       <p class="plg-tags">
-        <span class="plg-tag blue">${industry}</span><span class="plg-tag">${size} emp</span><span class="plg-tag">${kind}</span>
+        <span class="plg-tag blue">${industry}</span>${size ? `<span class="plg-tag">${size} emp</span>` : ''}<span class="plg-tag">${kind}</span>
         ${owner ? `<span class="plg-tag green">AE ${owner.split(' + ')[0]}</span><span class="plg-tag green">Growth ${owner.split(' + ')[1]}</span>` : '<span class="plg-tag amber">Unassigned</span>'}
       </p>`;
 

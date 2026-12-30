@@ -10,7 +10,7 @@ import { pointsFor } from './points.js';
 import { fromIso } from './queueDialogs.js';
 import { activityText } from './companyPanel.js';
 import { savedAbouts } from './companyStore.js';
-import { GROWTH, everyAccount, planFor } from '../revenue-ops/js/timing-data.js';
+import { GROWTH, everyAccount, planOf } from '../revenue-ops/js/timing-data.js';
 import { usageOf } from '../revenue-ops/js/timing-usage.js';
 import { lookupCustomer } from '../revenue-ops/js/app.js';
 
@@ -20,14 +20,14 @@ import { lookupCustomer } from '../revenue-ops/js/app.js';
 //   missionData.js   the deals written by hand, and the deals of existing customers
 //   plgData.js       the companies that signed up by themselves
 //   timing-data.js   signals, testing scores and the companies only the Timing Engine has
-//   customer-list.js the customers in Growth Operations
+//   customer-list.js the clients in Growth Operations, who are customers in the Timing Engine too
 //   companyStore.js  what people typed about a company
 const DAY = 24;
 const daysAgo = (n) => { const d = new Date(TODAY); d.setDate(d.getDate() - n); return d; };
 const daysSince = (h) => Math.round((TODAY - new Date(dateOf(h)).setHours(12, 0, 0, 0)) / 864e5);
 
 /* ---------- The lead: who to talk to, and why now ---------- */
-const associateNow = (a) => savedAbouts()[a.name]?.lead || (a.owner ? associateOf(a.owner) : '');
+const associateNow = (a) => savedAbouts()[a.name]?.lead || a.rep || (a.owner ? associateOf(a.owner) : '');
 const stageOf = (points) => (points >= 25 ? 'Hot' : points >= 12 ? 'Engaged' : points >= 3 ? 'Aware' : 'Unaware'); // as in data.js
 const SIGNUP_POINTS = { High: [16, 28], Medium: [8, 15], Check: [4, 8], Low: [0, 3], 'Not a fit': [0, 2] };
 
@@ -44,16 +44,16 @@ function makeLead(a, visits) {
   const people = signup ? signup.contacts.map((c, i) => {
     const last = (type) => { const e = i ? null : signup.comms.find((x) => x.type === type); return e ? dateOf(e.h) : null; };
     return { id: `${id}-p${i}`, name: c.name, title: c.title, accountId: id, company: a.name, slotId: SLOTS[2].id, linkedin: true, fallback: false, sequenced: !i && signup.inSequence, lastEmail: last('sent'), lastLinkedin: last('message') };
-  }) : SLOTS.filter((s) => s.line === 'brand').map((s, i) => ({
-    id: `${id}-${s.id}`, name: anonName(`${id}-${s.id}`), title: deals[i]?.persona || s.titles[Math.floor(r() * s.titles.length)], accountId: id, company: a.name, slotId: s.id, linkedin: true, fallback: false,
+  }) : a.added ? [] : SLOTS.filter((s) => s.line === 'brand').map((s, i) => ({
+    id: `${id}-${s.id}`, name: anonName(`${id}-${s.id}`), title: deals[i]?.persona || [a.client?.champion, a.client?.reportsTo][i] || s.titles[Math.floor(r() * s.titles.length)], accountId: id, company: a.name, slotId: s.id, linkedin: true, fallback: false,
     sequenced: reached && r() < 0.6, lastEmail: reached ? daysAgo(10 + Math.floor(r() * 50)) : null, lastLinkedin: reached ? daysAgo(10 + Math.floor(r() * 50)) : null,
   }));
   const lead = {
     id, name: a.name, customer: a.customer, signup, area: a.industry, offering: 'brand', size: a.size > 200 ? '201+' : a.size > 50 ? '51–200' : a.size > 10 ? '11–50' : '1–10',
-    contract: a.customer ? planFor(a.size) : undefined, kind: 'intent', delta: 0, people, untouched: signup ? !signup.inSequence : !reached, apiKey: key === undefined ? undefined : daysSince(key),
+    contract: a.customer ? planOf(a) : undefined, added: a.added, kind: a.added ? 'cold' : 'intent', delta: 0, people, untouched: signup ? !signup.inSequence : !reached, apiKey: key === undefined ? undefined : daysSince(key),
     visits: recent.length, lastVisit: recent.length ? dateOf(recent[0].h) : null, highIntent: recent.filter((v) => v.page === 'Pricing page').length,
   };
-  const [low, high] = signup ? SIGNUP_POINTS[signup.score] : [12, 28];
+  const [low, high] = a.added ? [0, 0] : signup ? SIGNUP_POINTS[signup.score] : [12, 28];
   // The most points, up to that, that add up from what this company did (points.js).
   let points = Math.max(low + Math.floor(r() * (high - low + 1)), key === undefined ? 0 : 6);
   while (points > 0 && !pointsFor(lead, points)) points -= 1;
@@ -64,7 +64,8 @@ function makeLead(a, visits) {
 
 // a is an account from everyAccount(). People found with Clay join the others once someone looks for them.
 export function leadFor(a, visits = usageOf(a, []).visits) {
-  if (a.deal) return a.deal.account;
+  // A company on Accounts has its lead there.
+  if (a.account) return Object.assign(a.account, { customer: a.customer });
   if (!made.has(a.name)) made.set(a.name, makeLead(a, visits));
   const lead = made.get(a.name);
   lead.owner = associateNow(a);
@@ -114,17 +115,22 @@ const BY_NAME = new Map([...ACCOUNTS, ...NO_CONTACT].map((a) => [a.name, a]));
 // What the company panel and the company profile show. changed is called after people are found.
 export function companyFacts(name, changed) {
   const a = everyAccount().find((x) => x.name === name);
-  if (!a && !BY_NAME.has(name)) return lookupCustomer(name);
-  const { visits } = a ? usageOf(a, []) : { visits: [] };
-  const lead = a ? leadFor(a, visits) : { people: [], ...BY_NAME.get(name) };
+  if (!a) return lookupCustomer(name);
+  if (a.added) return { real: true, owner: savedAbouts()[name]?.lead || '' }; // nothing about it is made up
+  const { visits } = usageOf(a, []);
+  const lead = leadFor(a, visits);
   const mem = load();
   const left = a?.signup ? a.signup.findable.length - (mem.plg?.people?.[name] || 0) : 0;
   return {
+    ...(a.client && { workspaces: lookupCustomer(name).workspaces }),
     owner: lead.owner, domain: lead.domain, activities: activitiesOf(lead, a, visits, mem),
     contacts: lead.people.map((p) => ({ name: p.name, role: p.title })),
     find: { left, run: () => { remember(load(), 'people', name, a.signup.findable.length); changed(left); } },
   };
 }
+
+// Everyone we know, with their job title and company, in every company on the list.
+export const everyPerson = () => everyAccount().flatMap((a) => leadFor(a).people.map((p) => ({ name: p.name, title: p.title, company: a.name })));
 
 // Someone picked another GTM associate for a company, so its owner changes on every page. True when there was one to change.
 export function setOwner(name, associate) {
@@ -134,6 +140,7 @@ export function setOwner(name, associate) {
   const a = everyAccount().find((x) => x.name === name);
   if (!a) return false;
   a.owner = ae;
+  if (a.rep) a.rep = associate;
   a.team = `${ae} + ${GROWTH[ae]}`;
   const signup = SIGNUPS.find((s) => s.name === name);
   if (signup) signup.owner = a.team;

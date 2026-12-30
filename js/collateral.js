@@ -71,11 +71,11 @@ function keep(kind, doc) {
 }
 
 // From the Pricing Calculator: opens the one pager for that company with its price filled in. Words changed there before stay.
-export function startPager({ company, workspaces, credits, plan, picked, pages, needs }) {
+export function startPager({ company, person, workspaces, credits, plan, picked, pages, needs }) {
   const typed = company.toLowerCase();
   Object.assign(ui, { company: names().find((n) => n.toLowerCase() === typed) || company, slide: 0 });
   const uses = Object.keys(picked);
-  const doc = { ...newPager(factsOf(ui.company)), ...saved('pager'), price: true, plan, workspaces, credits, picked, pages, needs };
+  const doc = { ...newPager(factsOf(ui.company)), ...saved('pager'), price: true, person, plan, workspaces, credits, picked, pages, needs };
   keep('pager', { ...doc, uses: uses.length ? uses : doc.uses, picked: uses.length ? picked : undefined });
   location.hash = '#collateral-pager';
 }
@@ -151,7 +151,7 @@ function newPager(f) {
 }
 const pagerHtml = (d, f) => `
   <article class="cb-sheet cb-pager ${d.price && (d.uses.length > 4 || d.needs?.length > 3) ? 'full' : ''}"><div class="cb-in">
-    <header>${logo}<span>Prepared for ${esc(ui.company)}<br />${today()}</span></header>
+    <header>${logo}<span>Prepared for ${d.person ? `${esc(d.person)}<br />` : ''}${esc(ui.company)}<br />${today()}</span></header>
     <h2>${esc(d.title)}</h2>
     <p class="cb-intro">${esc(d.intro)}</p>
     ${d.uses.length ? `<h3>What Extend does for you</h3><div class="cb-products">${productsHtml(d, f.docs)}</div>` : ''}
@@ -173,6 +173,7 @@ export function renderPager(el, { toast }) {
         <form class="plg-detail fb-form" novalidate>
           <h2 class="h2">Details</h2>
           ${companyField()}
+          ${text('person', 'Prepared for (optional)', d.person || '', 80)}
           ${text('title', 'Headline', d.title, 60)}
           ${text('intro', 'Introduction', d.intro, 240, 4)}
           ${usesField(d.uses)}
@@ -188,7 +189,7 @@ export function renderPager(el, { toast }) {
   const draw = () => { el.querySelector('.cb-view').innerHTML = pagerHtml(d, f); };
   const again = (focus) => { renderPager(el, { toast }); el.querySelector(focus)?.focus({ preventScroll: true }); };
   const change = wire(el, 'pager', d, { toast, draw, again, pdf: () => printPages(pagerHtml(d, f), '8.5in 11in', `Extend for ${ui.company} - One pager`) });
-  el.querySelectorAll('[name=title], [name=intro], [name=next]').forEach((x) => x.addEventListener('input', () => { d[x.name] = x.value; change(); }));
+  el.querySelectorAll('[name=person], [name=title], [name=intro], [name=next]').forEach((x) => x.addEventListener('input', () => { d[x.name] = x.value; change(); }));
   draw();
 }
 

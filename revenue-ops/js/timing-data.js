@@ -5,10 +5,13 @@ import { rng } from '../../js/rng.js';
 import { DAY } from '../../js/accountPage.js';
 import { COLORS, DOCS, SIGNUPS, colorOf as plgColor } from '../../js/plgData.js';
 import { customerDealsAt } from '../../js/missionData.js';
-import { ACCOUNT, KEY } from '../../js/accountStatus.js';
+import { ACCOUNT, KEY, WON } from '../../js/accountStatus.js';
 import { openDeals } from '../../js/openDeals.js';
 import { companies } from '../../js/salesPivot.js';
-import { ACCOUNTS } from '../../js/data.js';
+import { ACCOUNTS, NO_CONTACT, REPS, fitOf } from '../../js/data.js';
+import { allDeals } from '../../js/deals.js';
+import { aeOf } from '../../js/team.js';
+import { CUSTOMERS } from './customer-list.js';
 import { load } from '../../js/store.js';
 
 export const PEOPLE = ['Maya', 'Jordan', 'Priya', 'Ken'];
@@ -29,14 +32,15 @@ export const [DROP, SPIKE, VISIT, API_KEY, EVALS, USERS, BACK, HIRING] = Object.
 export const FUNDING = 'funding round', RETURNED = 'returned to the site';
 const STRENGTH = { [DROP]: 68, [SPIKE]: 72, [API_KEY]: 76, [VISIT]: 41, [EVALS]: 50, [USERS]: 54, [BACK]: 45, [HIRING]: 48, [FUNDING]: 44, [RETURNED]: 36 };
 
-// with is how many accounts have a signal, of all of them. most is the highest testing score of the generated ones.
+// with is how many accounts of that kind have a signal. The ones in Sales, Target and Nurture are the companies on Accounts, so those
+// have no counts here. most is the highest testing score of the generated ones.
 export const TABS = {
   sales: { name: 'Sales', signals: [EVALS, USERS, HIRING, BACK, SPIKE] }, // one for every open deal, so it has no counts here
-  target: { name: 'Target', with: 640, all: 710, most: 5, stages: ['Target'], signals: [VISIT, VISIT, HIRING, HIRING, FUNDING, RETURNED] },
-  nurture: { name: 'Nurture', with: 412, all: 493, most: 9, stages: ['Nurture'], signals: [VISIT, HIRING, BACK, BACK, RETURNED, DROP] },
-  plg: { name: 'PLG', with: 1210, all: 2480, most: 9, stages: [ACCOUNT], signals: [DROP, SPIKE, VISIT, API_KEY, EVALS, USERS, BACK] },
-  customers: { name: 'Customers', with: 188, all: 204, most: 9, stages: ['Customer'], signals: [DROP, SPIKE, EVALS, USERS, BACK, VISIT] },
-  yc: { name: 'YC', with: 72, all: 72, most: 12, stages: ['Active engagement'], signals: [VISIT, API_KEY, EVALS, HIRING, USERS, SPIKE] },
+  target: { name: 'Target', stages: ['Target'], signals: [VISIT, HIRING, FUNDING] },
+  nurture: { name: 'Nurture', stages: ['Nurture'], signals: [VISIT, HIRING, FUNDING, DROP] },
+  plg: { name: 'PLG', with: 1210, most: 9, stages: [ACCOUNT], signals: [DROP, SPIKE, VISIT, API_KEY, EVALS, USERS, BACK] },
+  customers: { name: 'Customers', with: 188, most: 9, stages: ['Customer'], signals: [DROP, SPIKE, EVALS, USERS, BACK, VISIT] },
+  yc: { name: 'YC', with: 72, most: 12, stages: ['Active engagement'], signals: [VISIT, API_KEY, EVALS, HIRING, USERS, SPIKE] },
 };
 
 /* ---------- Written by hand ---------- */
@@ -154,14 +158,15 @@ const fromInbox = (s) => ({
 // A company with an open deal. What it did fits what Accounts says about it: its visits, its API key, and whether it went quiet.
 const HAND = new Map(BY_HAND.sales.map((a) => [a.name, a]));
 let sizes;
+// The employees each company has on Accounts. For one with nobody mapped yet, only its size range is known.
+const sizeOf = (account) => { sizes ||= new Map(companies().map((c, i) => [ACCOUNTS[i].name, c.employees])); return sizes.get(account.name) ?? SIZE_OF[account.size]; };
 const ours = new Map(); // its signals, which stay the same whatever happens to the deal
 function fromDeal(deal) {
   const { account, company } = deal;
   if (!ours.has(company)) {
-    sizes ||= new Map(companies().map((c, i) => [ACCOUNTS[i].name, c.employees]));
     const r = rng(`timing-${company}`);
     const visited = account.visits ? Math.max(1, Math.round((Date.now() - account.lastVisit) / 864e5)) : 0;
-    const base = { name: company, industry: account.area, size: sizes.get(company), color: deal.color, account };
+    const base = { name: company, industry: account.area, size: sizeOf(account), color: deal.color, account };
     let a = HAND.get(company);
     if (!a) {
       const seen = [];
@@ -180,21 +185,29 @@ function fromDeal(deal) {
   return Object.assign(ours.get(company), { stage: deal.status, owner: deal.owner, team: `${deal.owner} + ${GROWTH[deal.owner]}`, points: deal.testing, deal });
 }
 export const dealAccounts = () => openDeals(load()).sales.map(fromDeal);
-const recent = (a) => a.signals[0].h <= 14 * DAY;
+const recent = (a) => a.signals[0]?.h <= 14 * DAY;
 
 let made, quiet;
 // The accounts in each tab. Sales is worked out again each time, since a status can be changed on Accounts.
 export function timingAccounts() {
-  return { sales: dealAccounts().filter(recent), ...others() };
+  const { target, nurture, customers } = fromAccounts();
+  const made = others();
+  return { sales: dealAccounts().filter(recent), target: target.filter(recent), nurture: nurture.filter(recent), ...made, customers: [...made.customers, ...customers.filter(recent)] };
 }
 // Signups in the PLG Inbox without a signal in the last two weeks. They are not listed here, but they have the same page.
 const quietSignups = () => (quiet ||= SIGNUPS.filter((s) => !s.signals.length).map((s) => finish(fromInbox(s), 'plg')));
-// Everyone with a page, including open deals and signups that have been quiet for over two weeks.
-export const everyAccount = () => [...dealAccounts(), ...Object.values(others()).flat(), ...quietSignups()];
+// THE LIST OF COMPANIES. Every page in Sales Operations takes its companies from here or from the same sources, so a name always
+// means the same company: Mission Control's deals, everyone on Accounts, the PLG Inbox, our customers, and the ones added by hand.
+export const everyAccount = () => {
+  const known = [...dealAccounts(), ...Object.values(fromAccounts()).flat(), ...Object.values(others()).flat(), ...quietSignups()];
+  const names = new Set(known.map((a) => a.name.toLowerCase()));
+  return [...known, ...addedAccounts().filter((a) => !names.has(a.name.toLowerCase()))];
+};
 export const accountBySlug = (slug) => slug && everyAccount().find((a) => a.slug === slug);
 // How many accounts gave us a signal, of how many.
-export const countsOf = (tab, list) => (tab === 'sales' ? { with: list.length, all: dealAccounts().length } : TABS[tab]);
+export const countsOf = (tab, list, every) => ({ with: list.length, all: every.filter((a) => a.tab === tab).length });
 
+// The companies that are not on Accounts: customers, signups and YC companies. The clients in Growth Operations are customers here too.
 function others() {
   if (made) return made;
   const used = new Set([...SIGNUPS.map((s) => s.name), ...Object.values(BY_HAND).flat().map((a) => a.name)]);
@@ -207,13 +220,64 @@ function others() {
       if (!used.has(name)) { used.add(name); return [name, industry]; }
     }
   };
-  made = Object.fromEntries(Object.entries(TABS).filter(([tab]) => tab !== 'sales').map(([tab, t]) => {
-    const first = tab === 'plg' ? SIGNUPS.filter((s) => s.signals.length).map(fromInbox) : BY_HAND[tab] || [];
-    const rest = Array.from({ length: t.with - first.length }, () => generate(...newName(), tab));
-    return [tab, [...first, ...rest].map((a) => finish(a, tab))];
+  const first = { customers: () => [...BY_HAND.customers, ...CUSTOMERS.map(fromClient)], plg: () => SIGNUPS.filter((s) => s.signals.length).map(fromInbox), yc: () => [] };
+  made = Object.fromEntries(Object.entries(first).map(([tab, known]) => {
+    const start = known();
+    const rest = Array.from({ length: TABS[tab].with - start.length }, () => generate(...newName(), tab));
+    return [tab, [...start, ...rest].map((a) => finish(a, tab))];
   }));
   return made;
 }
+
+// A client in Growth Operations, with the plan and owner it has there.
+const CLIENT_SIZE = { Enterprise: 400, 'Mid-market': 120, Startup: 30 };
+const fromClient = (client, i) => {
+  const rep = REPS[i % REPS.length];
+  return { ...generate(client.company, client.industry, 'customers'), size: CLIENT_SIZE[client.size], client, rep, owner: aeOf(rep) };
+};
+
+// Every company on Accounts without an open deal, in the tab its status and history there put it in: Customers once it signed,
+// Nurture when it was lost before or went quiet, and Target when nothing has happened yet. A status changed on Accounts moves it.
+const SIZE_OF = { '1–10': 6, '11–50': 30, '51–200': 120, '201+': 400 };
+const placed = new Map();
+function fromAccounts() {
+  const deals = new Map(allDeals(load()).map((d) => [d.a, d]));
+  const out = { target: [], nurture: [], customers: [] };
+  for (const account of [...ACCOUNTS, ...NO_CONTACT]) {
+    const deal = deals.get(account);
+    if (deal?.open) continue;
+    const tab = deal && WON.includes(deal.status) ? 'customers' : account.history || account.kind === 'quiet' ? 'nurture' : 'target';
+    const key = `${account.id} ${tab}`;
+    if (!placed.has(key)) placed.set(key, finish(place(account, tab), tab));
+    const owner = aeOf(account.owner);
+    out[tab].push(Object.assign(placed.get(key), { owner, team: `${owner} + ${GROWTH[owner]}`, yearly: tab === 'customers' ? deal.value : undefined }));
+  }
+  return out;
+}
+// Its signals fit what Accounts says about it. SAMPLE DATA: open roles and funding rounds, which need no visit from them.
+function place(account, tab) {
+  const r = rng(`timing-${account.name}`);
+  const a = { name: account.name, stage: TABS[tab].stages[0], points: 0, hot: false, drop: 0, industry: account.area, size: sizeOf(account), account, signals: [] };
+  const seen = (what, days, more) => a.signals.push({ what, h: days * DAY, strength: STRENGTH[what] + Math.floor(r() * 7) - 3, ...detailOf(what, r, docsOf(account.area)), ...more });
+  const days = () => 1 + Math.floor(r() ** 1.6 * 14);
+  if (tab === 'customers') { seen([USERS, EVALS, SPIKE][Math.floor(r() * 3)], days()); a.points = 3 + Math.floor(r() * 7); }
+  if (account.apiKey !== undefined) seen(API_KEY, account.apiKey, { detail: 'first key' });
+  if (account.visits) seen(VISIT, Math.max(1, Math.round((Date.now() - account.lastVisit) / 864e5)), { detail: `${account.highIntent ? 'pricing page' : 'blog'}, ${account.visits} ${account.visits === 1 ? 'visit' : 'visits'}` });
+  if (account.kind === 'quiet' && r() < 0.6) { seen(DROP, days(), { watch: true }); a.drop = a.signals.at(-1).drop; a.points = 2 + Math.floor(r() * 8); }
+  if (account.people.length && r() < (a.signals.length ? 0.3 : 0.45)) seen(r() < 0.7 ? HIRING : FUNDING, days());
+  a.signals.sort((x, y) => x.h - y.h);
+  if (account.apiKey !== undefined) a.points = Math.max(a.points, 2);
+  a.hot = a.signals.some((s) => [SPIKE, API_KEY].includes(s.what)) || account.highIntent > 0;
+  return a;
+}
+
+// Companies added on the Pricing Calculator. We only know their names, so nothing about them is made up.
+const typed = new Map();
+const addedAccounts = () => (load().addedCompanies || []).map((name, i) => {
+  if (!typed.has(name)) typed.set(name, finish({ name, stage: 'Target', owner: '', points: 0, hot: false, drop: 0, industry: 'Industry not known', size: 0, signals: [], added: true }, 'target'));
+  typed.get(name).slug ||= `added-${i + 1}`; // a name without any letters from a to z
+  return typed.get(name);
+});
 
 // Who to contact first: a high testing score counts for more the more recent the signal is.
 export const priority = (a, signal) => (a.points * 30) / (30 + signal.h / DAY);
@@ -237,6 +301,8 @@ const NEXT = {
   [FUNDING]: '{owner} is congratulating them and asking about their plans.',
   [RETURNED]: '{owner} is picking the conversation back up.',
 };
+// The plan a company is on, or would be: the one in Growth Operations or on Accounts, or else the one for its size.
+export const planOf = (a) => a.client?.plan || (a.account && a.customer ? fitOf(a.account).key : planFor(a.size));
 export const planFor = (size) => (size > 200 ? 'enterprise' : size > 10 ? 'growth' : 'payg');
 
 // Deals, calls and the Slack summary. Days are before now.

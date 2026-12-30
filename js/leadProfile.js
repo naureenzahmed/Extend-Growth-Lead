@@ -30,16 +30,16 @@ function leadCard(a, mem) {
   return `
     <article class="qcard ${a.kind === 'quiet' ? 'quiet' : ''} ${done ? 'done' : ''}">
       <div class="qtop">
-        <span class="meta">${a.area} · ${a.size} people</span>
+        <span class="meta">${a.added ? a.area : `${a.area} · ${a.size} people`}</span>
         <span class="right">${right}</span>
       </div>
-      <div class="qbody">${body(a)}${a.signup ? signupBody(a.signup, mem) : ''}<p><b>${a.customer ? 'Plan' : 'Best fit'}: ${fitOf(a).name}.</b> ${a.customer ? 'They are already a customer on this plan.' : fitOf(a).why}</p></div>
+      <div class="qbody">${body(a)}${a.signup ? signupBody(a.signup, mem) : ''}${a.added ? '' : `<p><b>${a.customer ? 'Plan' : 'Best fit'}: ${fitOf(a).name}.</b> ${a.customer ? 'They are already a customer on this plan.' : fitOf(a).why}</p>`}</div>
       ${chips ? `<div class="chips">${chips}</div>` : ''}
       <div class="person">
-        <span class="who">${p.name}, <span>${p.title}</span> ${p.linkedin ? LINKEDIN : ''} ${SHARE}</span>
+        ${p ? `<span class="who">${p.name}, <span>${p.title}</span> ${p.linkedin ? LINKEDIN : ''} ${SHARE}</span>
         <div class="actions">
           ${actionsHtml(a, p, mem)}
-        </div>
+        </div>` : '<span class="who"><span>Nobody found here yet.</span></span>'}
       </div>
     </article>`;
 }

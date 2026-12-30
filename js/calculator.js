@@ -1,6 +1,7 @@
 import { CREDITS_PER_WORKSPACE, PLANS, PRICING, commitmentOf, creditPriceOf, creditText, includedHtml } from '../revenue-ops/js/assumptions.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { esc, head } from './accountPage.js';
+import { bindCustomerFields, customerFields } from './customerPickers.js';
 import { startPager } from './collateral.js';
 import { BY_PLAN, EVERY_PLAN, NEEDS, PAID, costOf, firstPlan, lower, needsText, onPlan, pagesText, pickedText, planText, rateOf, reaches, requires, suggested, usageOf } from './pricingFeatures.js';
 import { bindChat, chatHtml } from './pricingChat.js';
@@ -9,7 +10,7 @@ import { whyHtml } from './why.js';
 
 // Pricing Calculator: the quote first, then what goes into it. The price of a credit comes from the same place as the
 // home page (PRICING in revenue-ops/js/assumptions.js), and the features from js/pricingFeatures.js.
-const START = { company: '', workspaces: 4, credits: CREDITS_PER_WORKSPACE, plan: '' };
+const START = { company: '', person: '', title: '', workspaces: 4, credits: CREDITS_PER_WORKSPACE, plan: '' };
 const ui = { ...START, picked: { extract: 'performance' }, needs: [], pages: {} };
 
 const FIELDS = {
@@ -19,6 +20,7 @@ const FIELDS = {
 const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
 const MOST_PAGES = 100000000;
 const number = (n) => n.toLocaleString('en-US');
+const inquiring = () => [ui.person, ui.title].map((x) => x.trim()).filter(Boolean).join(', ');
 const count = (n, one) => `${number(n)} ${n === 1 ? one : `${one}s`}`;
 
 const best = () => suggested(ui.workspaces, ui.needs, creditsNow());
@@ -56,6 +58,7 @@ function quoteHtml() {
         <b>${money(q.month)}</b><span>a month, or ${money(q.year)} a year</span>
       </div>
       <dl>
+        ${inquiring() ? `<div><dt>Inquiring</dt><dd>${esc(inquiring())}</dd></div>` : ''}
         <div><dt>Plan</dt><dd>${PLAN_NAMES[plan]}, at ${creditText(plan)} per credit</dd></div>
         <div><dt>Usage</dt><dd>${usageText()}</dd></div>
         <div><dt>Features</dt><dd>${anyPicked() ? pickedText(ui.picked) : 'None picked yet'}</dd></div>
@@ -80,7 +83,7 @@ const quoteLines = () => {
 };
 const quoteText = () => {
   const { lead, includes } = PRICING[planNow()];
-  return [`Extend quote${ui.company.trim() ? ` for ${ui.company.trim()}` : ''}`, ...quoteLines(), `Included: ${lead}: ${includes.join('; ')}`].join('\n');
+  return [`Extend quote${ui.company.trim() ? ` for ${ui.company.trim()}` : ''}`, ...(inquiring() ? [`Inquiring: ${inquiring()}`] : []), ...quoteLines(), `Included: ${lead}: ${includes.join('; ')}`].join('\n');
 };
 
 /* ---------- The pricing email: written here, and sent by you ---------- */
@@ -88,7 +91,8 @@ function openEmail(toast) {
   const company = ui.company.trim();
   const { most } = PRICING[planNow()];
   const subject = `Extend pricing${company ? ` for ${company}` : ''}`;
-  const text = `Hi [first name],
+  const first = ui.person.trim().split(/\s+/)[0];
+  const text = `Hi ${first || '[first name]'},
 
 Here is the pricing for ${company || 'your team'}, based on what you told us.
 
@@ -139,11 +143,11 @@ const needHtml = () => NEEDS.map((k) => `
 const pagesHtml = () => Object.entries(PAID).map(([k, f]) => `
   <label class="q-field">${f.name}<input class="q-input" type="number" inputmode="numeric" name="pages" data-page="${k}" min="0" max="${MOST_PAGES}" step="1000" placeholder="0" value="${ui.pages[k] || ''}" /><small data-credits="${k}"></small></label>`).join('');
 
-// The credits for everything above, under the features. Without pages, it is the credits typed for each workspace.
+// The credits for the pages above, under the features. Without pages it is 0, and the quote uses the credits typed.
 function estimateHtml() {
-  const total = hasPages() ? usageOf(ui.picked, ui.pages).credits : ui.workspaces * ui.credits;
+  const total = hasPages() ? usageOf(ui.picked, ui.pages).credits : 0;
   return `<span>Total credit estimate</span><b>${count(total, 'credit')} a month</b>
-    <span>${count(creditsNow(), 'credit')} for each workspace, ${count(total * 12, 'credit')} a year</span>`;
+    <span>${total ? `${count(creditsNow(), 'credit')} for each workspace, ${count(total * 12, 'credit')} a year` : 'Enter the pages they expect to see an estimate'}</span>`;
 }
 
 function costHtml() {
@@ -204,12 +208,12 @@ export function renderCalculator(el, { toast }) {
       <form novalidate>
         ${head('Customer details', '', '<button type="button" class="link-btn" data-reset>Start over</button>')}
         <div class="plg-detail fb-form pc-fields">
-          <label class="q-field">Company name<input class="q-input" name="company" maxlength="80" autocomplete="off" /><small data-wrong role="alert"></small></label>
+          ${customerFields()}
           ${Object.entries(FIELDS).map(([k, [label, hint, min, max, step]]) => `
           <label class="q-field">${label}<input class="q-input" type="number" inputmode="numeric" name="${k}" min="${min}" max="${max}" step="${step}" value="${ui[k]}" /><small data-hint="${k}">${hint}</small></label>`).join('')}
-          <fieldset class="pc-pages"><legend>Pages they expect each month, for each feature</legend>
+          <fieldset class="pc-pages"><legend>Credit Estimator</legend>
             <div>${pagesHtml()}</div>
-            <small>Across all workspaces. We work out the credits from these. Leave them empty to type the credits yourself.</small>
+            <small>Enter the pages they expect each month, across all workspaces. We work out the credits from these. Leave them empty to type the credits yourself.</small>
             <div class="pc-est" data-estimate aria-live="polite"></div></fieldset>
         </div>
         ${head('Features')}
@@ -242,6 +246,9 @@ export function renderCalculator(el, { toast }) {
   const form = el.querySelector('.pc > form');
   const at = (s) => el.querySelector(s);
   form.company.value = ui.company;
+  form.person.value = ui.person;
+  form.elements.title.value = ui.title;
+  bindCustomerFields(form, toast);
 
   const draw = () => {
     // The credits box follows the pages, and goes back to what was typed when they are cleared.
@@ -278,12 +285,13 @@ export function renderCalculator(el, { toast }) {
       form.company.focus();
       return;
     }
-    startPager({ company: ui.company.trim(), workspaces: ui.workspaces, credits: creditsNow(), plan: planNow(), picked: { ...ui.picked }, pages: { ...ui.pages }, needs: [...ui.needs] });
+    startPager({ company: ui.company.trim(), person: inquiring(), workspaces: ui.workspaces, credits: creditsNow(), plan: planNow(), picked: { ...ui.picked }, pages: { ...ui.pages }, needs: [...ui.needs] });
   });
   form.addEventListener('submit', (e) => e.preventDefault());
   form.addEventListener('input', ({ target }) => {
     const { name, value } = target;
     if (name === 'company') { ui.company = value; at('[data-wrong]').textContent = ''; }
+    else if (name === 'person' || name === 'title') ui[name] = value;
     else if (name === 'paid') { if (target.checked) ui.picked[value] = at(`[data-key="${value}"]`).value; else { delete ui.picked[value]; delete ui.pages[value]; at(`[data-page="${value}"]`).value = ''; } }
     else if (name === 'pages') {
       const k = target.dataset.page;

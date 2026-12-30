@@ -1,4 +1,4 @@
-import { BACK, DROP, RETURNED, SPIKE, VISIT, planFor } from './timing-data.js';
+import { BACK, DROP, RETURNED, SPIKE, VISIT, planOf } from './timing-data.js';
 import { CREDIT_PRICE, PRICING, commitmentOf, creditPriceOf, creditText, firstWorkspaces, priceOf } from './assumptions.js';
 import { PLAN_NAMES } from './customer-list.js';
 import { DAY, dateOf, day, head, list } from '../../js/accountPage.js';
@@ -30,6 +30,7 @@ function weeksOf(a, yearly, plan) {
   const started = a.customer ? WEEKS : 3 + Math.floor(r() * 5);
   const weeks = Array.from({ length: WEEKS }, (_, i) => (i < WEEKS - started ? 0 : base * (0.85 + r() * 0.3)));
   const main = a.signals.find((s) => [SPIKE, DROP, BACK].includes(s.what)) || a.signals[0];
+  if (!main) return a.customer ? weeks.map(Math.round) : weeks.map(() => 0); // nothing happened there lately
   const at = WEEKS - 1 - Math.floor(main.h / (7 * DAY)); // the week it happened in
   // Someone whose last signal is older than this chart has not used Extend since.
   if (at < 0) return weeks.map(() => 0);
@@ -74,7 +75,7 @@ function visitsOf(a) {
 
 // The plan a company is on now, by its key in customer-list.js. A customer is on the one for its size. Anyone else who has
 // used credits is on Pay As You Go, and '' is a company that has not used any. Mission Control shows it too.
-export const currentPlan = (a, weeks) => (a.customer ? planFor(a.size) : a.signup || (weeks || weeksOf(a, 0, 'payg')).some(Boolean) ? 'payg' : '');
+export const currentPlan = (a, weeks) => (a.customer ? planOf(a) : a.signup || (weeks || weeksOf(a, 0, 'payg')).some(Boolean) ? 'payg' : '');
 
 // What a company in the PLG Inbox used in the last 30 days.
 function signupUse(s) {
@@ -83,9 +84,9 @@ function signupUse(s) {
 }
 
 export function usageOf(a, deals) {
-  const plan = planFor(a.size);
+  const plan = planOf(a);
   const renewal = deals.find((d) => d.kind === 'Renewal');
-  const yearly = renewal?.acv || firstWorkspaces(a.size) * priceOf(plan) * 12;
+  const yearly = renewal?.acv || a.client?.expected || a.yearly || firstWorkspaces(a.size) * priceOf(plan) * 12;
   const weeks = weeksOf(a, yearly, plan);
   const [before, now] = weeks.slice(-2);
   const month = sum(weeks.slice(-4)), all = sum(weeks);

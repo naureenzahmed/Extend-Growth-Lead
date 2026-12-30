@@ -305,7 +305,8 @@ ACCOUNTS.forEach((a) => {
 export const NO_CONTACT = Array.from({ length: 420 }, (_, k) => {
   const n = ACCOUNT_COUNT + k + 1;
   const company = { id: `n${k}`, name: companyName(n), domain: companyDomain(n), area: AREAS[pickArea()].name, size: pickSize(), owner: REPS[n % REPS.length] };
-  return { ...company, offering: bestFit(company.name, company.size) };
+  // Nothing has happened there yet, so they have no people, points or visits.
+  return { ...company, offering: bestFit(company.name, company.size), kind: 'cold', stage: 'Unaware', points: 0, people: [], unsequenced: 0 };
 });
 
 // Contacts take their account's stage, so every view agrees.

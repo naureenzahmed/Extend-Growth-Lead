@@ -1,4 +1,4 @@
-import { API_KEY, PEOPLE, SIGNALS, TABS, accountBySlug, countsOf, priority, timingAccounts } from './timing-data.js';
+import { API_KEY, PEOPLE, SIGNALS, TABS, accountBySlug, countsOf, everyAccount, priority, timingAccounts } from './timing-data.js';
 import { DAY } from '../../js/accountPage.js';
 import { opened } from '../../js/missionData.js';
 import { load, save } from '../../js/store.js';
@@ -67,6 +67,7 @@ export function renderTiming(el, { search, toast }) {
   const mem = load();
   const every = timingAccounts();
   const all = every[ui.tab];
+  const list = everyAccount();
   const q = ui.q.trim().toLowerCase();
   // With a signal picked, each row shows that signal, even if a newer one came after it.
   const rows = all
@@ -85,7 +86,7 @@ export function renderTiming(el, { search, toast }) {
       ${whyHtml('timing')}
       <h2 class="h2 pg-h">Filters</h2>
       <div class="tm-tabs" role="group" aria-label="Which accounts">
-        ${Object.entries(TABS).map(([k, { name }]) => { const t = countsOf(k, every[k]); return button('data-tab', k, `${name} <span>${t.with}/${t.all}</span>`, ui.tab === k, `title="${t.with.toLocaleString('en-US')} of ${t.all.toLocaleString('en-US')} accounts gave us a signal"`); }).join('')}
+        ${Object.entries(TABS).map(([k, { name }]) => { const t = countsOf(k, every[k], list); return button('data-tab', k, `${name} <span>${t.with}/${t.all}</span>`, ui.tab === k, `title="${t.with.toLocaleString('en-US')} of ${t.all.toLocaleString('en-US')} accounts gave us a signal"`); }).join('')}
       </div>
       <div class="tm-bar">
         <div class="tm-sort" role="group" aria-label="Sort"><span class="plg-label">Sort</span>${Object.entries(SORTS).map(([k, [name, title]]) => button('data-sort', k, name, ui.sort === k, `title="${title}"`)).join('')}</div>

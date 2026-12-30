@@ -46,9 +46,25 @@
 .pc-total b { font-size: 48px; font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; color: var(--text); }
 .pc-note { margin: 16px 0 0; font-size: 15px; color: #7a5412; }
 .pc-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
-.pc-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.pc-fields { grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; }
 .pc-fields [data-wrong] { color: var(--bad-fg); }
 .pc-intro { margin: -8px 0 14px; font-size: 15px; color: var(--muted); }
+/* A box you can search in, with a list under it (js/picker.js). */
+.cp-box { position: relative; }
+.fb-form .cp-box .q-input { padding-right: 38px; }
+.cp-box::after { content: ''; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; margin-top: -7px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+.cp-menu { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; width: max(100%, 380px); max-width: calc(100vw / var(--zoom) - 60px); background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 12px 32px rgba(28, 25, 23, .16); overflow: hidden; }
+.cp-menu[hidden] { display: none; }
+.cp-list { max-height: 420px; overflow-y: auto; font-size: 16px; font-weight: 400; }
+@media (min-width: 761px) { .cp-menu { min-width: 460px; } }
+.cp-list p { margin: 0; padding: 14px 16px 6px; font-size: 14px; color: var(--muted); }
+.cp-option { display: flex; justify-content: space-between; gap: 16px; padding: 9px 16px; cursor: pointer; }
+.cp-option b { font-weight: 400; overflow-wrap: anywhere; }
+.cp-option span { color: var(--muted); font-size: 14px; text-align: right; }
+.cp-option:is(:hover, .at) { background: var(--blue-soft); }
+.cp-option[aria-selected='true'] b { font-weight: 500; }
+.cp-option.add { position: sticky; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 13px 16px; font-weight: 500; overflow-wrap: anywhere; }
+.cp-option.add:is(:hover, .at) { background: var(--blue-soft); }
 .pc-pages { grid-column: 1 / -1; min-width: 0; width: 100%; border: 0; border-top: 1px solid var(--line); margin: 0; padding: 18px 0 0; }
 .pc-pages legend { float: left; width: 100%; font-size: 15px; font-weight: 500; padding: 0; margin-bottom: 14px; }
 .pc-pages > div:first-of-type { clear: both; display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin-bottom: 10px; }
