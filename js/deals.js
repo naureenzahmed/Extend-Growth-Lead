@@ -9,8 +9,8 @@ import { firstWorkspaces, priceOf } from '../revenue-ops/js/assumptions.js';
 export const OPEN_STATUSES = STATUSES.filter((s) => s !== SIGNED);
 
 // What a company would pay us in its first year: the monthly price on the home page for each workspace it starts
-// with. The price is the one of the plan that fits it. A company that comes through a partner is on the partner's Enterprise plan.
-export const yearlyPrice = (account, company) => firstWorkspaces(company.employees) * priceOf(fitOf(account).key) * 12;
+// with. The price is the one of the plan that fits it. A deal written by hand (missionData.js) has its own. A company that comes through a partner is on the partner's Enterprise plan.
+export const yearlyPrice = (account, company) => account.acv ?? firstWorkspaces(company.employees) * priceOf(fitOf(account).key) * 12;
 
 // "This week" is today and the six days before it.
 export const WEEK = 7;
@@ -32,12 +32,13 @@ function sampleMove(a, status) {
   // Signed contract keeps its old name here, so the made up dates stay the same.
   const r = rng(`deal-${a.name}-${status === SIGNED ? 'Sale' : status}`);
   const recent = r() < 0.18;
-  const days = recent ? Math.floor(r() * WEEK) : WEEK + Math.floor(r() ** 2.5 * 45);
+  const days = Math.max(a.stale || 0, recent ? Math.floor(r() * WEEK) : WEEK + Math.floor(r() ** 2.5 * 45));
   const at = STATUSES.indexOf(status);
   const back = status !== SIGNED && at > 0 && r() < 0.15;
   return { days, from: back ? STATUSES[at + 1] : STATUSES[at - 1] || null };
 }
 
+// Every open deal on Weekly Pipeline is also on Mission Control (openDeals.js).
 // mem is what this browser remembers. A status picked on Accounts counts as a move made today.
 export function allDeals(mem) {
   const all = companies();

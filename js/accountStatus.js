@@ -22,6 +22,7 @@ export const ODDS = { 'Discovery / cold call': 0.1, 'Demo meeting': 0.25, 'Pilot
 export function statusOf(a, mem) {
   const picked = mem.status?.[a.id];
   if (picked !== undefined) return RENAMED[picked] || picked;
+  if (a.status) return a.status; // written by hand in missionData.js
   let x = rng(`status-${a.name}`)();
   return STATUSES[CHANCE[a.stage].findIndex((c) => (x -= c) < 0)] || '';
 }

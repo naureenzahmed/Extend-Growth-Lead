@@ -6,10 +6,14 @@ export function stageHtml(a) {
   return `<span class="stage-cell"><span class="badge ${a.stage}">${a.stage}</span><span class="pts">${a.points}</span></span>`;
 }
 
+export const sinceText = (d) => (d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`);
+
+// Why now: an API key says more than an email, so it comes first.
 export function activityText(a) {
+  if (a.apiKey) return `Created an API key ${sinceText(a.apiKey)}`;
   if (!a.activity) return null;
   const d = a.activity.daysAgo;
-  return `${a.activity.what} ${d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`}`;
+  return `${a.activity.what} ${sinceText(d)}`;
 }
 
 // Short label for why a past evaluation stopped.

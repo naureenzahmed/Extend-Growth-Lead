@@ -1,5 +1,5 @@
 import { SIGNUPS } from './plgData.js';
-import { timingAccounts } from '../revenue-ops/js/timing-data.js';
+import { dealAccounts, everyAccount, timingAccounts } from '../revenue-ops/js/timing-data.js';
 import { DAY, dateOf, day, esc, head, list } from './accountPage.js';
 import { load, save } from './store.js';
 import { rng } from './rng.js';
@@ -31,8 +31,7 @@ function samples() {
   // What the PLG Inbox companies said is in plgData.js, and nobody can write in before signing up.
   for (const s of SIGNUPS) s.feedback.forEach((f, i) => add(s.name, f.what[0], f.what[1], Math.min(60, s.signupH / DAY), i));
   const inbox = new Set(SIGNUPS.map((s) => s.name));
-  const { sales, customers } = timingAccounts();
-  for (const a of [...sales, ...customers]) {
+  for (const a of [...dealAccounts(), ...timingAccounts().customers]) {
     if (inbox.has(a.name)) continue;
     const r = rng(`feedback-${a.name}`);
     const n = r() < (a.customer ? 0.6 : 0.3) ? 1 + Math.floor(r() * 2) : a.name === 'Meridale Insurance' ? 1 : 0;
@@ -92,7 +91,7 @@ let pages;
 function pageOf(company) {
   if (!pages) {
     pages = new Map(SIGNUPS.map((s) => [s.name, `#sales-plg-${s.slug}`]));
-    for (const a of Object.values(timingAccounts()).flat()) if (!pages.has(a.name) || a.customer) pages.set(a.name, `#sales-timing-${a.slug}`);
+    for (const a of everyAccount()) if (!pages.has(a.name) || a.customer) pages.set(a.name, `#sales-timing-${a.slug}`);
   }
   return pages.get(company);
 }

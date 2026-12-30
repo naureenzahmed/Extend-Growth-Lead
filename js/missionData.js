@@ -1,47 +1,78 @@
-// SAMPLE DATA for Mission Control: the open deals in each of its three tabs. Replace with HubSpot data once connected.
-// The company pages in the Timing Engine show the same deals.
-const deal = (company, kind, owner, acv, forecast, close, stage, persona, use, testing, stale, color) => (
-  { company, kind, owner, acv, forecast, close: new Date(`${close}T12:00`), stage, persona, use, testing, stale, color, slug: company.toLowerCase().replace(/[^a-z0-9]+/g, '-') });
+import { rng } from './rng.js';
 
-// acv is what the deal pays in a year. stale is the days since anything happened on it.
-export const DEALS = {
-  sales: [
-    deal('Brightwell Freight', 'New Business', 'Jordan', 950000, '', '2027-01-30', 'Pre-POC', '', '', 0, 2, '#6a6de0'),
-    deal('Northgate Lending', 'New Business', 'Jordan', 820000, 'Best Case', '2027-06-30', 'Pre-POC', 'Reformer', 'Back Office', 1, 17, '#dd7430'),
-    deal('Ardent Health', 'New Business', 'Priya', 780000, '', '2026-12-31', 'Pre-POC', '', '', 0, 6, '#2a9a90'),
-    deal('Corvid Title', 'New Business', 'Maya', 650000, 'Commit', '2026-12-15', 'POC', 'Guru', 'Extract', 21, 4, '#9670cb'),
-    deal('Pallas Payroll', 'New Business', 'Maya', 600000, '', '2027-02-15', 'Pre-POC', '', '', 0, 26, '#d96c8c'),
-    deal('Larkspur Tax', 'New Business', 'Maya', 560000, 'Best Case', '2026-12-19', 'Post-POC', 'Reformer', 'Extract', 12, 8, '#bd7436'),
-    deal('Stonebrook Legal', 'New Business', 'Ken', 480000, 'Commit', '2026-11-30', 'POC', '', 'Back Office', 5, 1, '#2f7bea'),
-    deal('Halden Bank', 'New Business', 'Priya', 450000, '', '2027-03-01', 'Pre-POC', '', '', 0, 13, '#3d6fc4'),
-    deal('Osprey Claims', 'New Business', 'Ken', 380000, '', '2027-04-01', 'Pre-POC', 'Guru', '', 2, 31, '#7d8c2f'),
-  ],
-  expansion: [
-    deal('Juniper Claims', 'Expansion', 'Maya', 100000, 'Commit', '2026-12-31', 'POC', '', 'Extract', 9, 3, '#2c8073'),
-    deal('Copperline Insurance', 'Annual Upgrade', 'Jordan', 55000, 'Best Case', '2026-12-30', 'POC', 'Reformer', 'Back Office', 4, 5, '#bd7436'),
-    deal('Fennel Labs', 'Expansion', 'Ken', 54000, '', '2027-02-28', 'Post-POC', '', '', 2, 9, '#9670cb'),
-    deal('Lumen Ledger', 'Annual Upgrade', 'Jordan', 30000, '', '2026-12-31', 'POC', '', 'Extract', 6, 2, '#6a6de0'),
-    deal('Saltbox Studio', 'Expansion', 'Maya', 17000, '', '2027-03-31', 'Initial', '', '', 0, 14, '#a8a29c'),
-  ],
-  renewals: [
-    deal('Tidewater Logistics', 'Renewal', 'Priya', 600000, '', '2027-09-01', 'Onboarding', '', '', 0, 4, '#2f7bea'),
-    deal('Kepler Logistics', 'Renewal', 'Jordan', 500000, '', '2027-04-02', 'Pre-renewal', '', '', 0, 7, '#dd7430'),
-    deal('Fairmont Mutual', 'Renewal', 'Priya', 430000, 'Commit', '2026-12-01', 'Active', '', '', 0, 3, '#2a9a90'),
-    deal('Vantage Mortgage', 'Renewal', 'Ken', 350000, '', '2027-07-14', 'Active', '', '', 0, 12, '#6a6de0'),
-    deal('Redfern Health', 'Renewal', 'Maya', 320000, '', '2027-06-15', 'Active', '', '', 0, 6, '#d96c8c'),
-    deal('Meridale Insurance', 'Renewal', 'Maya', 120000, '', '2027-03-01', 'Active', '', '', 0, 2, '#2c8073'),
-  ],
+// SAMPLE DATA: the deals written by hand. Replace with HubSpot data once connected.
+// NEW_BUSINESS are companies we are still selling to. data.js adds them to Accounts, so Accounts, Weekly Pipeline,
+// Mission Control and the Timing Engine all show the same ones. openDeals.js puts every open deal together.
+
+// closes is how many days from today a deal should close, so the page never goes out of date. A negative one is late.
+const day = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+// SAMPLE DATA: the testing score, a random number from 9 to 42 that stays the same for a company on every page.
+export const testingOf = (company) => 9 + Math.floor(rng(`testing-${company}`)() * 34);
+const slugOf = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+// status is the one on Accounts. contract is the plan we expect them on, and persona is who we are selling to. points are the ones on Accounts, visits are to our website in the last 30 days, seen is how many days ago the last one was, stale is the days
+// since anything moved on the deal, and apiKey is how many days ago they created an API key.
+const lead = (company, owner, acv, closes, status, more) => (
+  { company, kind: 'New Business', owner, acv, contract: 'enterprise', close: day(closes), status, testing: testingOf(company), ...more, slug: slugOf(company) });
+export const NEW_BUSINESS = [
+  lead('Brightwell Freight', 'Jordan', 950000, 33, 'Demo meeting', { points: 26, stale: 2, color: '#6a6de0', area: 'Logistics', employees: 180, visits: 4, apiKey: 6, use: 'Bills of lading', persona: 'CTO' }),
+  lead('Northgate Lending', 'Jordan', 820000, 184, 'Demo meeting', { points: 24, stale: 17, color: '#dd7430', area: 'Fintech', employees: 240, visits: 2, apiKey: 5, use: 'Loan document review', persona: 'Head of Engineering' }),
+  lead('Ardent Health', 'Priya', 780000, 3, 'Discovery / cold call', { points: 21, stale: 6, color: '#2a9a90', area: 'Healthcare', employees: 410, visits: 3, seen: 1, use: 'Patient intake forms', persona: 'Head of Data' }),
+  lead('Corvid Title', 'Maya', 650000, -13, 'Pilot meeting', { points: 19, stale: 4, color: '#9670cb', area: 'Real estate', employees: 90, visits: 1, apiKey: 24, use: 'Lease abstraction', persona: 'Head of AI' }),
+  lead('Pallas Payroll', 'Maya', 600000, 49, 'Demo meeting', { points: 14, stale: 26, color: '#d96c8c', area: 'Accounting and tax', employees: 130, visits: 1, use: 'Tax form processing', persona: 'Head of Dev' }),
+  lead('Larkspur Tax', 'Maya', 560000, -9, 'Pricing and negotiations', { points: 11, stale: 8, color: '#bd7436', area: 'Accounting and tax', employees: 45, visits: 2, use: 'Tax form processing', persona: 'CTO' }),
+  lead('Stonebrook Legal', 'Ken', 480000, -28, 'Pilot meeting', { points: 9, stale: 1, color: '#2f7bea', area: 'Legal tech', employees: 75, visits: 1, use: 'Contract review', persona: 'Lead Engineer' }),
+  lead('Halden Bank', 'Priya', 450000, 63, 'Discovery / cold call', { points: 22, stale: 13, color: '#3d6fc4', area: 'Fintech', employees: 900, visits: 2, use: 'Bank statement parsing', persona: 'Head of AI' }),
+  lead('Osprey Claims', 'Ken', 380000, 94, 'Discovery / cold call', { points: 12, stale: 31, color: '#9670cb', area: 'Insurance', employees: 110, visits: 1, seen: 4, use: 'Claims intake', persona: 'Head of Data' }),
+];
+
+// Deals with companies that are already customers. Their owner is the one in the Timing Engine too.
+const deal = (company, kind, owner, acv, contract, closes, stage, persona, use, stale, color, more) => (
+  { company, kind, owner, acv, contract, close: day(closes), stage, persona, use, testing: testingOf(company), stale, color, slug: slugOf(company), ...more });
+export const EXPANSION = [
+  deal('Juniper Claims', 'Expansion', 'Maya', 100000, 'enterprise', 3, 'POC', 'Head of Engineering', 'Claims intake', 3, '#2c8073'),
+  deal('Wexcombe Insurance', 'Annual Upgrade', 'Jordan', 55000, 'enterprise', 2, 'POC', 'CTO', 'Claims intake', 5, '#bd7436'),
+  deal('Ottermere Labs', 'Expansion', 'Ken', 54000, 'growth', 62, 'Post-POC', 'Lead Engineer', 'Contract review', 9, '#9670cb'),
+  deal('Meridale Insurance', 'Expansion', 'Maya', 48000, 'enterprise', 21, 'Initial', 'Head of Data', 'Claims intake', 6, '#2c8073', { steps: 2 }),
+  deal('Penhallow Ledger', 'Annual Upgrade', 'Jordan', 30000, 'growth', 3, 'POC', 'Head of Dev', 'Bank statement parsing', 2, '#6a6de0'),
+  deal('Dapplewood Studio', 'Expansion', 'Maya', 17000, 'growth', 93, 'Initial', 'CTO', 'Invoice extraction', 14, '#a8a29c'),
+];
+export const RENEWALS = [
+  deal('Selwick Logistics', 'Renewal', 'Priya', 600000, 'enterprise', 247, 'Onboarding', 'Head of Engineering', 'Bills of lading', 4, '#2f7bea'),
+  deal('Kepler Logistics', 'Renewal', 'Jordan', 500000, 'enterprise', 95, 'Renewal', 'CTO', 'Invoice extraction', 7, '#dd7430'),
+  deal('Fairmont Mutual', 'Renewal', 'Priya', 430000, 'enterprise', -27, 'Active', 'Head of AI', 'Claims intake', 3, '#2a9a90'),
+  deal('Vantage Mortgage', 'Renewal', 'Ken', 350000, 'enterprise', 198, 'Active', 'Head of Data', 'Loan document review', 12, '#6a6de0'),
+  deal('Redfern Health', 'Renewal', 'Maya', 320000, 'enterprise', 169, 'Active', 'Head of Engineering', 'Patient intake forms', 6, '#d96c8c'),
+  deal('Meridale Insurance', 'Renewal', 'Maya', 120000, 'enterprise', 66, 'Onboarding', 'Head of Data', 'Claims intake', 6, '#2c8073'),
+];
+
+export const customerDealsAt = (company) => [...EXPANSION, ...RENEWALS].filter((d) => d.company === company);
+
+// Who we are selling to.
+export const PERSONAS = ['Head of Dev', 'Head of Engineering', 'CTO', 'Lead Engineer', 'Head of AI', 'Head of Data'];
+
+// Examples of what they would use Extend for, by industry on Accounts.
+const USES_BY_AREA = {
+  'Business software': ['Invoice extraction', 'Contract review'], 'Developer tools': ['Technical document search'], Fintech: ['Bank statement parsing', 'Loan document review'],
+  'Data and AI': ['Technical document search', 'Invoice extraction'], Cybersecurity: ['ID verification'], Insurance: ['Claims intake'], 'Health tech': ['Patient intake forms'], 'HR tech': ['ID verification', 'Tax form processing'],
+  Logistics: ['Bills of lading', 'Invoice extraction'], 'Legal tech': ['Contract review'], 'Real estate': ['Lease abstraction'], 'Accounting and tax': ['Tax form processing', 'Invoice extraction'], Healthcare: ['Patient intake forms'],
 };
-export const dealsAt = (company) => Object.values(DEALS).flat().filter((d) => d.company === company);
+export const USES = [...new Set(Object.values(USES_BY_AREA).flat())].sort();
+export const useOf = (company, area) => { const l = USES_BY_AREA[area]; return l[Math.floor(rng(`use-${company}`)() * l.length)]; };
 
-// How much of a deal's value counts toward Weighted, by its forecast. Edit these to change it.
-// A renewal with no forecast still counts, since most customers stay.
-export const FORECAST_ODDS = { Commit: 0.8, 'Best Case': 0.16, '': 0 };
-export const RENEWAL_ODDS = { ...FORECAST_ODDS, '': 0.55 };
+// The forecast is the contract we think they will sign (the plan, by its key in customer-list.js) and how big it is.
+// ACV sizes, smallest first: the name, and where the next one starts.
+export const ACV_SIZES = [['Under $25K', 25000], ['$25K to $100K', 100000], ['$100K to $500K', 500000], ['$500K and up', Infinity]];
+export const acvSize = (acv) => ACV_SIZES.find(([, under]) => acv < under)[0];
+
+// The chance an expansion or a renewal is signed, by stage, for Weighted. ASSUMPTION: edit these to change it.
+// New business uses the chances on Weekly Pipeline (accountStatus.js).
+export const CUSTOMER_ODDS = { Initial: 0.25, POC: 0.5, 'Post-POC': 0.75, Onboarding: 0.55, Active: 0.55, Renewal: 0.55 };
 
 // "Ardent Health | New Business", or "Kepler | Renewal 4/27" with the month it renews.
-const TWO_WORDS = ['Ardent Health', 'Corvid Title', 'Pallas Payroll', 'Larkspur Tax', 'Stonebrook Legal', 'Halden Bank', 'Osprey Claims', 'Juniper Claims', 'Fennel Labs', 'Lumen Ledger', 'Saltbox Studio'];
-export const dealTitle = (d) => `${TWO_WORDS.includes(d.company) ? d.company : d.company.split(' ')[0]} | ${d.kind}${d.kind === 'Renewal' ? ` ${d.close.getMonth() + 1}/${String(d.close.getFullYear()).slice(2)}` : ''}`;
+const FIRST_WORD = ['Brightwell', 'Northgate', 'Wexcombe', 'Meridale', 'Selwick', 'Kepler', 'Fairmont', 'Vantage', 'Redfern'];
+const shortName = (name) => (FIRST_WORD.includes(name.split(' ')[0]) ? name.split(' ')[0] : name);
+export const dealTitle = (d) => `${shortName(d.company)} | ${d.kind}${d.kind === 'Renewal' ? ` ${d.close.getMonth() + 1}/${String(d.close.getFullYear()).slice(2)}` : ''}`;
 
 // The company opened from Mission Control, so Back on its page returns here.
 export const opened = { slug: '' };

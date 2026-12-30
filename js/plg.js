@@ -37,7 +37,7 @@ function rowHtml(a) {
           ${SCORES.map((s) => `<option ${s === a.shown ? 'selected' : ''}>${s}</option>`).join('')}</select></span>
         <span class="plg-face" style="background:${colorOf(a)}" aria-hidden="true">${a.name[0]}</span>
         <div class="plg-who">
-          <p><button type="button" class="plg-name" data-open="${a.slug}" aria-expanded="${open}">${a.name}</button>${a.surge ? '<span class="plg-chip surge" title="At least twice as many tests this week as the week before">Surge</span>' : ''}${bits.length ? `<span class="plg-bits">· ${bits.join(' · ')}</span>` : ''}</p>
+          <p><button type="button" class="plg-name" data-open="${a.slug}" aria-expanded="${open}">${a.name}</button>${a.surge ? '<span class="plg-chip surge" title="At least twice as many tests this week as the week before">Surge</span>' : ''}${a.keyH !== undefined ? '<span class="plg-chip key" title="Someone there created an API key, the strongest sign they want to buy">API key</span>' : ''}${bits.length ? `<span class="plg-bits">· ${bits.join(' · ')}</span>` : ''}</p>
           <p class="plg-sub">Signup · ${a.users} ${a.users === 1 ? 'user' : 'users'} · ${a.owner ? `<b>${a.owner}</b>` : '<span class="plg-none">Unassigned</span>'}</p>
         </div>
         <span class="plg-chip ${a.inSequence ? 'seq' : 'wait'}">${a.inSequence ? 'in sequence' : 'untouched'}</span>

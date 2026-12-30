@@ -307,3 +307,29 @@ details[open] > summary > .ci-caret { transform: rotate(90deg); }
 .an-examples { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 12px; font-size: 15px; color: var(--faint); }
 .an-examples button { border: 0; background: none; padding: 2px 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
 .an-examples button:hover, .an-examples button:focus-visible { color: var(--text); text-decoration: underline; }
+
+/* The search box above the side menu, and what it finds */
+.site-search { position: relative; margin: 0 4px 18px; flex: none; }
+.site-search input { width: 100%; box-sizing: border-box; border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 6px; padding: 9px 14px; font: inherit; font-size: 15px; outline: none; }
+.site-search input:focus { border-color: var(--ink); }
+.ss-list { margin-top: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, .1); overflow: hidden; }
+.ss-list p { margin: 0; padding: 9px 14px; font-size: 13px; color: var(--muted); }
+.ss-list :is(a, button) { display: block; width: 100%; box-sizing: border-box; padding: 9px 14px; border: 0; border-top: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.ss-list :is(a, button):is(:hover, :focus-visible) { background: var(--blue-soft, #eaf1fd); outline: none; }
+.ss-list b { display: block; font-size: 15px; font-weight: 500; }
+.ss-list span { display: block; font-size: 13px; color: var(--muted); }
+@media (max-width: 900px) {
+  .side .site-search { display: none; margin-top: 14px; }
+  .side.open .site-search { display: block; }
+}
+
+/* The company details as a section of an account page: details and contacts side by side, then the activities */
+.ci-inline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin-top: 36px; }
+.ci-inline .ci-head { position: static; grid-column: 1 / -1; background: none; border: 0; padding: 0; }
+.ci-inline .ci-section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px 24px; margin-top: 14px; }
+.ci-inline .ci-section:last-child { grid-column: 1 / -1; }
+.plg-page .qcard .acct { font-size: inherit; }
+@media (max-width: 900px) {
+  .ci-inline { grid-template-columns: minmax(0, 1fr); }
+  .ci-inline .ci-section { padding: 16px; }
+}

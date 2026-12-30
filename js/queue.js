@@ -3,6 +3,7 @@ import { load, save } from './store.js';
 import { companyLink } from './companyPanel.js';
 import { openPoints } from './queueDialogs.js';
 import { actionsHtml, bindActions, isSnoozed } from './leadActions.js';
+import { matchesSearch, sinceText } from './shared.js';
 import { whyHtml } from './why.js';
 
 const SHARE = '<svg class="share" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="13.5" cy="4" r="2"/><circle cx="4.5" cy="9" r="2"/><circle cx="13.5" cy="14" r="2"/><path d="m6.3 8 5.4-3M6.3 10l5.4 3"/></svg>';
@@ -27,6 +28,7 @@ export function renderQueue(el, { search, toast }) {
     || a.name.toLowerCase().includes(search)
     || a.people.some((p) => p.name.toLowerCase().includes(search)));
 
+  const elsewhere = search && !matches.length && ui.book === 'mine' ? ACCOUNTS.filter((a) => matchesSearch(a, search)).length : 0;
   const people = inBook.reduce((n, a) => n + a.people.length, 0);
   const intent = inBook.filter((a) => a.kind === 'intent').length;
   const moved = inBook.filter((a) => a.delta || a.drop).length;
@@ -46,7 +48,7 @@ export function renderQueue(el, { search, toast }) {
     </select>
     <div class="progress" title="${doneCount} of ${inBook.length} accounts done today"><span style="width:${inBook.length ? (doneCount / inBook.length) * 100 : 0}%"></span></div>
     <div class="summary"><b>${intent} showing intent</b> · ${moved} moved · ${toSequence} people still to sequence · out of ${people.toLocaleString()} in ${ui.book === 'mine' ? 'your book' : 'all accounts'}</div>
-    ${search && !matches.length ? '<div class="empty-view">Nothing in this view matches your search.</div>' : ''}
+    ${search && !matches.length ? `<div class="empty-view">Nothing in ${ui.book === 'mine' ? 'your book' : 'this view'} matches your search.${elsewhere ? ` <button type="button" class="link-btn" data-see-all>See ${elsewhere.toLocaleString()} in All accounts</button>` : ''}</div>` : ''}
     ${SECTIONS.map((s) => section(s, matches, mem)).join('')}
     ${doneSection(matches, mem)}
   `;
@@ -58,6 +60,7 @@ export function renderQueue(el, { search, toast }) {
     ui.shown = {};
     redraw();
   }));
+  el.querySelector('[data-see-all]')?.addEventListener('click', () => { Object.assign(ui, { book: 'all', offering: '', shown: {} }); redraw(); el.querySelector('[data-book="all"]').focus(); });
   el.querySelector('[data-offering]').addEventListener('change', (e) => {
     ui.offering = e.target.value;
     ui.shown = {};
@@ -68,15 +71,17 @@ export function renderQueue(el, { search, toast }) {
     ui.shown[b.dataset.more] = (ui.shown[b.dataset.more] || PAGE) + PAGE;
     redraw();
   }));
-  bindActions(el, {
-    mem, toast, redraw, personFor: leadOf,
-    doneText: (a) => `${a.name} moved to Done, at the bottom of the list`,
-  });
+  bindLead(el, { mem, toast, redraw, doneText: (a) => `${a.name} moved to Done, at the bottom of the list` });
   el.querySelectorAll('[data-unsnooze]').forEach((b) => b.addEventListener('click', () => {
     inBook.filter((a) => a.kind === b.dataset.unsnooze).forEach((a) => delete mem.snoozed[a.id]);
     save(mem);
     redraw();
   }));
+}
+
+// The buttons on a card, here and on an account page (leadProfile.js).
+export function bindLead(el, { mem, toast, redraw, doneText = (a) => `${a.name} marked done` }) {
+  bindActions(el, { mem, toast, redraw, personFor: leadOf, doneText });
   el.querySelectorAll('[data-points]').forEach((b) => b.addEventListener('click', () => openPoints(ACCOUNT_BY_ID.get(b.dataset.points))));
 }
 
@@ -110,6 +115,9 @@ function doneSection(accounts, mem) {
 
 const pointsButton = (a, n, cls) => `<button class="${cls}" type="button" data-points="${a.id}" aria-haspopup="dialog" title="See how these points add up">${n} pts</button>`;
 
+// The same card on the company's own page, without its place in the list or its name.
+export const leadCard = (a, mem) => card(a, null, mem);
+
 function card(a, i, mem) {
   const p = leadOf(a);
   const done = mem.done[a.id];
@@ -118,19 +126,20 @@ function card(a, i, mem) {
     : `<span class="badge ${a.stage}">${a.stage}</span>${pointsButton(a, a.points, 'pts')}`;
 
   const chips = [
+    a.apiKey ? '<span class="plg-chip key">API key</span>' : '',
     a.unsequenced ? `<span class="chip teal">${a.unsequenced} of ${a.people.length} mapped people are not in a recent sequence</span>` : '',
   ].join('');
 
   return `
     <article class="qcard ${a.kind === 'quiet' ? 'quiet' : ''} ${i === 0 && a.kind === 'intent' && !done ? 'first' : ''} ${done ? 'done' : ''}">
       <div class="qtop">
-        <span class="num">${i + 1}</span>
+        ${i === null ? '' : `<span class="num">${i + 1}</span>
         ${companyLink(a.name, 'acct')}
-        ${SHARE}
+        ${SHARE}`}
         <span class="meta">${a.area} · ${a.size} people</span>
         <span class="right">${right}</span>
       </div>
-      <div class="qbody">${body(a)}<p><b>Best fit: ${fitOf(a).name}.</b> ${fitOf(a).why}</p></div>
+      <div class="qbody">${body(a)}<p><b>${a.customer ? 'Plan' : 'Best fit'}: ${fitOf(a).name}.</b> ${a.customer ? 'They are already a customer on this plan.' : fitOf(a).why}</p></div>
       ${chips ? `<div class="chips">${chips}</div>` : ''}
       <div class="person">
         <span class="who">${p.name}, <span>${p.title}</span> ${p.linkedin ? LINKEDIN : ''} ${SHARE}</span>
@@ -144,10 +153,11 @@ function card(a, i, mem) {
 function body(a) {
   if (a.kind === 'intent') {
     const lines = [];
+    if (a.apiKey) lines.push(`<li><b>Created an API key</b> ${sinceText(a.apiKey)}</li>`);
     if (a.visits) lines.push(`<li>${a.visits} visit${a.visits > 1 ? 's' : ''} in the last 30 days, most recently on ${fmtDate(a.lastVisit)}</li>`);
     if (a.highIntent) lines.push(`<li>${a.highIntent} high-intent view${a.highIntent > 1 ? 's' : ''} in this period, most recently on ${fmtDate(a.lastVisit)}</li>`);
     const delta = a.delta ? `<p><b>+${a.delta} points</b> in the last 14 days after <span class="chip teal">${a.deltaTag}</span></p>` : '';
-    return `${delta}${lines.length ? `<ul>${lines.join('')}</ul>` : ''}`;
+    return `${delta}${lines.length ? `<ul>${lines.join('')}</ul>` : delta ? '' : '<p>No visits to our website in the last 30 days.</p>'}`;
   }
   if (a.kind === 'quiet') {
     const tags = a.dropTags.map((t) => `<span class="chip bad">${t}</span>`).join(' and ');

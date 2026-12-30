@@ -16,14 +16,15 @@ const WHY = {
     points: [
       ['New business, expansions, and renewals', 'No deal is forgotten'],
       ['The pipeline and what should close this quarter', 'We know if we are on track'],
-      ['How long each deal has been stale', 'The right deals get a follow-up'],
-      ['Filters by owner, stage, forecast, persona, and use case', 'Each person sees what is theirs'],
+      ['Deals that are stale or past their close date', 'The right deals get a follow-up'],
+      ['Each company’s lead profile, with email and LinkedIn sequences', 'We reach out without leaving the deal'],
+      ['Filters by owner, stage, contract type, ACV size, persona, and use case', 'Each person sees what is theirs'],
     ],
   },
   queue: {
     goal: 'Reach the hottest leads first, every day.',
     points: [
-      ['Leads ranked by email, marketing, and landing page engagement', 'We know who to contact first'],
+      ['Leads ranked by API keys created, and email, marketing, and landing page engagement', 'We know who to contact first'],
       ['The context behind each account', 'More relevant outreach'],
       ['Everyone who has not been contacted yet', 'No lead is missed'],
       ['Build personalized outreach', 'Build faster trust with leads'],
@@ -52,6 +53,7 @@ const WHY = {
     points: [
       ['Spikes and drops in usage', 'We reach out while it still matters'],
       ['Several people at a company using Extend, or a team creating an evaluation set', 'We spot serious interest early'],
+      ['Companies creating an API key', 'We reach the most ready buyers first'],
       ['Companies hiring for document AI roles', 'We know who has the need and the budget'],
       ['Accounts coming back after weeks of inactivity', 'We get a second chance at the deal'],
       ['Filters by signal and by owner', 'A short list for each rep'],

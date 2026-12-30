@@ -1,5 +1,5 @@
-import { DOCS, SIGNUPS } from './plgData.js';
-import { timingAccounts } from '../revenue-ops/js/timing-data.js';
+import { SIGNUPS } from './plgData.js';
+import { docsOf, everyAccount } from '../revenue-ops/js/timing-data.js';
 import { PRICING, PLANS, commitmentOf, creditText, firstWorkspaces, priceOf } from '../revenue-ops/js/assumptions.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { suggested } from './calculator.js';
@@ -25,7 +25,7 @@ const FIRST = 'Lumen Ledger'; // the company shown when the page is first opened
 let all;
 function companies() {
   if (!all) {
-    all = new Map(Object.values(timingAccounts()).flat().map((a) => [a.name, a]));
+    all = new Map(everyAccount().map((a) => [a.name, a]));
     for (const s of SIGNUPS) all.set(s.name, { ...all.get(s.name), ...s });
   }
   return all;
@@ -34,7 +34,7 @@ function factsOf(name) {
   const a = companies().get(name);
   const uses = (a.uses || []).filter((u) => PRODUCTS[u]);
   const workspaces = Math.min(1000, firstWorkspaces(a.size));
-  return { name, docs: DOCS[a.industry] || 'documents', industry: a.industry, uses: uses.length ? uses : USUAL, workspaces, plan: suggested(workspaces) };
+  return { name, docs: docsOf(a.industry), industry: a.industry, uses: uses.length ? uses : USUAL, workspaces, plan: suggested(workspaces) };
 }
 const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
 const spaces = (n) => `${n} ${n === 1 ? 'workspace' : 'workspaces'}`;

@@ -46,10 +46,11 @@
 .mc-stage i.green { background: #35794f; }
 .mc-none { color: #a8a29c; }
 .mc-tag { display: inline-block; font-size: 15px; border: 1px solid; border-radius: 6px; padding: 3px 11px; }
-.mc-tag.reformer { background: #e6f2fc; border-color: #bfdcf3; color: #1d5a8c; }
-.mc-tag.guru { background: #ebe6fb; border-color: #ebe6fb; color: #5b46c4; }
+.mc-tag.persona { background: #e6f2fc; border-color: #bfdcf3; color: #1d5a8c; }
+.mc-forecast small { display: block; margin-top: 4px; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.mc-forecast .plg-chip.growth { background: #e0f0e6; color: #1d6b43; }
+.mc-forecast .plg-chip.enterprise { background: #ebe6fb; color: #5b46c4; }
 .mc-tag.extract { background: #fdf3d3; border-color: #f0dc9c; color: #7a5412; }
-.mc-tag.office { background: #eeeff6; border-color: #d5d7e6; color: #4b4f6b; }
 .mc-mid { text-align: center; }
 .mc-test { display: inline-block; min-width: 38px; font-family: var(--mono); font-size: 15px; border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
 .mc-test.high { background: #fbecc8; border-color: #ecd08a; color: #7a5412; }
@@ -60,3 +61,8 @@
   .mc-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .mc .mc-tabs button { padding: 11px 6px; }
 }
+
+.mc-flags { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.mc-flags > span { font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.mc-deal em { font-style: normal; }
+.mc-close .plg-chip { display: table; margin-top: 4px; }

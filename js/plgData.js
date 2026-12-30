@@ -42,7 +42,10 @@ function finish(a) {
   a.inSequence = a.comms.length > 0;
   a.slug = a.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   a.docs = DOCS[a.industry];
-  a.steps = [['Questionnaire', a.uses.length > 0], ['Setup', a.tests.length > 0], ['Doc uploaded', a.tests.length > 0], ['First run', a.tests.length > 0]];
+  // SAMPLE DATA: who created an API key, after signing up and before the first test. Those who start with the API all did.
+  const start = a.tests.at(-1);
+  if (a.keyH === undefined && start && (a.start === 'API' || (a.score === 'High' && rng(`plg-key-${a.name}`)() < 0.5))) a.keyH = (start.h + Math.max(start.h, a.signupH)) / 2;
+  a.steps = [['Questionnaire', a.uses.length > 0], ['Setup', a.tests.length > 0], ['Doc uploaded', a.tests.length > 0], ['First run', a.tests.length > 0], ['API key', a.keyH !== undefined]];
   const r = rng(`plg-more-${a.name}`);
   a.credits = a.credits ?? within(a.tests, 0, 30).reduce((sum) => sum + 80 + Math.floor(r() * 400), 0);
   a.contacts = Array.from({ length: a.users }, (_, i) => ({ name: anonName(`plg-${a.name}-${i}`), title: TITLES[Math.floor(r() * TITLES.length)], how: 'Signed up' }));
@@ -60,6 +63,7 @@ function signalsOf(a) {
   const first = a.tests.at(-1);
   if (a.surge) add(a.lastH, 'usage spike (2x+)', 'processor runs doubled this week', 72);
   if (a.users > 1 && a.tests.length > 1) add(a.tests[1].h, 'multiple users active', `${a.users} teammates running workflows`, 64);
+  if (a.keyH !== undefined) add(a.keyH, 'created API key', 'first key', 76);
   const feature = a.tests.find((e) => e.type === 'feature');
   if (feature) add(feature.h, 'created evaluation set', `${a.samples} sample documents uploaded`, 58);
   if (a.visits) add(a.visits.h, 'company website visit', `pricing page, ${a.visits.n} ${a.visits.n === 1 ? 'visit' : 'visits'}`, 41);
@@ -76,7 +80,7 @@ const tests = (...groups) => groups.flat().sort((x, y) => x.h - y.h);
 const comm = (h, type, text) => ({ h, type, text });
 const FIRST = [
   { name: 'Lumen Ledger', score: 'High', lastH: 1, signupH: 33.3 * DAY, quietDays: 21, users: 3, owner: OWNERS[0], industry: 'Fintech', size: 48, samples: 40,
-    uses: ['extract', 'classify', 'parse'], cares: ['accuracy', 'latency'], start: 'AI-assisted code', heard: 'LinkedIn', credits: 12400,
+    uses: ['extract', 'classify', 'parse'], cares: ['accuracy', 'latency'], start: 'AI-assisted code', heard: 'LinkedIn', credits: 12400, keyH: 73,
     tests: tests(t('run', 1, 26, 74, 101, 235, 295), t('feature', 50)), visits: { h: 78, n: 3 },
     comms: [comm(54, 'sent', 'Maya replied to their onboarding email'), comm(134, 'opened', 'They opened the extraction accuracy guide'), comm(208, 'sent', 'Theo shared the extraction accuracy guide'), comm(640, 'sent', 'Theo sent a check-in email'), comm(742, 'opened', 'They opened the onboarding email'), comm(790, 'sent', 'Maya sent the onboarding email')],
     feedback: [{ id: 'EXT-1042', what: REQUESTS[0] }], next: 'Offer a working session on table extraction accuracy while their evaluation is still running.' },
@@ -162,6 +166,8 @@ export function briefingOf(a, score) {
   else if (a.quietDays) summary = `Signed up ${day(a.signupH)}, then went quiet for three weeks. Since ${day(a.tests.at(-1).h)}, ${who} been ${doing}`;
   else summary = `Signed up ${day(a.signupH)}. Since then, ${who} been ${doing}, with ${a.tests.length} ${a.tests.length === 1 ? 'test' : 'tests'} so far`;
   if (a.tests.length) summary += a.surge ? ', and usage doubled this week.' : quiet > 14 ? `. Nothing has happened for ${quiet} days.` : '.';
+
+  if (a.keyH !== undefined) summary += ` They created an API key on ${day(a.keyH)}, so they are likely building with us.`;
 
   let next = `Offer a working session on ${a.cares[0] || 'accuracy'} while they are still testing.`;
   if (score === 'Not a fit') next = 'No outreach needed. They can keep using the product on their own.';

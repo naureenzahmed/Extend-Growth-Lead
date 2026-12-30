@@ -8,6 +8,8 @@ Where to change things:
 
 - Prices for the three plans, and the credits an average workspace uses: `PRICING` in `revenue-ops/js/assumptions.js`.
 - Customers, and the type and pricing plan of each one: `revenue-ops/js/customer-list.js`.
+- The deals: the named ones in `js/missionData.js`. `js/openDeals.js` puts every open deal together for Mission Control and the Timing Engine, from the same list as Weekly Pipeline and Accounts.
+- Marketing Performance: `js/marketingPerformance.js`. Its sample numbers follow today's date.
 - The team: `js/team.js`, and `revenue-ops/js/team.js` for Team Bandwidth Management.
 - The Extend look (fonts, colors, buttons, panels): `css/extend.css`.
 - Logo: `img/extend-logo.png`, and `img/extend-mark.png` for the browser tab.

@@ -6,6 +6,7 @@ import { isShared, openStore } from './companyStore.js';
 // The company panel. It slides in from the right wherever a company name is clicked, in both
 // Sales Operations and Growth Operations. Use companyLink() to make a name clickable.
 // A button with data-company and data-glow="workspaces" opens it at the customer's workspaces, with that section glowing.
+// showOnPage() draws the same details as a section of an account page.
 // Starting details are made up. Edits and added activities go to companyStore.js.
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -58,9 +59,11 @@ const ACTIVITIES = {
   viewed: { label: 'Viewed our website', text: ({ name }) => `Someone at ${name} viewed our website.` },
   opened: { label: 'Opened an email', text: ({ who }) => `${who} opened one of our emails.` },
   responded: { label: 'Responded to a LinkedIn message', text: ({ who }) => `${who} responded to a LinkedIn message.` },
+  apiKey: { label: 'Created an API key', text: ({ who }) => `${who} created an API key.` },
 };
+const SAMPLE_TYPES = Object.keys(ACTIVITIES).filter((k) => k !== 'apiKey'); // only companies that created a key say so
 
-// Each app says what it already knows about a company: { owner, place, phone, notStarted, real, titles, workspaces }.
+// Each app says what it already knows about a company: { owner, place, phone, notStarted, apiKey, real, titles, workspaces }.
 // workspaces is a function giving { plan, expected, list, goals }: a customer's workspaces, and the goals that
 // bring in the most first. Other companies have none. titles are the job titles of its users, with how many.
 // A company nobody has started on has no sample activities, only what people add.
@@ -92,9 +95,14 @@ export function companySample(name) {
   const activities = Array.from({ length: known.notStarted ? 0 : 5 + Math.floor(r() * 5) }, (_, i) => {
     const d = new Date(TODAY);
     d.setDate(d.getDate() - Math.floor(r() * 180));
-    const type = pick(Object.keys(ACTIVITIES));
+    const type = pick(SAMPLE_TYPES);
     return { id: `s${i}`, type, date: iso(d), note: ACTIVITIES[type].text({ name, lead: about.lead, who: pick(contacts).name }) };
   });
+  if (known.apiKey) {
+    const d = new Date(TODAY);
+    d.setDate(d.getDate() - known.apiKey);
+    activities.push({ id: 'key', type: 'apiKey', date: iso(d), note: ACTIVITIES.apiKey.text({ who: contacts[contacts.length - 1].name }) });
+  }
   return { about, contacts, activities };
 }
 
@@ -136,272 +144,296 @@ function workspacesHtml(known) {
 }
 
 /* ---------- The panel ---------- */
-let panel = null;
-let current = null;
-let store = null;
-let data = null; // { about, added, state, names }: what people have typed, shared with the team when published
-let closed = new Set(); // activities folded shut
-let editing = null; // the id of the activity being edited
-let unsaved = {}; // details typed but not stored yet
-let pause;
+// Draws a company in panel: the pop-up, or a section of an account page when inline is on. Each keeps its own place.
+function makePanel(panel, inline = false) {
+  const on = inline ? '-page' : ''; // keeps the ids apart when both are on the page
+  let current = null;
+  let store = null;
+  let data = null; // { about, added, state, names }: what people have typed, shared with the team when published
+  let closed = new Set(); // activities folded shut
+  let editing = null; // the id of the activity being edited
+  let unsaved = {}; // details typed but not stored yet
+  let pause;
 
-const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
-const listed = () => [...data.added.filter((a) => ACTIVITIES[a.type] && isDate(a.date)).map((a) => ({ ...a, mine: true })), ...current.activities]
-  .sort((a, b) => b.date.localeCompare(a.date));
-const INTRO = {
-  loading: 'Sample data. Loading your team’s changes…',
-  ready: isShared ? 'Sample data. Changes here are shared with your team.' : 'Sample data. Changes are saved in this browser only.',
-  readonly: 'Sample data. You can see your team’s changes but not make any.',
-  offline: 'Sample data. Your team’s changes can’t be reached right now, so nothing can be saved.',
-};
+  const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+  const listed = () => [...data.added.filter((a) => ACTIVITIES[a.type] && isDate(a.date)).map((a) => ({ ...a, mine: true })), ...current.activities]
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const INTRO = {
+    loading: 'Sample data. Loading your team’s changes…',
+    ready: isShared ? 'Sample data. Changes here are shared with your team.' : 'Sample data. Changes are saved in this browser only.',
+    readonly: 'Sample data. You can see your team’s changes but not make any.',
+    offline: 'Sample data. Your team’s changes can’t be reached right now, so nothing can be saved.',
+  };
 
-function panelHtml() {
-  const about = current.about;
-  const field = (key, label, attrs = '') => `
-        <label class="ci-field"><span>${label}</span><input name="${key}" value="${esc(about[key])}" maxlength="80" autocomplete="off" ${attrs} /></label>`;
-  const options = (id, list) => `<datalist id="${id}">${list.map((x) => `<option value="${x}"></option>`).join('')}</datalist>`;
-  return `
-    <header class="ci-head">
-      <div><h2 id="ci-title">${esc(current.name)}</h2><p class="ci-intro" aria-live="polite"></p></div>
-      <button class="ci-close" type="button" aria-label="Close">×</button>
-    </header>
+  function panelHtml() {
+    const about = current.about;
+    const field = (key, label, attrs = '') => `
+          <label class="ci-field"><span>${label}</span><input name="${key}" value="${esc(about[key])}" maxlength="80" autocomplete="off" ${attrs} /></label>`;
+    const options = (id, list) => `<datalist id="${id}">${list.map((x) => `<option value="${x}"></option>`).join('')}</datalist>`;
+    return `
+      <header class="ci-head">
+        <div><h2 id="ci-title${on}">${inline ? 'Company profile' : esc(current.name)}</h2><p class="ci-intro" aria-live="polite"></p></div>
+        ${inline ? '' : '<button class="ci-close" type="button" aria-label="Close">×</button>'}
+      </header>
 
-    <section class="ci-section" aria-labelledby="ci-about">
-      <div class="ci-section-head"><h3 id="ci-about">About the Company</h3><span class="ci-status" aria-live="polite"></span></div>
-      <form class="ci-about">
-        ${field('competitor', 'Competitor tool they use', 'list="ci-competitors" placeholder="Add a tool"')}
-        ${field('territory', 'Territory', 'list="ci-territories"')}
-        ${field('phone', 'Phone number', 'type="tel"')}
-        ${field('email', 'Email', 'type="email"')}
-        ${field('place', 'State', 'list="ci-places"')}
-        <label class="ci-field"><span>Assigned GTM associate</span>
-          <select name="lead">${about.lead ? '' : '<option value="">Not assigned</option>'}${REPS.map((x) => `<option ${x === about.lead ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-        ${options('ci-competitors', COMPETITORS)}${options('ci-territories', TERRITORIES)}${options('ci-places', PLACES.map((p) => p.place))}
-      </form>
-    </section>
-    ${workspacesHtml(current.workspaces)}
-    <section class="ci-section" aria-labelledby="ci-people">
-      <h3 id="ci-people">Contact List</h3>
-      <ul class="ci-contacts">
-        ${current.titles ? current.titles.map((t) => `<li><b>${esc(t.title)}</b><span>${t.count} ${t.count === 1 ? 'user' : 'users'}${t.champion ? ', our champion' : ''}</span></li>`).join('') : current.contacts.map((c) => `<li><b>${esc(c.name)}</b><span>${esc(c.role)}</span><span>${esc(c.email)}</span></li>`).join('')}
-      </ul>
-    </section>
+      <section class="ci-section" aria-labelledby="ci-about${on}">
+        <div class="ci-section-head"><h3 id="ci-about${on}">About the Company</h3><span class="ci-status" aria-live="polite"></span></div>
+        <form class="ci-about">
+          ${field('competitor', 'Competitor tool they use', `list="ci-competitors${on}" placeholder="Add a tool"`)}
+          ${field('territory', 'Territory', `list="ci-territories${on}"`)}
+          ${field('phone', 'Phone number', 'type="tel"')}
+          ${field('email', 'Email', 'type="email"')}
+          ${field('place', 'State', `list="ci-places${on}"`)}
+          <label class="ci-field"><span>Assigned GTM associate</span>
+            <select name="lead">${about.lead ? '' : '<option value="">Not assigned</option>'}${REPS.map((x) => `<option ${x === about.lead ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+          ${options(`ci-competitors${on}`, COMPETITORS)}${options(`ci-territories${on}`, TERRITORIES)}${options(`ci-places${on}`, PLACES.map((p) => p.place))}
+        </form>
+      </section>
+      ${workspacesHtml(current.workspaces)}
+      <section class="ci-section" aria-labelledby="ci-people${on}">
+        <h3 id="ci-people${on}">Contact List</h3>
+        <ul class="ci-contacts">
+          ${current.titles ? current.titles.map((t) => `<li><b>${esc(t.title)}</b><span>${t.count} ${t.count === 1 ? 'user' : 'users'}${t.champion ? ', our champion' : ''}</span></li>`).join('') : current.contacts.map((c) => `<li><b>${esc(c.name)}</b><span>${esc(c.role)}</span><span>${esc(c.email)}</span></li>`).join('')}
+        </ul>
+      </section>
 
-    <section class="ci-section" aria-labelledby="ci-recent">
-      <h3 id="ci-recent">Recent Activities</h3>
-      <div class="ci-buttons">
-        <button class="btn ci-main" type="button" data-ci="add" aria-expanded="false" aria-controls="ci-add">Add Activities</button>
-        <button class="btn" type="button" data-ci="fold">Collapse All</button>
-      </div>
-      <form class="ci-add" id="ci-add" hidden>
-        <label class="ci-field"><span>Activity</span>
-          <select name="type">${Object.entries(ACTIVITIES).map(([k, a]) => `<option value="${k}">${a.label}</option>`).join('')}</select></label>
-        <label class="ci-field"><span>Date</span><input name="date" type="date" required max="${iso(new Date())}" value="${iso(new Date())}" /></label>
-        <label class="ci-field ci-wide"><span>Notes (optional)</span><textarea name="note" rows="2" maxlength="500"></textarea></label>
-        <p class="ci-error ci-wide" role="alert" hidden></p>
-        <div class="ci-buttons ci-wide"><button class="btn ci-main" type="submit">Save</button><button class="btn" type="button" data-ci="cancel">Cancel</button></div>
-      </form>
-      <div class="ci-list"></div>
-    </section>`;
-}
-
-// Who added or last changed an activity, when names are known.
-function credit(a) {
-  const by = data.names?.[a.by], edited = data.names?.[a.editedBy];
-  return [by && `Added by ${by}`, edited && `${by ? 'edited' : 'Edited'} by ${edited}`].filter(Boolean).join(', ');
-}
-
-function drawActivities() {
-  const list = panel.querySelector('.ci-list');
-  // A teammate's change can arrive while someone is tabbing through the list.
-  const at = list.contains(document.activeElement) ? document.activeElement : null;
-  const back = at && { id: at.closest('[data-id]')?.dataset.id, sel: at.dataset.ci ? `[data-ci="${at.dataset.ci}"]` : 'summary' };
-  const can = data.state === 'ready';
-  const shown = listed();
-  list.innerHTML = !shown.length ? `<p class="ci-empty">No activities yet.</p>` : shown.map((a) => `
-    <details data-id="${esc(a.id)}" ${closed.has(a.id) ? '' : 'open'}>
-      <summary><span class="ci-caret" aria-hidden="true">▶</span><b>${ACTIVITIES[a.type].label}</b><time datetime="${a.date}">${showDate(a.date)}</time></summary>
-      <div class="ci-detail">
-        <div><p>${esc(a.note) || 'No notes added.'}</p>${a.mine && credit(a) ? `<small>${esc(credit(a))}</small>` : ''}</div>
-        ${a.mine && can ? '<span class="ci-tools"><button type="button" data-ci="edit">Edit</button><button type="button" data-ci="remove">Remove</button></span>' : ''}
-      </div>
-    </details>`).join('');
-  if (back) [...list.querySelectorAll('[data-id]')].find((d) => d.dataset.id === back.id)?.querySelector(back.sel)?.focus();
-  labelFold();
-}
-
-function labelFold() {
-  const fold = panel.querySelector('[data-ci="fold"]');
-  const shown = listed();
-  fold.hidden = !shown.length;
-  fold.textContent = shown.some((a) => !closed.has(a.id)) ? 'Collapse All' : 'Expand All';
-}
-
-// Show the latest from the store, leaving alone whatever is being typed right now.
-function refresh(next) {
-  data = next;
-  panel.querySelector('.ci-intro').textContent = INTRO[data.state];
-  const off = data.state !== 'ready';
-  [...panel.querySelector('.ci-about').elements].forEach((f) => {
-    f.disabled = off;
-    const value = data.about[f.name] ?? current.about[f.name];
-    if (f.name in unsaved || f === document.activeElement || f.value === String(value)) return;
-    f.value = value;
-  });
-  panel.querySelector('[data-ci="add"]').disabled = off;
-  drawActivities();
-}
-
-const status = (text) => { panel.querySelector('.ci-status').textContent = text; };
-
-// Store typed details once there is a pause, on the company they were typed for.
-async function saveDetails() {
-  clearTimeout(pause);
-  if (!Object.keys(unsaved).length) return;
-  const patch = unsaved, to = store;
-  if (!to) return;
-  unsaved = {};
-  try {
-    await to.saveAbout(patch);
-    if (to === store) status('Saved');
-  } catch {
-    if (to !== store) return;
-    unsaved = { ...patch, ...unsaved };
-    status('Not saved. Change it again to retry.');
+      <section class="ci-section" aria-labelledby="ci-recent${on}">
+        <h3 id="ci-recent${on}">Recent Activities</h3>
+        <div class="ci-buttons">
+          <button class="btn ci-main" type="button" data-ci="add" aria-expanded="false" aria-controls="ci-add${on}">Add Activities</button>
+          <button class="btn" type="button" data-ci="fold">Collapse All</button>
+        </div>
+        <form class="ci-add" id="ci-add${on}" hidden>
+          <label class="ci-field"><span>Activity</span>
+            <select name="type">${Object.entries(ACTIVITIES).map(([k, a]) => `<option value="${k}">${a.label}</option>`).join('')}</select></label>
+          <label class="ci-field"><span>Date</span><input name="date" type="date" required max="${iso(new Date())}" value="${iso(new Date())}" /></label>
+          <label class="ci-field ci-wide"><span>Notes (optional)</span><textarea name="note" rows="2" maxlength="500"></textarea></label>
+          <p class="ci-error ci-wide" role="alert" hidden></p>
+          <div class="ci-buttons ci-wide"><button class="btn ci-main" type="submit">Save</button><button class="btn" type="button" data-ci="cancel">Cancel</button></div>
+        </form>
+        <div class="ci-list"></div>
+      </section>`;
   }
-}
 
-// The same form adds an activity, or edits the one passed in.
-function showForm(open, activity = null) {
-  const form = panel.querySelector('.ci-add');
-  const add = panel.querySelector('[data-ci="add"]');
-  form.reset();
-  form.hidden = !open;
-  form.querySelector('.ci-error').hidden = true;
-  editing = activity?.id ?? null;
-  form.querySelector('[type="submit"]').textContent = editing ? 'Save changes' : 'Save';
-  add.setAttribute('aria-expanded', String(open));
-  if (!open) { add.focus(); return; }
-  if (activity) ['type', 'date', 'note'].forEach((k) => { form.elements[k].value = activity[k] ?? ''; });
-  form.elements.type.focus();
-  form.scrollIntoView({ block: 'nearest' });
-}
+  // Who added or last changed an activity, when names are known.
+  function credit(a) {
+    const by = data.names?.[a.by], edited = data.names?.[a.editedBy];
+    return [by && `Added by ${by}`, edited && `${by ? 'edited' : 'Edited'} by ${edited}`].filter(Boolean).join(', ');
+  }
 
-// Store the last edit and stop listening. Safe to call more than once.
-function finish() {
-  if (!store) return;
-  saveDetails();
-  store.close();
-  store = null;
-}
-function closePanel() {
-  finish();
-  panel.close();
-}
-
-function build() {
-  panel = document.createElement('dialog');
-  panel.className = 'ci-panel';
-  panel.setAttribute('aria-labelledby', 'ci-title');
-  document.body.appendChild(panel);
-
-  // A press that starts on the backdrop closes it; dragging out of a field does not.
-  panel.addEventListener('mousedown', (e) => { if (e.target === panel) closePanel(); });
-
-  panel.addEventListener('click', async (e) => {
-    if (e.target.closest('.ci-close')) { closePanel(); return; }
-    const btn = e.target.closest('[data-ci]');
-    if (!btn) return;
-    const id = btn.closest('[data-id]')?.dataset.id;
-    switch (btn.dataset.ci) {
-      case 'add': showForm(panel.querySelector('.ci-add').hidden || editing !== null); break;
-      case 'cancel': showForm(false); break;
-      case 'edit': showForm(true, data.added.find((a) => a.id === id)); break;
-      case 'fold': {
-        const ids = listed().map((a) => a.id);
-        closed = ids.some((x) => !closed.has(x)) ? new Set(ids) : new Set();
-        drawActivities();
-        break;
-      }
-      case 'remove':
-        btn.disabled = true;
-        try {
-          await store.remove(id);
-          if (editing === id) showForm(false);
-          else panel.querySelector('[data-ci="add"]').focus();
-          status('');
-        } catch { btn.disabled = false; btn.textContent = 'Not removed, try again'; }
-        break;
-      default:
-    }
-  });
-
-  // "toggle" does not bubble, so it is caught on the way down.
-  panel.addEventListener('toggle', (e) => {
-    const id = e.target.dataset?.id;
-    if (!id) return;
-    if (e.target.open) closed.delete(id); else closed.add(id);
+  function drawActivities() {
+    const list = panel.querySelector('.ci-list');
+    // A teammate's change can arrive while someone is tabbing through the list.
+    const at = list.contains(document.activeElement) ? document.activeElement : null;
+    const back = at && { id: at.closest('[data-id]')?.dataset.id, sel: at.dataset.ci ? `[data-ci="${at.dataset.ci}"]` : 'summary' };
+    const can = data.state === 'ready';
+    const shown = listed();
+    list.innerHTML = !shown.length ? `<p class="ci-empty">No activities yet.</p>` : shown.map((a) => `
+      <details data-id="${esc(a.id)}" ${closed.has(a.id) ? '' : 'open'}>
+        <summary><span class="ci-caret" aria-hidden="true">▶</span><b>${ACTIVITIES[a.type].label}</b><time datetime="${a.date}">${showDate(a.date)}</time></summary>
+        <div class="ci-detail">
+          <div><p>${esc(a.note) || 'No notes added.'}</p>${a.mine && credit(a) ? `<small>${esc(credit(a))}</small>` : ''}</div>
+          ${a.mine && can ? '<span class="ci-tools"><button type="button" data-ci="edit">Edit</button><button type="button" data-ci="remove">Remove</button></span>' : ''}
+        </div>
+      </details>`).join('');
+    if (back) [...list.querySelectorAll('[data-id]')].find((d) => d.dataset.id === back.id)?.querySelector(back.sel)?.focus();
     labelFold();
-  }, true);
+  }
 
-  panel.addEventListener('input', (e) => {
-    if (!e.target.closest('.ci-about')) return;
-    unsaved[e.target.name] = e.target.value;
-    status('Saving…');
+  function labelFold() {
+    const fold = panel.querySelector('[data-ci="fold"]');
+    const shown = listed();
+    fold.hidden = !shown.length;
+    fold.textContent = shown.some((a) => !closed.has(a.id)) ? 'Collapse All' : 'Expand All';
+  }
+
+  // Show the latest from the store, leaving alone whatever is being typed right now.
+  function refresh(next) {
+    data = next;
+    panel.querySelector('.ci-intro').textContent = INTRO[data.state];
+    const off = data.state !== 'ready';
+    [...panel.querySelector('.ci-about').elements].forEach((f) => {
+      f.disabled = off;
+      const value = data.about[f.name] ?? current.about[f.name];
+      if (f.name in unsaved || f === document.activeElement || f.value === String(value)) return;
+      f.value = value;
+    });
+    panel.querySelector('[data-ci="add"]').disabled = off;
+    drawActivities();
+  }
+
+  const status = (text) => { panel.querySelector('.ci-status').textContent = text; };
+
+  // Store typed details once there is a pause, on the company they were typed for.
+  async function saveDetails() {
     clearTimeout(pause);
-    pause = setTimeout(saveDetails, 600);
-  });
-
-  panel.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const form = e.target;
-    if (!form.matches('.ci-add')) return;
-    const f = new FormData(form);
-    const activity = { type: f.get('type'), date: f.get('date'), note: f.get('note').trim() };
-    const btn = form.querySelector('[type="submit"]');
-    const to = store;
-    btn.disabled = true;
+    if (!Object.keys(unsaved).length) return;
+    const patch = unsaved, to = store;
+    if (!to) return;
+    unsaved = {};
     try {
-      await (editing ? to.edit(editing, activity) : to.add(activity));
-      if (to === store) showForm(false);
+      await to.saveAbout(patch);
+      if (to === store) status('Saved');
     } catch {
       if (to !== store) return;
-      const error = form.querySelector('.ci-error');
-      error.textContent = editing && !data.added.some((a) => a.id === editing)
-        ? 'A teammate removed this activity, so it can’t be changed.'
-        : 'This wasn’t saved. Please try again.';
-      error.hidden = false;
-    } finally { btn.disabled = false; }
-  });
+      unsaved = { ...patch, ...unsaved };
+      status('Not saved. Change it again to retry.');
+    }
+  }
 
-  // Covers the Escape key. The event can arrive late, after the panel has been opened again.
-  panel.addEventListener('close', () => { if (!panel.open) finish(); });
+  // The same form adds an activity, or edits the one passed in.
+  function showForm(open, activity = null) {
+    const form = panel.querySelector('.ci-add');
+    const add = panel.querySelector('[data-ci="add"]');
+    form.reset();
+    form.hidden = !open;
+    form.querySelector('.ci-error').hidden = true;
+    editing = activity?.id ?? null;
+    form.querySelector('[type="submit"]').textContent = editing ? 'Save changes' : 'Save';
+    add.setAttribute('aria-expanded', String(open));
+    if (!open) { add.focus(); return; }
+    if (activity) ['type', 'date', 'note'].forEach((k) => { form.elements[k].value = activity[k] ?? ''; });
+    form.elements.type.focus();
+    form.scrollIntoView({ block: 'nearest' });
+  }
+
+  // Store the last edit and stop listening. Safe to call more than once.
+  function finish() {
+    if (!store) return;
+    saveDetails();
+    store.close();
+    store = null;
+  }
+  function closePanel() {
+    finish();
+    if (!inline) panel.close();
+  }
+
+  function build() {
+    // A press that starts on the backdrop closes it; dragging out of a field does not.
+    panel.addEventListener('mousedown', (e) => { if (e.target === panel && !inline) closePanel(); });
+
+    panel.addEventListener('click', async (e) => {
+      if (e.target.closest('.ci-close')) { closePanel(); return; }
+      const btn = e.target.closest('[data-ci]');
+      if (!btn) return;
+      const id = btn.closest('[data-id]')?.dataset.id;
+      switch (btn.dataset.ci) {
+        case 'add': showForm(panel.querySelector('.ci-add').hidden || editing !== null); break;
+        case 'cancel': showForm(false); break;
+        case 'edit': showForm(true, data.added.find((a) => a.id === id)); break;
+        case 'fold': {
+          const ids = listed().map((a) => a.id);
+          closed = ids.some((x) => !closed.has(x)) ? new Set(ids) : new Set();
+          drawActivities();
+          break;
+        }
+        case 'remove':
+          btn.disabled = true;
+          try {
+            await store.remove(id);
+            if (editing === id) showForm(false);
+            else panel.querySelector('[data-ci="add"]').focus();
+            status('');
+          } catch { btn.disabled = false; btn.textContent = 'Not removed, try again'; }
+          break;
+        default:
+      }
+    });
+
+    // "toggle" does not bubble, so it is caught on the way down.
+    panel.addEventListener('toggle', (e) => {
+      const id = e.target.dataset?.id;
+      if (!id) return;
+      if (e.target.open) closed.delete(id); else closed.add(id);
+      labelFold();
+    }, true);
+
+    panel.addEventListener('input', (e) => {
+      if (!e.target.closest('.ci-about')) return;
+      unsaved[e.target.name] = e.target.value;
+      status('Saving…');
+      clearTimeout(pause);
+      pause = setTimeout(saveDetails, 600);
+    });
+
+    panel.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      if (!form.matches('.ci-add')) return;
+      const f = new FormData(form);
+      const activity = { type: f.get('type'), date: f.get('date'), note: f.get('note').trim() };
+      const btn = form.querySelector('[type="submit"]');
+      const to = store;
+      btn.disabled = true;
+      try {
+        await (editing ? to.edit(editing, activity) : to.add(activity));
+        if (to === store) showForm(false);
+      } catch {
+        if (to !== store) return;
+        const error = form.querySelector('.ci-error');
+        error.textContent = editing && !data.added.some((a) => a.id === editing)
+          ? 'A teammate removed this activity, so it can’t be changed.'
+          : 'This wasn’t saved. Please try again.';
+        error.hidden = false;
+      } finally { btn.disabled = false; }
+    });
+
+    // Covers the Escape key. The event can arrive late, after the panel has been opened again.
+    panel.addEventListener('close', () => { if (!panel.open) finish(); });
+  }
+
+  function show(name, glow) {
+    if (panel.open) return;
+    finish();
+    current = { name, ...companySample(name), workspaces: lookup(name)?.workspaces?.() };
+    closed = new Set();
+    editing = null;
+    unsaved = {};
+    data = { about: {}, added: [], state: 'loading' };
+    panel.innerHTML = panelHtml();
+    if (!inline) {
+      panel.showModal();
+      panel.scrollTop = 0;
+      panel.querySelector('.ci-close').focus();
+    }
+    refresh(data);
+    const part = glow && panel.querySelector(`[data-part="${glow}"]`);
+    if (part) {
+      part.classList.add('ci-glow');
+      panel.scrollTop = part.offsetTop - panel.querySelector('.ci-head').offsetHeight - 24;
+    }
+    store = openStore(name, refresh);
+  }
+
+  build();
+  return { show, finish, closePanel };
 }
 
+// The pop-up, made the first time it is opened.
+let dialog = null, popup = null;
 export function openCompany(name, glow) {
-  if (!panel) build();
-  if (panel.open) return;
-  finish();
-  current = { name, ...companySample(name), workspaces: lookup(name)?.workspaces?.() };
-  closed = new Set();
-  editing = null;
-  unsaved = {};
-  data = { about: {}, added: [], state: 'loading' };
-  panel.innerHTML = panelHtml();
-  panel.showModal();
-  panel.scrollTop = 0;
-  panel.querySelector('.ci-close').focus();
-  refresh(data);
-  const part = glow && panel.querySelector(`[data-part="${glow}"]`);
-  if (part) {
-    part.classList.add('ci-glow');
-    panel.scrollTop = part.offsetTop - panel.querySelector('.ci-head').offsetHeight - 24;
+  if (!dialog) {
+    dialog = document.createElement('dialog');
+    dialog.className = 'ci-panel';
+    dialog.setAttribute('aria-labelledby', 'ci-title');
+    document.body.appendChild(dialog);
+    popup = makePanel(dialog);
   }
-  store = openStore(name, refresh);
+  popup.show(name, glow);
+}
+
+// The same details as part of a page. Edits here and in the pop-up are the same ones.
+let onPage = null;
+export function closeOnPage() { onPage?.finish(); onPage = null; }
+export function showOnPage(box, name) {
+  closeOnPage();
+  onPage = makePanel(box, true);
+  onPage.show(name);
 }
 
 document.addEventListener('click', (e) => {
   const link = e.target.closest('[data-company]');
   if (link) openCompany(link.dataset.company, link.dataset.glow);
 });
-window.addEventListener('hashchange', () => { if (panel?.open) closePanel(); });
+window.addEventListener('hashchange', () => { if (dialog?.open) popup.closePanel(); closeOnPage(); });

@@ -1,4 +1,4 @@
-import { PEOPLE, SIGNALS, TABS, accountBySlug, priority, timingAccounts } from './timing-data.js';
+import { API_KEY, PEOPLE, SIGNALS, TABS, accountBySlug, countsOf, priority, timingAccounts } from './timing-data.js';
 import { DAY } from '../../js/accountPage.js';
 import { opened } from '../../js/missionData.js';
 import { load, save } from '../../js/store.js';
@@ -43,7 +43,7 @@ function rowHtml({ a, signal }, mem) {
       <span class="tm-trend" role="img" aria-label="${TREND[a.trend][1]}" title="${TREND[a.trend][1]}">${TREND[a.trend][0]}</span>
       <span class="plg-chip upper tm-temp">${a.hot ? 'Hot' : 'Cold'}</span>
       <div class="tm-who">
-        <p><a class="tm-name" href="#sales-timing-${a.slug}">${a.name}</a>${stageChip(a.stage)}${done ? '<span class="plg-chip done">Contacted today</span>' : ''}</p>
+        <p><a class="tm-name" href="#sales-timing-${a.slug}">${a.name}</a>${stageChip(a.stage)}${a.signals.some((s) => s.what === API_KEY) ? '<span class="plg-chip key">API key</span>' : ''}${done ? '<span class="plg-chip done">Contacted today</span>' : ''}</p>
         <p>${signal.what} <span>— ${signal.detail}</span></p>
       </div>
       <p class="tm-owner">${a.owner ? `Owner: <b>${a.owner}</b>` : '<span class="plg-none">Unassigned</span>'}</p>
@@ -64,7 +64,8 @@ export function renderTiming(el, { search, toast }) {
   document.title = 'Timing Engine · Sales Operations';
 
   const mem = load();
-  const all = timingAccounts()[ui.tab];
+  const every = timingAccounts();
+  const all = every[ui.tab];
   const q = ui.q.trim().toLowerCase();
   // With a signal picked, each row shows that signal, even if a newer one came after it.
   const rows = all
@@ -82,7 +83,7 @@ export function renderTiming(el, { search, toast }) {
       <p class="lede">Who to contact today, and why. Pick a signal or an owner for a short list, then click a company for its full page.</p>
       ${whyHtml('timing')}
       <div class="tm-tabs" role="group" aria-label="Which accounts">
-        ${Object.entries(TABS).map(([k, t]) => button('data-tab', k, `${t.name} <span>${t.with}/${t.all}</span>`, ui.tab === k, `title="${t.with.toLocaleString('en-US')} of ${t.all.toLocaleString('en-US')} accounts gave us a signal"`)).join('')}
+        ${Object.entries(TABS).map(([k, { name }]) => { const t = countsOf(k, every[k]); return button('data-tab', k, `${name} <span>${t.with}/${t.all}</span>`, ui.tab === k, `title="${t.with.toLocaleString('en-US')} of ${t.all.toLocaleString('en-US')} accounts gave us a signal"`); }).join('')}
       </div>
       <div class="tm-bar">
         <div class="tm-sort" role="group" aria-label="Sort"><span class="plg-label">Sort</span>${Object.entries(SORTS).map(([k, [name, title]]) => button('data-sort', k, name, ui.sort === k, `title="${title}"`)).join('')}</div>

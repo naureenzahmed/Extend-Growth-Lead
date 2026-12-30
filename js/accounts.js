@@ -78,9 +78,12 @@ export function renderAccounts(el, { search, toast }) {
   const mem = load();
   const view = BOOKS[ui.book];
   const book = ACCOUNTS.filter((a) => (ui.book === 'all' || a.owner === ME) && a.people.length); // the numbers and analytics use all of it, the filters only change the tables
-  const none = isFiltered(ui) || search ? 'No accounts match.' : null;
+  const matches = (a) => matchesFilters(a, ui, mem) && (matchesSearch(a, search) || a.people.some((p) => anonName(p.id).toLowerCase().includes(search)));
+  const elsewhere = ui.book === 'mine' && (search || isFiltered(ui)) ? ACCOUNTS.filter((a) => a.people.length && matches(a)).length : 0;
+  const noMatch = `No accounts match${elsewhere ? ` in your book. <button type="button" class="link-btn" data-see-all>See ${elsewhere.toLocaleString()} in All Accounts</button>` : '.'}`;
+  const none = isFiltered(ui) || search ? noMatch : null;
   const ranked = book
-    .filter((a) => matchesFilters(a, ui, mem) && !isSnoozed(mem, a.id) && (matchesSearch(a, search) || a.people.some((p) => anonName(p.id).toLowerCase().includes(search))))
+    .filter((a) => !isSnoozed(mem, a.id) && matches(a))
     .sort((x, y) => STAGE_RANK[x.stage] - STAGE_RANK[y.stage]
       || (y.activity ? 30 - y.activity.daysAgo : -1) - (x.activity ? 30 - x.activity.daysAgo : -1)
       || coverage(y) - coverage(x)
@@ -115,7 +118,7 @@ export function renderAccounts(el, { search, toast }) {
           <button class="btn dark" type="button" data-enrich>Enrich</button>
         </div>
         <div class="table-wrap">
-          ${accountTable(ranked.slice(0, ui.limit), mem, 'No accounts match.')}
+          ${accountTable(ranked.slice(0, ui.limit), mem, noMatch)}
           ${ranked.length > ui.limit ? `<div class="table-foot"><button class="btn" type="button" data-more>Show 25 more</button></div>` : ''}
         </div>
         ${snoozedN ? `<p class="snoozed">${snoozedN} account${snoozedN === 1 ? '' : 's'} snoozed · <button class="link-btn" type="button" data-unsnooze>Bring ${snoozedN === 1 ? 'it' : 'them'} back</button></p>` : ''}
@@ -140,6 +143,7 @@ export function renderAccounts(el, { search, toast }) {
     redraw();
     el.querySelector(`[data-book="${ui.book}"]`).focus();
   }));
+  el.querySelectorAll('[data-see-all]').forEach((b) => b.addEventListener('click', () => { ui.book = 'all'; ui.limit = ui.coldLimit = 25; redraw(); el.querySelector('[data-book="all"]').focus(); }));
   el.querySelectorAll('[data-role]').forEach((b) => b.addEventListener('click', () => {
     const [id, key] = b.dataset.role.split('|');
     const a = ACCOUNT_BY_ID.get(id);

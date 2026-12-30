@@ -67,3 +67,23 @@
   .tm-call p { flex: 1 1 100%; order: 1; }
   .tm-call .plg-tag { order: 2; }
 }
+
+/* Billing and usage history on an account page */
+.tm-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px 28px; margin: 0; padding: 20px 24px; }
+.tm-facts dt { font-size: 14px; color: var(--muted); margin-bottom: 3px; }
+.tm-facts dd { margin: 0; overflow-wrap: anywhere; }
+.tm-usage { padding: 20px 24px; }
+.tm-usage p b { font-weight: 500; }
+.tm-usage ol { list-style: none; display: flex; gap: 8px; margin: 18px 0 0; padding: 0; }
+.tm-usage li { flex: 1 1 0; min-width: 0; text-align: center; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.tm-usage li div { height: 130px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; border-bottom: 1px solid var(--line); }
+.tm-usage li b { font-weight: 400; margin-bottom: 4px; }
+.tm-usage li i { flex: none; display: block; background: #b9ccf0; border-radius: 4px 4px 0 0; }
+.tm-usage li i.now { background: var(--blue); }
+.tm-usage li span { display: block; margin-top: 8px; white-space: nowrap; }
+.plg-chip.key { background: #ebe6fb; color: #5b46c4; }
+@media (max-width: 900px) {
+  .tm-usage ol { gap: 4px; }
+  .tm-usage li { font-size: 11px; }
+  .tm-usage li:nth-child(even) span { visibility: hidden; }
+}

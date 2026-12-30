@@ -1,11 +1,15 @@
 import { TABS, detailsOf } from './timing-data.js';
 import { DAY, actionsBar, bindAccount, dateOf, day, head, list, notesOf, signalsSection, titleBar } from '../../js/accountPage.js';
-import { opened } from '../../js/missionData.js';
+import { dealTitle, opened } from '../../js/missionData.js';
 import { feedbackSection, feedbackText, wireFeedback } from '../../js/feedback.js';
 import { load } from '../../js/store.js';
+import { leadFor, leadSection, wireLead } from '../../js/leadProfile.js';
+import { closeOnPage, showOnPage } from '../../js/companyPanel.js';
 import { stageChip } from './timing.js';
+import { usageOf, usageSections } from './timing-usage.js';
 
-// The page behind every company on the Timing Engine: its deals, signals, calls and what the team said about it.
+// The page behind every company on the Timing Engine: its deals, signals, billing, usage, website visits, calls and what the team said about it.
+// A company with a deal on Mission Control also has its Priority Lead List card, and what the company pop-up shows.
 const money = (v) => `$${v.toLocaleString('en-US')}`;
 
 export function renderTimingAccount(el, a, { toast }) {
@@ -14,9 +18,9 @@ export function renderTimingAccount(el, a, { toast }) {
   const watching = mem.plg?.watch?.[a.name] ?? (a.hot || a.trend === 'down');
   const { deals, calls, slack } = detailsOf(a);
   const notes = notesOf(mem, a.name).sort((x, y) => y.date - x.date);
-  const short = a.name.split(' ')[0];
-  const closes = deals.map(([, , , days]) => dateOf(-days * DAY));
-  const dealName = ([kind], i) => `${short} | ${kind}${kind === 'Renewal' ? ` ${closes[i].getMonth() + 1}/${String(closes[i].getFullYear()).slice(2)}` : ''}`;
+  const usage = usageOf(a, deals);
+  const lead = leadFor(a, usage.visits);
+  closeOnPage(); // stores anything typed there before the page is drawn again
   const steps = (n) => (n ? `<span class="tm-steps">${n} open next ${n === 1 ? 'step' : 'steps'}</span>` : '');
 
   el.innerHTML = `
@@ -25,11 +29,14 @@ export function renderTimingAccount(el, a, { toast }) {
       ${titleBar({ ...a, watching, owner: a.team, kind: a.customer ? 'Customer' : TABS[a.tab].name, chips: `${stageChip(a.customer ? 'Customer' : a.stage)}<span class="plg-chip done">Testing ${a.points}</span>` })}
 
       ${head('Open deals', deals.length)}
-      ${list(deals.map((d, i) => `
-        <div class="plg-item tm-deal"><b>${dealName(d, i)}</b><span class="plg-chip upper ${d[1] === 'Onboarding' ? 'seq' : ''}">${d[1]}</span><b class="tm-money">${money(d[2])}</b>
-          <span class="plg-sub">Close ${day(closes[i])} · Owner: ${d[5] || a.owner}</span>${steps(d[4])}</div>`), 'No open deals yet.')}
+      ${list(deals.map((d) => `
+        <div class="plg-item tm-deal"><b>${dealTitle(d)}</b><span class="plg-chip upper ${d.stage === 'Onboarding' ? 'seq' : ''}">${d.stage}</span><b class="tm-money">${money(d.acv)}</b>
+          <span class="plg-sub">Close ${day(d.close)} · Owner: ${d.owner}</span>${d.close < Date.now() - 864e5 ? '<span class="plg-chip surge">Past close date</span>' : ''}${steps(d.steps)}</div>`), 'No open deals.')}
+${lead ? `${leadSection(lead, mem)}
+      <div class="ci-inline"></div>` : ''}
 
       ${signalsSection(a.signals)}
+${usageSections(usage)}
 
       ${feedbackSection(mem, a.name)}
 
@@ -43,15 +50,21 @@ export function renderTimingAccount(el, a, { toast }) {
       ${notes.length ? head('Notes', notes.length) + list(notes.map((n) => `<div class="plg-item plg-comm"><time>${day(n.date)}</time><p>${n.text}</p></div>`)) : ''}
     </div>`;
 
-  const redraw = (focus) => { renderTimingAccount(el, a, { toast }); el.querySelector(focus)?.focus({ preventScroll: true }); };
+  const redraw = (focus) => { renderTimingAccount(el, a, { toast }); focus && el.querySelector(focus)?.focus({ preventScroll: true }); };
   const [main] = a.signals;
   wireFeedback(el);
+  if (lead) {
+    wireLead(el, lead, { mem, toast, redraw });
+    showOnPage(el.querySelector('.ci-inline'), a.name);
+  }
   bindAccount(el, {
     mem, name: a.name, watching, noteGoes: 'Notes', toast, redraw,
     pager: [
       ['Company', `${a.industry}, ${a.size} employees`], ['Owner', a.team || 'Unassigned'], ['Stage', a.customer ? 'Customer' : a.stage], ['Testing score', String(a.points)],
       ['Why now', `${main.what}, ${main.detail} (${day(dateOf(main.h))})`],
-      ['Open deals', deals.map((d, i) => `${dealName(d, i)}, ${money(d[2])}, closes ${day(closes[i])}`).join('; ') || 'None'],
+      ['Open deals', deals.map((d) => `${dealTitle(d)}, ${money(d.acv)}, closes ${day(d.close)}`).join('; ') || 'None'],
+      ['Billing', usage.billing.map(([k, v]) => `${k}: ${v}`).join('; ')], ['Usage', `${usage.now.toLocaleString('en-US')} credits in the last 7 days. ${usage.change}`],
+      ['Website visits', `${usage.visits.filter((v) => v.h <= 30 * DAY).length} in the last 30 days`],
       ['Has asked for', feedbackText(mem, a.name)],
       ['Last call', calls[0] ? `${day(dateOf(calls[0][0] * DAY))}: ${calls[0][2]}` : 'None'], ...(slack ? [['From Slack', slack]] : []),
     ],

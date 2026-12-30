@@ -1,6 +1,7 @@
 // Sample data, anonymized: software, finance, insurance, logistics and healthcare companies in the United States, named Company N, with Person N. The GTM associates are in team.js. Replace with HubSpot data once connected.
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
-import { GTM_LEADS } from './team.js';
+import { GTM_LEADS, associateOf } from './team.js';
+import { NEW_BUSINESS } from './missionData.js';
 import { rng } from './rng.js';
 
 export const TODAY = new Date();
@@ -44,11 +45,13 @@ const WHY = {
   growth: 'They have their own engineering team and enough documents to pay less for each credit.',
   enterprise: 'They are a large company, so they would need single sign-on, custom terms, and the lowest price per credit.',
   agency: 'They process documents for clients of their own, so each client would be a workspace.',
+  big: 'Their contract would be large enough for custom terms and the lowest price per credit.',
   partner: 'They are small and have no engineering team, so one of our partners could run it for them on its own plan.',
 };
 export const PLAN_OPTIONS = Object.entries(PLAN_NAMES);
 export const PLAN_LIST = Object.values(PLAN_NAMES);
 export function fitOf(a) {
+  if (a.contract) return { key: a.contract, name: PLAN_NAMES[a.contract], why: WHY.big }; // a deal written by hand
   const key = a.offering === 'brand' ? PLAN_BY_SIZE[a.size] : 'enterprise';
   return { key, name: PLAN_NAMES[key], why: WHY[a.offering === 'brand' ? key : a.offering] };
 }
@@ -349,4 +352,38 @@ export const DEALS = Array.from({ length: 420 }, (_, k) => {
     reached,
     answers,
   };
+});
+
+// The companies with a deal written by hand (missionData.js). They come last, so the sample data above stays the same.
+NEW_BUSINESS.forEach((d, k) => {
+  const r = rng(`account-${d.company}`);
+  const id = `m${k}`;
+  const stage = d.points >= 25 ? 'Hot' : d.points >= 12 ? 'Engaged' : 'Aware';
+  const contacted = daysAgo(Math.max(1, d.stale));
+  const people = SLOTS.filter((s) => s.line === 'brand').map((s) => ({
+    id: `${id}-${s.id}`, name: `Person ${++personN}`, title: s.titles[Math.floor(r() * s.titles.length)], accountId: id, company: d.company, slotId: s.id,
+    linkedin: true, lastEmail: contacted, lastLinkedin: contacted, sequenced: r() < 0.6, fallback: false, stage,
+  }));
+  const slug = d.company.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const account = {
+    id, name: d.company, area: d.area, offering: 'brand', size: d.employees > 200 ? '201+' : d.employees > 50 ? '51–200' : '11–50', employees: d.employees,
+    owner: associateOf(d.owner), kind: 'intent', stage, points: d.points, people, unsequenced: people.filter((c) => !c.sequenced).length,
+    visits: d.visits, lastVisit: daysAgo(d.seen || 2 + Math.floor(r() * 9)), highIntent: Math.min(2, d.visits - 1), delta: 0, domain: `${slug}.example`,
+    activity: { what: 'Replied to an email', daysAgo: Math.min(29, Math.max(1, d.stale)) },
+    status: d.status, acv: d.acv, contract: d.contract, stale: d.stale, apiKey: d.apiKey,
+  };
+  ACCOUNTS.push(account);
+  ACCOUNT_BY_ID.set(id, account);
+  CONTACTS.push(...people);
+});
+
+// Creating an API key is the strongest sign a company wants to buy: someone there is about to build with us.
+// SAMPLE DATA: which of the companies showing intent did, and how many days ago. Every page reads it from here.
+export const API_KEY = 'API key created';
+ACCOUNTS.forEach((a) => {
+  if (a.acv || a.kind !== 'intent' || a.points < 12) return;
+  const r = rng(`api-key-${a.name}`);
+  if (r() > 0.45) return;
+  a.apiKey = 1 + Math.floor(r() * (a.delta ? 14 : 28));
+  if (a.delta) a.deltaTag = API_KEY;
 });

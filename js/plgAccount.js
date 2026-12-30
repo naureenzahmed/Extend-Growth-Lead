@@ -6,7 +6,7 @@ import { actionsBar, bindAccount, cap, dateOf, day, head, list, notesOf, remembe
 import { scoreOf } from './plg.js';
 
 // The full page for one signup, opened from the PLG Inbox.
-function billingText(a) {
+export function billingText(a) {
   if (!a.credits) return 'Pay As You Go · no credits used in the last 30 days';
   const change = a.surge ? ` · up ${(a.week / a.weekBefore).toFixed(1)}x from last week` : '';
   return `Pay As You Go · ${a.credits.toLocaleString('en-US')} credits used in the last 30 days ($${Math.round(a.credits * CREDIT_PRICE).toLocaleString('en-US')})${change}`;

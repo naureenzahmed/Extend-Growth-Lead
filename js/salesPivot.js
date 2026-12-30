@@ -34,7 +34,7 @@ export function companies() {
     const state = companySample(a.name).about.place;
     const like = wouldUse(a.name, a.area, FAVOURITE[a.area], Math.floor(r() ** RECENT[a.stage] * 700));
     const [low, high] = EMPLOYEES[a.size];
-    const employees = Math.round(low + r() * (high - low));
+    const employees = a.employees ?? Math.round(low + r() * (high - low));
     return {
       area: a.area,
       goal: like.goal,

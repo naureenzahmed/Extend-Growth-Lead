@@ -25,3 +25,9 @@ export const TEAM = [
 // The GTM associates, who share out the accounts and deals on every Sales Operations page.
 // Each name must be spelled the same as in the list above.
 export const GTM_LEADS = ['GTM Associate 1', 'GTM Associate 2', 'GTM Associate 3', 'GTM Associate 4', 'GTM Associate 5', 'GTM Associate 6', 'GTM Associate 7'];
+
+// The account executive each GTM associate works with. Mission Control and the Timing Engine show the account executive
+// who owns a deal, and Accounts and Weekly Pipeline the GTM associate, so filtering by either finds the same deals.
+export const ACCOUNT_EXECUTIVES = ['Maya', 'Jordan', 'Priya', 'Ken'];
+export const aeOf = (associate) => ACCOUNT_EXECUTIVES[GTM_LEADS.indexOf(associate) % ACCOUNT_EXECUTIVES.length];
+export const associateOf = (ae) => GTM_LEADS[ACCOUNT_EXECUTIVES.indexOf(ae)];

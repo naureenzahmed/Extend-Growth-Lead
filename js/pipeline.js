@@ -32,7 +32,7 @@ const QUALIFY = [
   {
     name: 'MQL', full: 'Marketing qualified lead',
     lead: 'A company that fits us and has shown interest on its own. All three must be true:',
-    rules: ['It is a company in the United States', 'We know its industry and size, so we can match it to a pricing plan', 'In the last 30 days, someone there visited our website, searched for us on Google, or interacted with one of our posts'],
+    rules: ['It is a company in the United States', 'We know its industry and size, so we can match it to a pricing plan', 'In the last 30 days, someone there visited our website, searched for us on Google, interacted with one of our posts, or created an API key'],
     next: 'A GTM associate reaches out within one working day.',
   },
   {
@@ -47,7 +47,7 @@ const QUALIFY = [
 const stepName = (status) => (status === SIGNED ? 'Signed contract and onboarding' : status);
 const stepLabel = (status) => `${STATUSES.indexOf(status) + 1}. ${stepName(status)}`;
 
-const companyCell = (d) => `<span class="co"><b>${companyLink(d.a.name)}</b><span>${d.a.area}</span></span>`;
+const companyCell = (d) => `<span class="co"><b>${companyLink(d.a.name)}${d.a.apiKey ? ' <i class="plg-chip key">API key</i>' : ''}</b><span>${d.a.area}</span></span>`;
 const riskChips = (d) => d.risks.map((r) => `<span class="chip bad tiny">${r}</span>`).join(' ');
 const more = (key, shown, total) => (total > shown ? `<div class="table-foot"><button class="btn" type="button" data-more="${key}">Show ${Math.min(PAGE, total - shown)} more</button></div>` : '');
 
@@ -159,7 +159,7 @@ export function renderPipeline(el, { search }) {
         <p><b>What happens next:</b> ${q.next}</p>
       </div>`).join('')}
     </div>
-    <p class="mx-foot">Sample data. Value is the first year at the price in the Pricing Calculator: ${PRICE_TEXT}. We assume a new client starts with one workspace for every ${EMPLOYEES_PER_WORKSPACE} employees, and at least one. Expected revenue is that value times the chance of signing, the same as on Performance, which also counts deals already won.</p>
+    <p class="mx-foot">Sample data. Value is the first year at the price in the Pricing Calculator: ${PRICE_TEXT}. We assume a new client starts with one workspace for every ${EMPLOYEES_PER_WORKSPACE} employees, and at least one. Expected revenue is that value times the chance of signing, the same as on Performance, which also counts deals already won. The open deals are the ones in the Sales tab of Mission Control.</p>
   `;
 
   const redraw = () => renderPipeline(el, { search });
@@ -172,6 +172,6 @@ export function renderPipeline(el, { search }) {
   }));
   el.querySelectorAll('[data-more]').forEach((b) => b.addEventListener('click', () => { ui[b.dataset.more] += PAGE; redraw(); }));
   el.querySelector('[data-export]').addEventListener('click', () => downloadCsv(`deals-${isoDate(TODAY)}.csv`,
-    ['Company', 'Industry', 'Best fit', 'Stage', 'Days in stage', 'First-year value', 'Chance of signing', 'Expected revenue', 'At risk', 'GTM associate'],
-    listed.map((d) => [d.a.name, d.a.area, fitOf(d.a).name, d.status, d.days, d.value, `${ODDS[d.status] * 100}%`, d.expected, d.risks.join(', ') || 'No', d.a.owner])));
+    ['Company', 'Industry', 'Best fit', 'Stage', 'Days in stage', 'First-year value', 'Chance of signing', 'Expected revenue', 'At risk', 'API key', 'GTM associate'],
+    listed.map((d) => [d.a.name, d.a.area, fitOf(d.a).name, d.status, d.days, d.value, `${ODDS[d.status] * 100}%`, d.expected, d.risks.join(', ') || 'No', d.a.apiKey ? `${d.a.apiKey} days ago` : 'No', d.a.owner])));
 }

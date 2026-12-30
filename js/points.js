@@ -2,6 +2,7 @@ import { rng } from './rng.js';
 
 // How a company earns its points. The Priority Lead List shows this when its points are clicked.
 export const SCORING = [
+  { key: 'api', each: 6, label: 'Creating an API key' },
   { key: 'email', each: 5, label: 'Answering a direct message by email' },
   { key: 'linkedin', each: 3, label: 'Answering a direct message on LinkedIn' },
   { key: 'page', each: 3, label: 'Interacting with the landing page for over 10 seconds' },
@@ -14,12 +15,14 @@ export const SCORING = [
 export function pointsFor(a, total) {
   const cold = a.kind === 'cold';
   const maxPage = a.kind === 'intent' ? Math.min(a.visits, 4) : 4;
+  // An API key created in the last 14 days has a row of its own, so it is not counted again here.
+  const api = a.apiKey && !(a.delta && total < a.points) ? 1 : 0;
   const options = [];
   for (let email = 0; email <= (cold ? 0 : 4); email += 1) {
     for (let linkedin = 0; linkedin <= (cold ? 0 : 4); linkedin += 1) {
       for (let page = 0; page <= maxPage; page += 1) {
-        const left = total - email * 5 - linkedin * 3 - page * 3;
-        if (left >= 0 && left % 2 === 0 && left <= 8) options.push({ email, linkedin, page, social: left / 2 });
+        const left = total - api * 6 - email * 5 - linkedin * 3 - page * 3;
+        if (left >= 0 && left % 2 === 0 && left <= 8) options.push({ api, email, linkedin, page, social: left / 2 });
       }
     }
   }

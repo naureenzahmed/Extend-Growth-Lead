@@ -21,14 +21,19 @@ import { assumptionsView } from '../revenue-ops/js/assumptions.js';
 import { PAGES as REVENUE_PAGES, renderRevenue, lookupCustomer } from '../revenue-ops/js/app.js';
 import { renderTiming } from '../revenue-ops/js/timing.js';
 import { setCompanyLookup } from './companyPanel.js';
+import { searchBox, wireSearch } from './siteSearch.js';
+import { customerDealsAt } from './missionData.js';
+import { associateOf } from './team.js';
 import { wireStack } from './softwareDialog.js';
 
 // What the company panel shows for an account: its owner and the people mapped there.
 const BY_NAME = new Map([...ACCOUNTS, ...NO_CONTACT].map((a) => [a.name, a]));
 setCompanyLookup((name) => {
   const a = BY_NAME.get(name);
+  const [deal] = customerDealsAt(name);
+  if (deal) return { owner: associateOf(deal.owner) };
   if (!a) return lookupCustomer(name);
-  return { owner: a.owner, notStarted: a.kind === 'cold' };
+  return { owner: a.owner, notStarted: a.kind === 'cold', apiKey: a.apiKey };
 });
 
 // The Sales Operations pages, in menu order. Icon colour comes from --icon in css/site.css.
@@ -150,11 +155,12 @@ function route() {
 function render() {
   const r = route();
   const root = document.getElementById('root');
+  if (r.page !== 'sales') state.search = ''; // a search stays on between Sales Operations pages, and ends on leaving them
   // The two halves of the site have their own styles; only one set is on at a time.
   const revenueLook = r.page === 'revenue';
   document.getElementById('css-sales').media = revenueLook ? 'not all' : 'all';
   document.getElementById('css-revenue').media = revenueLook ? 'all' : 'not all';
-  if (r.page === 'revenue') { renderRevenue(root, r.view, { toast, menu: sideMenu(SECTIONS, r.page, r.view) }); return; }
+  if (r.page === 'revenue') { renderRevenue(root, r.view, { toast, menu: searchBox() + sideMenu(SECTIONS, r.page, r.view) }); wireSearch(root, SECTIONS); return; }
   renderShell(root, r.page, r.view);
 }
 
@@ -180,7 +186,7 @@ function renderShell(root, page, view) {
       <aside class="side">
         ${siteLogo()}
         <button class="btn menu-btn" type="button" aria-expanded="false">Menu</button>
-        ${page === 'sales' ? `<div class="search"><input type="search" placeholder="Find a person or account" aria-label="Find a person or account" value="${state.search.replace(/"/g, '&quot;')}" /></div>` : ''}
+        ${searchBox(page === 'sales' ? state.search : '')}
         ${sideMenu(SECTIONS, page, view)}
         <div class="side-foot"><div>${ME}</div><div>Sample data · HubSpot not connected</div></div>
       </aside>
@@ -195,10 +201,10 @@ function renderShell(root, page, view) {
   };
   draw();
 
-  // Searching filters the open view, so the list you are looking at narrows as you type.
-  root.querySelector('.search input')?.addEventListener('input', (e) => {
-    state.search = e.target.value;
-    draw();
+  // In Sales Operations, searching also filters the open view, so the list you are looking at narrows as you type.
+  wireSearch(root, SECTIONS, {
+    onInput: (value) => { if (page === 'sales') { state.search = value; draw(); } },
+    onPick: () => { if (state.search) { state.search = ''; if (page === 'sales') draw(); } },
   });
 }
 

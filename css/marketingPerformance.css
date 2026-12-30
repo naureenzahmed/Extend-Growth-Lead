@@ -12,7 +12,7 @@
 .mp .plg-options button:is(:hover, :focus-visible) { background: #2f6fe0; color: #fff; }
 
 .mp-goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.mp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.mp-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
 .mp-card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px 28px; }
 .mp-goals .mp-card { padding-bottom: 44px; }
 .mp > .mp-card { margin-top: 20px; }
