@@ -1,6 +1,7 @@
 import { REPS, TODAY, isoDate } from './data.js';
 import { daysBack } from './deals.js';
 import { downloadCsv } from './shared.js';
+import { newName } from './accountStatus.js';
 import { JOURNEY } from './funnel.js';
 import { openTestStore } from './testStore.js';
 
@@ -14,9 +15,9 @@ const ago = (days) => isoDate(daysBack(days));
 // SAMPLE DATA: made up tests, until the team adds its own. The companies in each one are never more than the
 // charts on this page show for the same dates.
 const SAMPLES = {
-  'sample-1': { name: 'Standard contract terms with online signing', stage: 'Pricing and negotiations', owner: REPS[2], start: ago(22), end: '', before: [4, 2], after: [4, 3], learned: 'Still collecting results.' },
+  'sample-1': { name: 'Standard contract terms with online signing', stage: 'Pricing negotiations', owner: REPS[2], start: ago(22), end: '', before: [4, 2], after: [4, 3], learned: 'Still collecting results.' },
   'sample-2': { name: 'Results on one sample document before we ask for a meeting', stage: 'SQL', owner: REPS[0], start: ago(85), end: ago(39), before: [27, 7], after: [26, 14], learned: 'Every GTM associate now sends the sample results first.' },
-  'sample-3': { name: 'Security documents sent ahead of the demo meeting', stage: 'Discovery / cold call', owner: REPS[3], start: ago(127), end: ago(53), before: [14, 6], after: [15, 9], learned: 'It looks promising, so we will run it again with more companies.' },
+  'sample-3': { name: 'Security documents sent ahead of the demo meeting', stage: 'Active engagement', owner: REPS[3], start: ago(127), end: ago(53), before: [5, 2], after: [6, 4], learned: 'It looks promising, so we will run it again with more companies.' },
   'sample-4': { name: 'LinkedIn message first instead of an email', stage: 'SQL', owner: REPS[1], start: ago(183), end: ago(137), before: [28, 5], after: [29, 6], learned: 'The order did not matter, so each GTM associate can choose.' },
   'sample-5': { name: 'Longer signup form that asks about the AI tools they track', stage: 'MQL', owner: REPS[1], start: ago(239), end: ago(193), before: [66, 31], after: [64, 18], learned: 'We went back to the short form and ask about that on the call.' },
   'sample-6': { name: 'Same-day call to every new MQL', stage: 'MQL', owner: REPS[0], start: ago(309), end: ago(263), before: [62, 15], after: [60, 26], learned: 'New MQLs are now called the day they come in.' },
@@ -33,7 +34,7 @@ const pct = (v) => (v === null ? 'None yet' : `${Math.round(v * 100)}%`);
 // Whatever was saved, in the shape the page expects.
 function clean(t) {
   const pair = (p) => { const n = Math.max(0, Math.floor(Number(p?.[0]) || 0)); return [n, Math.min(n, Math.max(0, Math.floor(Number(p?.[1]) || 0)))]; };
-  return { name: String(t.name || 'Untitled test'), stage: FROM.includes(t.stage) ? t.stage : FROM[0], owner: String(t.owner || ''), start: isDay(t.start) ? t.start : TODAY_ISO, end: isDay(t.end) ? t.end : '', before: pair(t.before), after: pair(t.after), learned: String(t.learned || '') };
+  return { name: String(t.name || 'Untitled test'), stage: FROM.includes(newName(t.stage)) ? newName(t.stage) : FROM[0], owner: String(t.owner || ''), start: isDay(t.start) ? t.start : TODAY_ISO, end: isDay(t.end) ? t.end : '', before: pair(t.before), after: pair(t.after), learned: String(t.learned || '') };
 }
 
 // A test only counts as working, or as making it worse, when a difference this big would happen by luck

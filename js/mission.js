@@ -1,7 +1,12 @@
-import { TODAY } from './data.js';
-import { ACV_SIZES, PERSONAS, USES, acvSize, dealTitle, opened } from './missionData.js';
+import { TODAY, fitOf, isoDate } from './data.js';
+import { ONBOARDING, STATUSES } from './accountStatus.js';
+import { OPEN_STATUSES, STUCK_DAYS, WEEK, allDeals, daysBack, moveOf, movedThisWeek } from './deals.js';
+import { SALES_STEPS, movesText, stageTable } from './stageTable.js';
+import { aeOf } from './team.js';
+import { ACV_SIZES, PERSONAS, RENEWAL_ODDS, USES, acvSize, dealTitle, opened } from './missionData.js';
 import { openDeals } from './openDeals.js';
 import { load } from './store.js';
+import { createPeriod, dayNumber } from './period.js';
 import { everyAccount } from '../revenue-ops/js/timing-data.js';
 import { currentPlan } from '../revenue-ops/js/timing-usage.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
@@ -20,11 +25,9 @@ const TESTED = 25; // from here on, the testing score is highlighted
 
 const OWNERS = ['Maya', 'Jordan', 'Priya', 'Ken'];
 const CONTRACTS = Object.keys(PLAN_NAMES);
-const STAGES = { sales: ['Pre-POC', 'POC', 'Post-POC'], expansion: ['Initial', 'POC', 'Post-POC'], renewals: ['Onboarding', 'Active', 'Renewal'] };
-// The Stage filter lists every stage on every tab. Picking one that only another tab has goes to that tab.
-const ALL_STAGES = [...new Set([...STAGES.sales, ...STAGES.expansion, ...STAGES.renewals])];
-const tabFor = (stage) => (!stage || STAGES[ui.tab].includes(stage) ? ui.tab : Object.keys(STAGES).find((k) => STAGES[k].includes(stage)));
-const DOT = { POC: 'amber', Renewal: 'amber', 'Post-POC': 'purple', Onboarding: 'green', Active: 'green' };
+const DOT = { 'Demo meeting': 'amber', 'Created account': 'amber', 'API key generated': 'amber', 'Pricing negotiations': 'purple', 'Commitment to pay': 'purple', [ONBOARDING]: 'green' };
+// Renewals are with customers, so theirs can also be at the last stage. The other tabs only have open stages.
+const stagesOf = (tab) => (tab === 'renewals' ? [...OPEN_STATUSES, ONBOARDING] : OPEN_STATUSES);
 
 // Each column: its heading, what it sorts by, and whether its first click puts the highest first.
 // Anything not filled in stays at the bottom, whichever way the list is sorted.
@@ -35,7 +38,7 @@ const COLUMNS = {
   plan: ['Current plan', (d) => (d.plan ? CONTRACTS.indexOf(d.plan) : null), true],
   forecast: ['Forecast', (d) => CONTRACTS.indexOf(d.contract), true],
   close: ['Close', (d) => d.close.getTime(), false],
-  stage: ['Stage', (d) => STAGES[ui.tab].indexOf(d.stage), false],
+  stage: ['Stage', (d) => STATUSES.indexOf(d.stage), false],
   persona: ['Persona', (d) => d.persona || null, false],
   use: ['Use case', (d) => d.use || null, false],
   testing: ['Testing', (d) => d.testing, true],
@@ -43,11 +46,28 @@ const COLUMNS = {
 };
 const ui = { tab: 'sales', sort: 'acv', down: true, owner: '', stage: '', contract: '', size: '', persona: '', use: '', flag: '', limit: PAGE };
 
-// What needs someone's attention: a close date that has passed, or nothing moving for a while.
+// The time period picks the deals that got to their stage in it. Existing customers have no stage history, so theirs count by
+// the last day anything moved. It starts at 60 days, which covers every open deal.
+const LAST = isoDate(TODAY);
+const period = createPeriod({ storeKey: 'gtm-ops-mission-period', today: LAST, first: '2025-01-01', start: 'd60' });
+const inPeriod = (d) => {
+  const day = dayNumber(LAST) - (d.status ? d.days : d.stale);
+  const [from, to] = period.range().map(dayNumber);
+  return day >= from && day <= to;
+};
+
+// What needs someone's attention: a close date that has passed, nothing moving for a while, a move this week, or a risk.
+// Sales deals moved when they changed stage, and are at risk for the reasons in deals.js. Existing customers have no
+// stage history, so theirs moved when anything did, and are at risk when late, stale, or using Extend less.
 const midnight = () => new Date().setHours(0, 0, 0, 0);
 const isLate = (d) => d.close < midnight();
 const isStale = (d) => d.stale >= STALE_DAYS;
-const FLAGS = { late: ['past close date', isLate], stale: ['stale', isStale] };
+const hasMoved = (d) => (d.status ? d.days : d.stale) < WEEK;
+const FLAGS = { late: ['past close date', isLate], stale: ['stale', isStale], moved: ['moved this week', hasMoved], risk: ['at risk', (d) => d.risks.length > 0] };
+const MOVE_NAMES = { new: 'New deal', forward: 'Moved forward', back: 'Moved back' };
+// With one of the last two filters on, each row says why it is there.
+const reasonHtml = (d) => (ui.flag === 'risk' ? d.risks.map((x) => `<span class="plg-chip surge">${x}</span>`).join('')
+  : ui.flag === 'moved' ? `<span class="plg-chip">${d.status ? `${MOVE_NAMES[moveOf(d)]}, ${shortDate(daysBack(d.days))}` : `Moved ${shortDate(daysBack(d.stale))}`}</span>` : '');
 
 function compare(x, y) {
   const value = COLUMNS[ui.sort][1];
@@ -73,7 +93,7 @@ function rowHtml(d) {
       <td class="mc-forecast">${d.plan ? `<span class="plg-chip ${d.plan}">${PLAN_NAMES[d.plan]}</span>` : '<span class="mc-none">None yet</span>'}</td>
       <td class="mc-forecast"><span class="plg-chip ${d.contract}">${PLAN_NAMES[d.contract]}</span><small>${acvSize(d.acv)}</small></td>
       <td class="mc-close ${thisQuarter(d) ? 'soon' : ''}">${shortDate(d.close)}${isLate(d) ? '<span class="plg-chip surge">Past close date</span>' : ''}</td>
-      <td class="mc-stage"><i class="${DOT[d.stage] || ''}"></i>${d.stage}</td>
+      <td class="mc-stage"><i class="${DOT[d.stage] || ''}"></i>${d.stage}${reasonHtml(d)}</td>
       <td>${d.persona ? `<span class="mc-tag persona">${d.persona}</span>` : dash}</td>
       <td>${d.use ? `<span class="mc-tag extract">${d.use}</span>` : dash}</td>
       <td class="mc-mid"><span class="mc-test ${d.testing >= TESTED ? 'high' : ''}">${d.testing}</span></td>
@@ -84,15 +104,30 @@ function rowHtml(d) {
 export function renderMission(el, { search, toast }) {
   opened.slug = '';
   const is = (key, value) => !ui[key] || (ui[key] === NONE ? !value : ui[key] === value);
-  const DEALS = openDeals(load());
+  const DEALS = Object.fromEntries(Object.entries(openDeals(load())).map(([k, list]) => [k, list.filter(inPeriod)]));
   // The plan each company is on today, the same one as under Billing on its page.
   const accounts = new Map(everyAccount().map((a) => [a.slug, a]));
-  for (const d of Object.values(DEALS).flat()) d.plan = accounts.has(d.slug) ? currentPlan(accounts.get(d.slug)) : '';
+  for (const d of Object.values(DEALS).flat()) {
+    const a = accounts.get(d.slug);
+    d.plan = a ? currentPlan(a) : '';
+    d.risks ||= [isLate(d) && 'Past close date', isStale(d) && 'Stale', a?.trend === 'down' && 'Usage dropped'].filter(Boolean);
+  }
   const matching = DEALS[ui.tab]
     .filter((d) => is('owner', d.owner) && is('stage', d.stage) && is('contract', d.contract) && is('size', acvSize(d.acv)) && is('persona', d.persona) && is('use', d.use)
       && (!search || d.company.toLowerCase().includes(search)));
   const rows = matching.filter((d) => !ui.flag || FLAGS[ui.flag][1](d)).sort(compare);
   const filtered = ['owner', 'stage', 'contract', 'size', 'persona', 'use', 'flag'].some((k) => ui[k]);
+  // Signed deals are not open, but they count in the table and in what moved, unless a filter
+  // is on that says nothing about them.
+  const sales = ui.tab === 'sales';
+  const closed = !sales || ['stage', 'persona', 'use', 'flag'].some((k) => ui[k]) ? [] : allDeals(load())
+    .filter((d) => !d.open && d.status && inPeriod(d) && is('owner', aeOf(d.a.owner)) && is('contract', fitOf(d.a).key) && is('size', acvSize(d.value)) && (!search || d.a.name.toLowerCase().includes(search)));
+  const moved = [...rows.filter(hasMoved), ...movedThisWeek(closed)];
+  const risky = rows.filter((d) => d.risks.length).length;
+  const how = sales ? movesText(moved) : '';
+  const pipelineNote = `${rows.length} open ${rows.length === 1 ? 'deal' : 'deals'}<br />${moved.length} moved this week${how ? `: ${how}` : ''}<br />${risky} ${risky === 1 ? 'deal' : 'deals'} at risk`;
+  const steps = sales ? SALES_STEPS.filter((s) => !s.won || closed.length)
+    : SALES_STEPS.filter((s) => stagesOf(ui.tab).includes(s.status)).map((s) => ({ ...s, won: false, odds: ui.tab === 'renewals' ? RENEWAL_ODDS : s.odds, has: (d) => d.stage === s.status }));
   const card = (label, value, note, cls = '') => `<div class="mc-card ${cls}"><span>${label}</span><b>${value}</b><small>${note}</small></div>`;
   const menu = (key, label, all, list, none) => dropdown(key, label, [['', all], ...list.map((x) => [x, x]), ...(none ? [[NONE, none]] : [])], ui[key], ui[key]);
 
@@ -102,11 +137,14 @@ export function renderMission(el, { search, toast }) {
       <p class="mc-count" role="status">${rows.length} active ${rows.length === 1 ? 'deal' : 'deals'}</p>
       ${whyHtml('mission')}
       <div class="mc-cards">
-        ${card('Open pipeline', money(sum(rows, (d) => d.acv)), '')}
+        ${card('Open pipeline', money(sum(rows, (d) => d.acv)), pipelineNote)}
         ${card('Weighted', money(sum(rows, (d) => Math.round(d.acv * d.odds))), 'ACV × chance of signing', 'main-one')}
         ${card('Enterprise', money(sum(rows.filter((d) => d.contract === 'enterprise'), (d) => d.acv)), `${rows.filter((d) => d.contract === 'enterprise').length} expected contracts`)}
         ${card('Closing this quarter', money(sum(rows.filter(thisQuarter), (d) => d.acv)), 'by close date')}
       </div>
+      ${period.view()}
+      <h2 class="h2 mc-h2">Value by stage</h2>
+      ${stageTable([...rows, ...closed], steps)}
       <div class="tm"><div class="tm-tabs mc-tabs" role="group" aria-label="Kind of deal">
         ${Object.entries(TABS).map(([k, name]) => `<button type="button" data-tab="${k}" class="${ui.tab === k ? 'on' : ''}" aria-pressed="${ui.tab === k}">${name} <span>${DEALS[k].length}</span></button>`).join('')}
       </div></div>
@@ -114,7 +152,7 @@ export function renderMission(el, { search, toast }) {
         ${Object.entries(FLAGS).map(([k, [name, test]]) => `<button type="button" class="plg-pill ${ui.flag === k ? 'on' : ''}" data-flag="${k}" aria-pressed="${ui.flag === k}">${matching.filter(test).length} ${name}</button>`).join('')}</div>
       <div class="mc-filters">
         ${menu('owner', 'Owner', 'All owners', OWNERS)}
-        ${menu('stage', 'Stage', 'All stages', ALL_STAGES)}
+        ${menu('stage', 'Stage', 'All stages', stagesOf(ui.tab))}
         ${dropdown('contract', 'Forecast: contract type', [['', 'All contract types'], ...CONTRACTS.map((k) => [k, PLAN_NAMES[k]])], ui.contract, ui.contract)}
         ${menu('size', 'Forecast: ACV size', 'All ACV sizes', ACV_SIZES.map(([name]) => name))}
         ${menu('persona', 'Persona', 'All personas', PERSONAS)}
@@ -127,11 +165,11 @@ export function renderMission(el, { search, toast }) {
             const on = ui.sort === k;
             return `<th scope="col" class="mc-h-${k}" ${on ? `aria-sort="${ui.down ? 'descending' : 'ascending'}"` : ''}><button type="button" data-sort="${k}" class="${on ? 'on' : ''}">${name}<i aria-hidden="true">${on ? (ui.down ? '▾' : '▴') : ''}</i></button></th>`;
           }).join('')}</tr></thead>
-          <tbody>${rows.slice(0, ui.limit).map(rowHtml).join('') || '<tr><td colspan="10" class="empty-row">No deals match.</td></tr>'}</tbody>
+          <tbody>${rows.slice(0, ui.limit).map(rowHtml).join('') || '<tr><td colspan="10" class="empty-row">No deals match. Try a longer time period or fewer filters.</td></tr>'}</tbody>
         </table>
       </div>
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
-      <p class="mx-foot">Sample data. ACV is what a deal pays in a year. Close dates in this quarter are bold. Stale is the days since anything moved on a deal, and turns red at ${STALE_DAYS}. The Sales tab has the same deals and value as Weekly Pipeline. Current plan is what a company is on today, the same as under Billing on its page, and “None yet” means it has not used any credits. Forecast is the contract we think they will sign and its ACV size. Weighted is each deal’s ACV times its chance of signing, so for Sales it is the same as expected revenue there.</p>
+      <p class="mx-foot">Sample data. The time period shows the Sales deals that reached their stage in it, and the customer deals where something last moved in it. ACV is what a deal pays in a year. Close dates in this quarter are bold. Stale is the days since anything moved on a deal, and turns red at ${STALE_DAYS}. The Sales tab is every company with an open status on Accounts. Signed clients and the ones we onboard are in the table, but not in the total, because they are already won. A Sales deal moved this week when it changed stage in the last ${WEEK} days, and is at risk when it has been in the same stage for more than ${STUCK_DAYS} days, when the company went quiet, or when it is past the demo meeting and we have no decision maker. Existing customers moved when anything on the deal did, and are at risk when the close date has passed, the deal is stale, or their usage dropped. Current plan is what a company is on today, the same as under Billing on its page, and “None yet” means it has not used any credits. Forecast is the contract we think they will sign and its ACV size. Weighted is each deal’s ACV times its chance of signing, so for Sales it is the same as expected revenue there.</p>
     </div>`;
 
   // Redraws, then puts the keyboard and the table back where they were.
@@ -143,8 +181,7 @@ export function renderMission(el, { search, toast }) {
   };
   const set = (change, focus) => { Object.assign(ui, { limit: PAGE }, change); redraw(focus); };
   const on = (attr, fn) => el.querySelectorAll(`[${attr}]`).forEach((b) => b.addEventListener('click', () => fn(b.getAttribute(attr))));
-  // Most stages belong to one tab, so that filter starts over.
-  on('data-tab', (tab) => set({ tab, stage: '', flag: '' }, `[data-tab="${tab}"]`));
+  on('data-tab', (tab) => set({ tab, stage: stagesOf(tab).includes(ui.stage) ? ui.stage : '', flag: '' }, `[data-tab="${tab}"]`));
   on('data-sort', (k) => set({ sort: k, down: ui.sort === k ? !ui.down : COLUMNS[k][2] }, `[data-sort="${k}"]`));
   on('data-flag', (k) => set({ flag: ui.flag === k ? '' : k }, `[data-flag="${k}"]`));
   on('data-more', () => { ui.limit += PAGE; redraw(); });
@@ -154,6 +191,7 @@ export function renderMission(el, { search, toast }) {
     const row = e.target.closest('tr[data-co]');
     return row && e.clientX < row.cells[0].getBoundingClientRect().right ? row.dataset.co : '';
   });
-  on('data-open', (slug) => { opened.slug = slug; });
-  wireDropdowns(el, (key, value) => set({ [key]: value, ...(key === 'stage' ? { tab: tabFor(value) } : {}) }, `[data-menu="${key}"]`));
+  el.querySelectorAll('a[data-open]').forEach((a) => a.addEventListener('click', () => { opened.slug = a.dataset.open; }));
+  period.bind(el, () => set({}, '.pd [data-preset].dark, .pd [data-open="from"]'));
+  wireDropdowns(el, (key, value) => set({ [key]: value }, `[data-menu="${key}"]`));
 }

@@ -4,7 +4,7 @@
 
 import { companyLink } from '../../js/companyPanel.js';
 import { allDeals } from '../../js/deals.js';
-import { SIGNED } from '../../js/accountStatus.js';
+import { WON } from '../../js/accountStatus.js';
 import { load } from '../../js/store.js';
 import { CUSTOMERS } from './customer-list.js';
 
@@ -80,10 +80,10 @@ const TEAM = PEOPLE.map((m, i) => {
 const fromMonday = (days) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7) + days, 12); };
 const WEEKS = [0, 7, 14, 21, 28, 35];
 
-// The clients we onboard next are the signed contracts on Weekly Pipeline, the earliest signed first: one each
+// The clients we onboard next are the ones signed or being onboarded on Mission Control, the longest there first: one each
 // Monday from next week, shared between these people in turn. SAMPLE DATA: the dates and who takes each one.
 const ONBOARDERS = ['Team Member 8', 'Team Member 12', 'Team Member 9', 'Team Member 6', 'Team Member 4'];
-const onboardings = () => allDeals(load()).filter((d) => d.status === SIGNED).sort((a, b) => b.days - a.days)
+const onboardings = () => allDeals(load()).filter((d) => WON.includes(d.status)).sort((a, b) => b.days - a.days)
   .map((d, i) => ({ company: d.a.name, who: ONBOARDERS[i % ONBOARDERS.length], start: 7 * (i + 1) })).filter((o) => o.start <= WEEKS[WEEKS.length - 1]);
 
 const WORK = [
@@ -235,7 +235,7 @@ export function teamView() {
         </div>
       </div>
       <div class="bw-grid">${TEAM.map(memberHtml).join('')}</div>
-      <p class="note">Sample data. The companies starting soon are the ones with a signed contract on Weekly Pipeline.</p>
+      <p class="note">Sample data. The companies starting soon are the ones on Mission Control at Client signed and closed, or Onboarding and account management.</p>
     </section>
 
     <section class="card">

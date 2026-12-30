@@ -1,4 +1,4 @@
-import { STATUSES, SIGNED, statusOf } from './accountStatus.js';
+import { ACCOUNT, DEMO, FIRST, ONBOARDING, STATUSES, SIGNED, statusOf } from './accountStatus.js';
 import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 
 // "How deals move from stage to stage" on Performance: how many companies reached each stage, and how many
@@ -8,15 +8,15 @@ import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 export const JOURNEY = ['MQL', 'SQL', ...STATUSES];
 const at = (stage) => JOURNEY.indexOf(stage);
 
-// How far a past deal got, from the history on Accounts. "Reached legal" counts as Pricing and negotiations.
-const FURTHEST = { 'was qualified': 'SQL', 'meeting booked': 'Discovery / cold call', 'meeting happened': 'Discovery / cold call', 'reached scoping': 'Demo meeting', 'reached pricing': 'Pilot meeting' };
-export const pastStage = (a) => FURTHEST[a.history.furthest] || 'Pricing and negotiations';
+// How far a past deal got, from the history on Accounts. "Reached legal" counts as Commitment to pay.
+const FURTHEST = { 'was qualified': 'SQL', 'meeting booked': FIRST, 'meeting happened': DEMO, 'reached scoping': ACCOUNT, 'reached pricing': 'Pricing negotiations' };
+export const pastStage = (a) => FURTHEST[a.history.furthest] || 'Commitment to pay';
 
 // leads is one { account, mql, sql } per company; mem is what this browser remembers.
 export function stageMoves(leads, mem) {
   const here = JOURNEY.map(() => 0);
   const stopped = JOURNEY.map(() => 0);
-  here[at(SIGNED)] = CUSTOMERS.length;
+  here[at(ONBOARDING)] = CUSTOMERS.length;
   for (const { account, mql, sql } of leads) {
     const status = statusOf(account, mem);
     if (status) here[at(status)] += 1;
@@ -42,14 +42,14 @@ export function funnelView(leads, mem) {
   const mark = (r) => (r === worst ? ['fn-low', ' <span class="chip bad tiny">Biggest drop</span>'] : r === best ? ['fn-high', ' <span class="chip teal tiny">Best step</span>'] : ['', '']);
   const next = (r) => JOURNEY[at(r.stage) + 1];
   const top = rows[0].reached;
-  const signed = rows[rows.length - 1].reached;
-  const meetings = rows[at('Discovery / cold call')];
+  const signed = rows[at(SIGNED)].reached;
+  const meetings = rows[at(FIRST)];
   return `
     <div class="stat-row fn-stats">
       <div class="stat"><span>Biggest drop</span><b>${worst.stage} to ${next(worst)}</b><small>Only ${pct(worst.rate)} move on: ${int(worst.moved)} of ${int(worst.reached)} companies</small></div>
       <div class="stat"><span>Best step</span><b>${best.stage} to ${next(best)}</b><small>${pct(best.rate)} move on: ${int(best.moved)} of ${int(best.reached)} companies</small></div>
-      <div class="stat"><span>Discovery / cold call to signed contract</span><b>${pct(signed / meetings.reached)}</b><small>${int(signed)} of ${int(meetings.reached)} companies</small></div>
-      <div class="stat"><span>MQL to signed contract</span><b>${((signed / top) * 100).toFixed(1)}%</b><small>${int(signed)} of ${int(top)} companies</small></div>
+      <div class="stat"><span>Active engagement to signed client</span><b>${pct(signed / meetings.reached)}</b><small>${int(signed)} of ${int(meetings.reached)} companies</small></div>
+      <div class="stat"><span>MQL to signed client</span><b>${((signed / top) * 100).toFixed(1)}%</b><small>${int(signed)} of ${int(top)} companies</small></div>
     </div>
     <div class="table-wrap">
       <table class="data fn-table">
@@ -62,5 +62,5 @@ export function funnelView(leads, mem) {
         </tbody>
       </table>
     </div>
-    <p class="mx-foot" style="max-width:900px">Sample data. This covers every company on record, whatever time period is picked elsewhere on the page, and a company is counted at its furthest stage and every stage before it. Companies that are still at a stage may move on later, so the percentages can rise. Signed contracts include the clients in Growth Operations.</p>`;
+    <p class="mx-foot" style="max-width:900px">Sample data. This covers every company on record, whatever time period is picked elsewhere on the page, and a company is counted at its furthest stage and every stage before it. Companies that are still at a stage may move on later, so the percentages can rise. Signed clients include the clients in Growth Operations.</p>`;
 }

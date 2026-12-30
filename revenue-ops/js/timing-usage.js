@@ -1,7 +1,6 @@
 import { BACK, DROP, RETURNED, SPIKE, VISIT, planFor } from './timing-data.js';
-import { PRICING, commitmentOf, creditPriceOf, creditText, firstWorkspaces, priceOf } from './assumptions.js';
+import { CREDIT_PRICE, PRICING, commitmentOf, creditPriceOf, creditText, firstWorkspaces, priceOf } from './assumptions.js';
 import { PLAN_NAMES } from './customer-list.js';
-import { billingText } from '../../js/plgAccount.js';
 import { DAY, dateOf, day, head, list } from '../../js/accountPage.js';
 import { rng } from '../../js/rng.js';
 
@@ -77,6 +76,12 @@ function visitsOf(a) {
 // used credits is on Pay As You Go, and '' is a company that has not used any. Mission Control shows it too.
 export const currentPlan = (a, weeks) => (a.customer ? planFor(a.size) : a.signup || (weeks || weeksOf(a, 0, 'payg')).some(Boolean) ? 'payg' : '');
 
+// What a company in the PLG Inbox used in the last 30 days.
+function signupUse(s) {
+  if (!s.credits) return 'No credits used';
+  return `${int(s.credits)} credits (${dollars(s.credits * CREDIT_PRICE)})${s.surge ? `, up ${(s.week / s.weekBefore).toFixed(1)}x from last week` : ''}`;
+}
+
 export function usageOf(a, deals) {
   const plan = planFor(a.size);
   const renewal = deals.find((d) => d.kind === 'Renewal');
@@ -88,7 +93,7 @@ export function usageOf(a, deals) {
     : Math.abs(now / before - 1) < 0.05 ? 'About the same as the week before' : `${now > before ? 'Up' : 'Down'} ${Math.round(Math.abs(now / before - 1) * 100)}% from the week before`;
   const invoice = new Date(); invoice.setDate(1);
   const paid = Math.max(0, all - FREE);
-  const billing = a.signup ? [['Plan', PLAN_NAMES.payg], ['Last 30 days', billingText(a.signup).split(' · ').slice(1).join(' · ')]]
+  const billing = a.signup ? [['Plan', PLAN_NAMES.payg], ['Last 30 days', signupUse(a.signup)]]
     : a.customer ? [
       ['Plan', PLAN_NAMES[plan]], ['Price per credit', `${creditText(plan)}${PRICING[plan].most ? `, ${PRICING[plan].most}% off the public price` : ''}`],
       ['Last 4 weeks', `${int(month)} credits, ${dollars(month * creditPriceOf(plan))}`], ['Last invoice', `${dollars(yearly / 12)}, paid ${day(invoice)}`],

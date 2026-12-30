@@ -1,8 +1,9 @@
-// Sample data, anonymized: software, finance, insurance, logistics and healthcare companies in the United States, named Company N, with Person N. The GTM associates are in team.js. Replace with HubSpot data once connected.
+// Sample data, anonymized: software, finance, insurance, logistics and healthcare companies in the United States, named Company N, with made-up people. The GTM associates are in team.js. Replace with HubSpot data once connected.
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { GTM_LEADS, associateOf } from './team.js';
 import { NEW_BUSINESS } from './missionData.js';
 import { rng } from './rng.js';
+import { anonName } from './names.js';
 
 export const TODAY = new Date();
 TODAY.setHours(12, 0, 0, 0);
@@ -178,7 +179,7 @@ for (let idx = 0; idx < ACCOUNT_COUNT; idx++) {
     const lastEmail = rand() < 0.7 ? daysAgo(int(sequenced ? 10 : 200, sequenced ? 60 : 1100)) : null;
     const c = {
       id: `c${personN}`,
-      name: `Person ${personN}`,
+      name: anonName(`c${personN}`),
       title: pick(s.titles),
       accountId: id,
       company: name,
@@ -296,7 +297,7 @@ ACCOUNTS.forEach((a) => {
   const n = rand() < 0.3 ? int(2, 3) : 1;
   for (let k = 0; k < n; k++) {
     personN++;
-    UNLINKED.push({ id: `u${personN}`, name: `Person ${personN}`, title: pick(s.titles), accountId: a.id, slotId: s.id, engaged: rand() < 0.45 });
+    UNLINKED.push({ id: `u${personN}`, name: anonName(`u${personN}`), title: pick(s.titles), accountId: a.id, slotId: s.id, engaged: rand() < 0.45 });
   }
 });
 
@@ -323,7 +324,7 @@ export function isoDate(d) {
 // Deals, each with a qualification answer for budget, authority, need and timeline.
 // Each answer is 'yes', 'no', 'unclear' (something written, but not a yes or a no) or 'blank' (nothing written yet).
 export const BANT = ['Budget', 'Authority', 'Need', 'Timeline'];
-export const DEAL_STAGES = ['Qualified', 'Scoping', 'Pricing', 'Legal'];
+export const DEAL_STAGES = ['Active engagement', 'Demo meeting', 'Pricing negotiations', 'Commitment to pay']; // how far these deals got, from the stages in accountStatus.js
 const BANT_YES = { Budget: 0.22, Authority: 0.37, Need: 0.86, Timeline: 0.14 };
 const REP_TILT = [-0.06, 0.02, -0.08, 0.2, 0.05, -0.02, 0.08];
 
@@ -333,7 +334,7 @@ export const DEALS = Array.from({ length: 420 }, (_, k) => {
   const r = rand();
   const pipeline = r < 0.6 ? 'live' : r < 0.75 ? 'won' : 'lost';
   const stageRoll = rand();
-  const reached = stageRoll < 0.45 ? 'Qualified' : stageRoll < 0.72 ? 'Scoping' : stageRoll < 0.9 ? 'Pricing' : 'Legal';
+  const reached = DEAL_STAGES[stageRoll < 0.45 ? 0 : stageRoll < 0.72 ? 1 : stageRoll < 0.9 ? 2 : 3];
   const waiting = rand() < 0.14;
   const answers = {};
   BANT.forEach((el) => {
@@ -361,7 +362,7 @@ NEW_BUSINESS.forEach((d, k) => {
   const stage = d.points >= 25 ? 'Hot' : d.points >= 12 ? 'Engaged' : 'Aware';
   const contacted = daysAgo(Math.max(1, d.stale));
   const people = SLOTS.filter((s) => s.line === 'brand').map((s) => ({
-    id: `${id}-${s.id}`, name: `Person ${++personN}`, title: s.titles[Math.floor(r() * s.titles.length)], accountId: id, company: d.company, slotId: s.id,
+    id: `${id}-${s.id}`, name: anonName(`${id}-${s.id}`), title: s.titles[Math.floor(r() * s.titles.length)], accountId: id, company: d.company, slotId: s.id,
     linkedin: true, lastEmail: contacted, lastLinkedin: contacted, sequenced: r() < 0.6, fallback: false, stage,
   }));
   const slug = d.company.toLowerCase().replace(/[^a-z0-9]/g, '');

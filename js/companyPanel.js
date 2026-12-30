@@ -1,7 +1,7 @@
 import { REPS, TODAY, fmtDate } from './data.js';
 import { rng } from './rng.js';
 import { FIRST_NAMES, INITIALS } from './names.js';
-import { isShared, openStore } from './companyStore.js';
+import { isShared, openStore, savedAbouts } from './companyStore.js';
 
 // The company panel. It slides in from the right wherever a company name is clicked, in both
 // Sales Operations and Growth Operations. Use companyLink() to make a name clickable.
@@ -59,18 +59,33 @@ const ACTIVITIES = {
   liked: { label: 'Liked a post on LinkedIn', text: ({ who }) => `${who} liked one of our posts on LinkedIn.` },
   viewed: { label: 'Viewed our website', text: ({ name }) => `Someone at ${name} viewed our website.` },
   opened: { label: 'Opened an email', text: ({ who }) => `${who} opened one of our emails.` },
+  clicked: { label: 'Clicked an email', text: ({ who }) => `${who} clicked a link in one of our emails.` },
+  replied: { label: 'Replied to an email', text: ({ who }) => `${who} replied to one of our emails.` },
+  message: { label: 'Sent a LinkedIn message', text: ({ who, lead }) => `${lead} sent ${who} a LinkedIn message.` },
   responded: { label: 'Responded to a LinkedIn message', text: ({ who }) => `${who} responded to a LinkedIn message.` },
   apiKey: { label: 'Created an API key', text: ({ who }) => `${who} created an API key.` },
+  signedUp: { label: 'Signed up' },
+  tested: { label: 'Ran a test' },
 };
-const SAMPLE_TYPES = Object.keys(ACTIVITIES).filter((k) => k !== 'apiKey'); // only companies that created a key say so
+const SAMPLE_TYPES = ['emailed', 'liked', 'viewed', 'opened', 'responded'];
+export const activityText = (type, facts) => ACTIVITIES[type].text(facts);
 
-// Each app says what it already knows about a company: { owner, place, phone, notStarted, apiKey, real, titles, workspaces }.
+// What the company database (companies.js) knows: { owner, domain, contacts, activities, find, real, titles, workspaces }.
+// contacts are { name, role } and activities { type, date, note }. find is { left, run } when more people can be found.
 // workspaces is a function giving { plan, expected, list, goals }: a customer's workspaces, and the goals that
 // bring in the most first. Other companies have none. titles are the job titles of its users, with how many.
-// A company nobody has started on has no sample activities, only what people add.
 // A real company has no sample people, phone number or activities, only job titles.
+// Only a company the database does not know, such as a customer starting soon, gets made-up people and activities here.
 let lookup = () => ({});
-export function setCompanyLookup(fn) { lookup = fn; }
+let onEdit = () => {}; // told when someone changes a detail that other pages show too
+export function setCompanyLookup(fn, edited) { lookup = fn; onEdit = edited; }
+
+// The state a company is in: the one typed here, or its sample one.
+const samplePlace = (r) => PLACES[Math.floor(r() * PLACES.length)];
+export function placeOf(name) {
+  const typed = savedAbouts()[name]?.place;
+  return PLACES.some((p) => p.place === typed) ? typed : samplePlace(rng(`company-${name}`)).place;
+}
 
 // The same company always gets the same details, and anything the app already shows wins.
 export function companySample(name) {
@@ -80,30 +95,27 @@ export function companySample(name) {
   if (known.real) {
     return { about: { competitor: '', territory: '', phone: '', email: '', place: '', lead: known.owner }, titles: known.titles, contacts: [], activities: [] };
   }
-  const code = known.phone?.match(/\d{3}/)?.[0];
-  const random = pick(PLACES);
-  const place = PLACES.find((p) => p.place === known.place) || PLACES.find((p) => p.codes.includes(code)) || random;
+  const place = samplePlace(r);
   const phone = `(${pick(place.codes)}) 555-01${String(Math.floor(r() * 100)).padStart(2, '0')}`;
   const about = {
     competitor: pick(COMPETITORS),
     territory: place.territory,
-    phone: known.phone || phone,
-    email: `info@${domain(name)}`,
-    place: known.place || place.place,
-    lead: known.owner || pick(REPS),
+    phone,
+    email: `info@${known.domain || domain(name)}`,
+    place: place.place,
+    lead: known.owner ?? pick(REPS),
   };
+  if (known.contacts) {
+    const contacts = known.contacts.map((c) => ({ ...c, email: `${c.name.replace(/[^a-z]+/gi, '.').replace(/\.$/, '')}@${known.domain || domain(name)}`.toLowerCase() }));
+    return { about, contacts, find: known.find, activities: known.activities.map((a, i) => ({ ...a, id: `s${i}`, date: iso(a.date) })) };
+  }
   const contacts = sampleContacts(name);
-  const activities = Array.from({ length: known.notStarted ? 0 : 5 + Math.floor(r() * 5) }, (_, i) => {
+  const activities = Array.from({ length: 5 + Math.floor(r() * 5) }, (_, i) => {
     const d = new Date(TODAY);
     d.setDate(d.getDate() - Math.floor(r() * 180));
     const type = pick(SAMPLE_TYPES);
     return { id: `s${i}`, type, date: iso(d), note: ACTIVITIES[type].text({ name, lead: about.lead, who: pick(contacts).name }) };
   });
-  if (known.apiKey) {
-    const d = new Date(TODAY);
-    d.setDate(d.getDate() - known.apiKey);
-    activities.push({ id: 'key', type: 'apiKey', date: iso(d), note: ACTIVITIES.apiKey.text({ who: contacts[contacts.length - 1].name }) });
-  }
   return { about, contacts, activities };
 }
 
@@ -192,9 +204,9 @@ function makePanel(panel, inline = false) {
       </section>
       ${workspacesHtml(current.workspaces)}
       <section class="ci-section" aria-labelledby="ci-people${on}">
-        <h3 id="ci-people${on}">Contact List</h3>
+        <div class="ci-section-head"><h3 id="ci-people${on}">Contact List</h3>${current.find?.left ? '<button class="btn mini" type="button" data-ci="find">Find people</button>' : ''}</div>
         <ul class="ci-contacts">
-          ${current.titles ? current.titles.map((t) => `<li><b>${esc(t.title)}</b><span>${t.count} ${t.count === 1 ? 'user' : 'users'}${t.champion ? ', our champion' : ''}</span></li>`).join('') : current.contacts.map((c) => `<li><b>${esc(c.name)}</b><span>${esc(c.role)}</span><span>${esc(c.email)}</span></li>`).join('')}
+          ${!current.titles && !current.contacts.length ? '<li class="ci-empty">Nobody found here yet.</li>' : ''}${current.titles ? current.titles.map((t) => `<li><b>${esc(t.title)}</b><span>${t.count} ${t.count === 1 ? 'user' : 'users'}${t.champion ? ', our champion' : ''}</span></li>`).join('') : current.contacts.map((c) => `<li><b>${esc(c.name)}</b><span>${esc(c.role)}</span><span>${esc(c.email)}</span></li>`).join('')}
         </ul>
       </section>
 
@@ -206,7 +218,7 @@ function makePanel(panel, inline = false) {
         </div>
         <form class="ci-add" id="ci-add${on}" hidden>
           <label class="ci-field"><span>Activity</span>
-            <select name="type">${Object.entries(ACTIVITIES).map(([k, a]) => `<option value="${k}">${a.label}</option>`).join('')}</select></label>
+            <select name="type">${Object.entries(ACTIVITIES).filter(([, a]) => a.text).map(([k, a]) => `<option value="${k}">${a.label}</option>`).join('')}</select></label>
           <label class="ci-field"><span>Date</span><input name="date" type="date" required max="${iso(new Date())}" value="${iso(new Date())}" /></label>
           <label class="ci-field ci-wide"><span>Notes (optional)</span><textarea name="note" rows="2" maxlength="500"></textarea></label>
           <p class="ci-error ci-wide" role="alert" hidden></p>
@@ -269,12 +281,13 @@ function makePanel(panel, inline = false) {
   async function saveDetails() {
     clearTimeout(pause);
     if (!Object.keys(unsaved).length) return;
-    const patch = unsaved, to = store;
+    const patch = unsaved, to = store, { name } = current;
     if (!to) return;
     unsaved = {};
     try {
       await to.saveAbout(patch);
       if (to === store) status('Saved');
+      onEdit(name, patch);
     } catch {
       if (to !== store) return;
       unsaved = { ...patch, ...unsaved };
@@ -322,6 +335,7 @@ function makePanel(panel, inline = false) {
       switch (btn.dataset.ci) {
         case 'add': showForm(panel.querySelector('.ci-add').hidden || editing !== null); break;
         case 'cancel': showForm(false); break;
+        case 'find': btn.remove(); current.find.run(); break;
         case 'edit': showForm(true, data.added.find((a) => a.id === id)); break;
         case 'fold': {
           const ids = listed().map((a) => a.id);

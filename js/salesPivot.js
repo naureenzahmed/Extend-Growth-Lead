@@ -1,7 +1,7 @@
 import { ACCOUNTS, AREAS, PLAN_LIST, STAGES, fitOf } from './data.js';
 import { STAGE_RANK } from './shared.js';
 import { rng } from './rng.js';
-import { companySample } from './companyPanel.js';
+import { placeOf } from './companyPanel.js';
 import { DIMENSIONS as FIELDS, wouldUse } from '../revenue-ops/js/workspaces-data.js';
 import { createPivot } from '../revenue-ops/js/pivot.js';
 
@@ -31,7 +31,7 @@ let cache;
 export function companies() {
   cache ||= ACCOUNTS.map((a) => {
     const r = rng(`pivot-${a.name}`);
-    const state = companySample(a.name).about.place;
+    const state = placeOf(a.name);
     const like = wouldUse(a.name, a.area, FAVOURITE[a.area], Math.floor(r() ** RECENT[a.stage] * 700));
     const [low, high] = EMPLOYEES[a.size];
     const employees = a.employees ?? Math.round(low + r() * (high - low));
@@ -51,6 +51,7 @@ export function companies() {
       revenue: Math.round(employees * (150 + r() * 200)) * 1000,
     };
   });
+  cache.forEach((c, i) => { c.state = placeOf(ACCOUNTS[i].name); }); // it can be changed in the company panel
   return cache;
 }
 

@@ -3,10 +3,12 @@ import { load } from './store.js';
 import { DAY, cap, remember } from './accountPage.js';
 import { dropdown, wireDropdowns } from './dropdown.js';
 import { whyHtml } from './why.js';
-import { renderPlgAccount } from './plgAccount.js';
+import { inSequence } from './companies.js';
+import { accountBySlug } from '../revenue-ops/js/timing-data.js';
+import { renderTimingAccount } from '../revenue-ops/js/timing-account.js';
 
 // The PLG Inbox: companies that signed up by themselves, scored. Clicking one opens its answers and timeline,
-// and "Open account page" there leads to #sales-plg-its-name (plgAccount.js).
+// and "Open account page" there leads to #sales-plg-its-name, the same page a company has everywhere (timing-account.js).
 const PAGE = 25;
 const PERIODS = [7, 30, 90];
 const SORTS = {
@@ -97,7 +99,7 @@ export function renderPlg(el, { search, toast }) {
   const account = SIGNUP_BY_SLUG.get(slug);
   if (account && (backTo !== slug || search === searchAt)) {
     if (backTo !== slug) { backTo = slug; searchAt = search; }
-    renderPlgAccount(el, account, { toast });
+    renderTimingAccount(el, accountBySlug(slug), { toast, back: '#sales-plg', from: 'PLG Inbox' });
     return;
   }
   // Typing in the search box on an account page goes back to the list.
@@ -107,12 +109,14 @@ export function renderPlg(el, { search, toast }) {
   const mem = load();
   const inbox = ui.tab === 'inbox';
   const rows = (inbox ? SIGNUPS.filter((a) => a.lastH <= ui.days * DAY) : REACTIVATION)
-    .map((a) => ({ ...a, shown: scoreOf(a, mem) }))
+    .map((a) => ({ ...a, shown: scoreOf(a, mem), inSequence: inSequence(a, mem) }))
     .filter((a) => (!ui.score || a.shown === ui.score)
       && (!ui.owner || (ui.owner === 'none' ? !a.owner : a.owner === ui.owner))
       && (!ui.temp || a.temp === ui.temp)
       && (!search || a.name.toLowerCase().includes(search) || a.contacts.some((c) => c.name.toLowerCase().includes(search))))
     .sort(SORTS[ui.sort][1]);
+
+  const owners = [...new Set([...OWNERS, ...SIGNUPS.map((s) => s.owner).filter(Boolean)])];
 
   el.innerHTML = `
     <div class="plg">
@@ -129,7 +133,7 @@ export function renderPlg(el, { search, toast }) {
         ${inbox ? `<div role="group" aria-label="Active in the last">${PERIODS.map((d) => pill('data-days', d, `${d}d`, ui.days === d)).join('')}</div>` : ''}
         <div role="group" aria-label="Score"><span class="plg-label">Score</span>${['', 'High', 'Medium', 'Check', 'Low'].map((s) => pill('data-filter', s, s || 'All', ui.score === s)).join('')}</div>
         <div>
-          ${menu('owner', 'Owner', [['', 'Everyone'], ['none', 'Unassigned'], ...OWNERS.map((o) => [o, o])])}
+          ${menu('owner', 'Owner', [['', 'Everyone'], ['none', 'Unassigned'], ...owners.map((o) => [o, o])])}
           ${menu('temp', 'Temperature, from the testing score', [['', 'Any temp'], ...['Hot', 'Warm', 'Cold'].map((x) => [x, x])])}
           ${menu('sort', 'Sort', Object.entries(SORTS).map(([k, [name]]) => [k, `Sort: ${name}`]))}
         </div>

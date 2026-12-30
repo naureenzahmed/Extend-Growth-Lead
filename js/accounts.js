@@ -3,7 +3,6 @@ import { load, save } from './store.js';
 import { STAGE_RANK, stageHtml, activityText, historyHtml, companyCell, matchesSearch } from './shared.js';
 import { STATUSES, statusOf } from './accountStatus.js';
 import { whyHtml } from './why.js';
-import { anonName } from './names.js';
 import { NO_FILTERS, filterBar, isFiltered, matchesFilters, bindFilters } from './accountFilters.js';
 import { analyticsBox, bindAnalytics } from './analytics.js';
 import { openCommitteeRole } from './queueDialogs.js';
@@ -22,9 +21,6 @@ const ROLE_NAMES = { dm: 'Decision Maker', buyer: 'Buyer', inf: 'Influencer' };
 const roleKey = (p) => p.slotId.split('-').pop();
 
 const coverage = (a) => committee(a).filter((r) => r.state !== 'gap').length;
-
-// How this page shows a person: a made-up name with their job title.
-const shown = (p) => ({ ...p, name: anonName(p.id) });
 
 // Whoever fills a role, a direct match before a fallback, or undefined when it is empty.
 const memberFor = (a, key) => a.people.filter((p) => roleKey(p) === key).sort((x, y) => x.fallback - y.fallback)[0];
@@ -51,7 +47,7 @@ const accountTable = (accounts, mem, none) => `
             <thead><tr><th>Company</th>${ui.book === 'all' ? '<th>Industry</th><th>Size</th><th>Owner</th>' : ''}<th>Best fit</th><th>Stage</th><th>Status</th><th>Why now</th><th>Best contact</th><th>Buying Committee</th><th>History</th><th>Enrollment</th></tr></thead>
             <tbody>
               ${accounts.map((a) => {
-                const p = shown(bestContact(a));
+                const p = bestContact(a);
                 return `<tr>
                   <td>${companyCell(a)}</td>
                   ${ui.book === 'all' ? `<td>${a.area}</td><td class="nowrap">${a.size}</td><td class="nowrap">${a.owner}</td>` : ''}
@@ -78,7 +74,7 @@ export function renderAccounts(el, { search, toast }) {
   const mem = load();
   const view = BOOKS[ui.book];
   const book = ACCOUNTS.filter((a) => (ui.book === 'all' || a.owner === ME) && a.people.length); // the numbers and analytics use all of it, the filters only change the tables
-  const matches = (a) => matchesFilters(a, ui, mem) && (matchesSearch(a, search) || a.people.some((p) => anonName(p.id).toLowerCase().includes(search)));
+  const matches = (a) => matchesFilters(a, ui, mem) && matchesSearch(a, search);
   const elsewhere = ui.book === 'mine' && (search || isFiltered(ui)) ? ACCOUNTS.filter((a) => a.people.length && matches(a)).length : 0;
   const noMatch = `No accounts match${elsewhere ? ` in your book. <button type="button" class="link-btn" data-see-all>See ${elsewhere.toLocaleString()} in All Accounts</button>` : '.'}`;
   const none = isFiltered(ui) || search ? noMatch : null;
@@ -147,9 +143,8 @@ export function renderAccounts(el, { search, toast }) {
   el.querySelectorAll('[data-role]').forEach((b) => b.addEventListener('click', () => {
     const [id, key] = b.dataset.role.split('|');
     const a = ACCOUNT_BY_ID.get(id);
-    const member = memberFor(a, key);
-    const p = member && shown(member);
-    openCommitteeRole(a, ROLE_NAMES[key], p, member === bestContact(a), (act) => runAction(act, a, p, { mem, toast, redraw }));
+    const p = memberFor(a, key);
+    openCommitteeRole(a, ROLE_NAMES[key], p, p === bestContact(a), (act) => runAction(act, a, p, { mem, toast, redraw }));
   }));
   bindFilters(el, ui, { onChange: () => { ui.limit = ui.coldLimit = 25; redraw(); }, rows: ranked, filename: view.file, mem });
   el.querySelectorAll('[data-status]').forEach((s) => s.addEventListener('change', () => {
@@ -164,7 +159,7 @@ export function renderAccounts(el, { search, toast }) {
   }));
   bindAnalytics(el, view, { accounts: book, from: view.from, redraw });
   bindActions(el, {
-    mem, toast, redraw, personFor: (a) => shown(bestContact(a)),
+    mem, toast, redraw, personFor: (a) => bestContact(a),
     doneText: (a) => `${a.name} marked done`,
   });
   el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit += 25; redraw(); });

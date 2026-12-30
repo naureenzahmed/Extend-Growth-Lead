@@ -568,24 +568,15 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
   .sq-cap { grid-column: 2 / -1; text-align: left; }
 }
 
-/* ---------- Weekly Pipeline ---------- */
-.wp-week { color: var(--muted); font-size: 14px; }
+/* ---------- Bars, stat rows and chips on Mission Control, Performance and Marketing ---------- */
 .stat-row.wp-stats { margin-top: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); } /* one row at every size */
 @media (max-width: 600px) { .stat-row.wp-stats { gap: 8px; } .wp-stats .stat { padding: 12px 10px; } .wp-stats .stat b { font-size: 20px; } }
 .data tfoot td { font-weight: 500; border-top: 1px solid var(--line); }
 .wp-bar-col { width: 34%; min-width: 120px; }
 .wp-bar { display: block; height: 12px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--icon); }
-.chip.wp-won { background: var(--icon); color: #fff; }
 .chip.wp-forward { background: var(--teal-chip); color: var(--engaged-fg); }
 .chip.wp-new { background: var(--aware-bg); color: var(--aware-fg); }
 .chip.wp-back { background: var(--bad-bg); color: var(--bad-fg); }
-.wp-defs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
-.wp-def { padding: 20px 22px; font-size: 15px; line-height: 1.5; }
-.wp-def h3 { margin: 0 0 10px; font-size: 22px; font-weight: 500; }
-.wp-def h3 span { font-size: 15px; font-weight: 400; color: var(--muted); margin-left: 6px; }
-.wp-def p { margin: 0 0 8px; }
-.wp-def ul { margin: 0 0 12px; padding-left: 20px; }
-.wp-def li { margin: 4px 0; }
 
 /* ---------- Performance: stage to stage, and the log of tests ---------- */
 .stat-row.fn-stats { margin: 0 0 22px; }

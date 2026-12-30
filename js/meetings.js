@@ -1,5 +1,5 @@
 import { ACCOUNTS, TODAY, isoDate } from './data.js';
-import { STATUSES, statusOf } from './accountStatus.js';
+import { DEMO, FIRST, STATUSES, statusOf } from './accountStatus.js';
 import { allDeals } from './deals.js';
 import { pastStage } from './funnel.js';
 import { dayNumber } from './period.js';
@@ -7,10 +7,10 @@ import { LEAD_SOURCES } from './salesPivot.js';
 import { rng } from './rng.js';
 import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 
-// Every discovery, demo and pilot meeting we ever booked: one of each for every company that got that
+// Every discovery meeting (or cold call, when a company reaches Active engagement) and demo meeting we ever had: one of each for every company that got that
 // far. They are the same companies "How deals move from stage to stage" counts, so the totals always match.
 
-export const TYPES = { 'Discovery / cold call': 'discovery', 'Demo meeting': 'demo', 'Pilot meeting': 'pilot' };
+export const TYPES = { [FIRST]: 'discovery', [DEMO]: 'demo' };
 
 // What can earn a meeting, and how often it does: the lead sources in the Analysis Table on Activity Mapping,
 // plus people who looked around the website or signed up on it.
@@ -21,17 +21,17 @@ const ALL_EARNED = EARNED_BY.reduce((sum, s) => sum + (EARNED[s] || 1), 0);
 const LAST = dayNumber(isoDate(TODAY));
 const SCORED_FROM = LAST - 68; // nothing could be judged before this
 
-// SAMPLE DATA: the days between meetings, what earned them, and where the account stood. day is when the
-// company reached its furthest stage, and each stage before that was one to four weeks earlier.
+// SAMPLE DATA: the days between stages, what earned them, and where the account stood. day is when the
+// company reached its furthest stage, and each stage before that was a few days to two weeks earlier.
 function upTo(stage, day, lead) {
   const r = rng(`meetings-${lead.company}`);
   let x = r() * ALL_EARNED;
   const source = EARNED_BY.find((s) => (x -= EARNED[s] || 1) < 0) || EARNED_BY[0];
   const origin = r();
   const days = [day];
-  for (let i = STATUSES.indexOf(stage); i > 0; i--) days.unshift(days[0] - 7 - Math.floor(r() * 22));
+  for (let i = STATUSES.indexOf(stage); i > 0; i--) days.unshift(days[0] - 3 - Math.floor(r() * 11));
   const si = days[0] < SCORED_FROM || origin > 0.5 ? 2 : origin < 0.22 ? 0 : 1; // signal-led, cold, not scored yet
-  return days.slice(0, 3).map((d, i) => ({ ...lead, type: TYPES[STATUSES[i]], day: d, si, source }));
+  return days.map((d, i) => ({ ...lead, type: TYPES[STATUSES[i]], day: d, si, source })).filter((m) => m.type);
 }
 
 // mem is what this browser remembers, so a status picked on Accounts counts here too.

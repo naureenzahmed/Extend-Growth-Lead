@@ -21,7 +21,7 @@ const SORTS = {
   cooling: ['Cooling', 'Biggest drop in usage first', (x, y) => y.a.drop - x.a.drop || (x.a.drop ? x.signal.h - y.signal.h : 0) || (x.a.hot ? COLD_LAST : 0) - (y.a.hot ? COLD_LAST : 0) || y.score - x.score],
 };
 const TREND = { up: ['↗', 'Usage is going up'], flat: ['∘', 'Usage is steady'], down: ['↘', 'Usage is going down'] };
-const STAGE_LOOK = { POC: 'done', Commercials: 'done', Customer: 'seq', Discovery: 'week' };
+const STAGE_LOOK = { 'Pricing negotiations': 'done', 'Commitment to pay': 'done', Customer: 'seq', 'Active engagement': 'week' };
 const NONE = 'none';
 
 const ui = { tab: 'sales', sort: 'score', signal: '', owner: '', stage: '', q: '', limit: PAGE, picked: new Set() };

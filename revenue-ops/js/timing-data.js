@@ -1,17 +1,18 @@
 // SAMPLE DATA for the Timing Engine: made-up companies and the signals they gave us. Replace with PostHog, website,
-// job posting and HubSpot data once connected. The Sales tab is the open deals on Weekly Pipeline and Mission Control,
+// job posting and HubSpot data once connected. The Sales tab is the open deals on Mission Control,
 // and the PLG tab starts with the companies in the PLG Inbox, so a company is the same one everywhere.
 import { rng } from '../../js/rng.js';
 import { DAY } from '../../js/accountPage.js';
 import { COLORS, DOCS, SIGNUPS, colorOf as plgColor } from '../../js/plgData.js';
 import { customerDealsAt } from '../../js/missionData.js';
-import { TIMING_STAGE, openDeals } from '../../js/openDeals.js';
+import { ACCOUNT, KEY } from '../../js/accountStatus.js';
+import { openDeals } from '../../js/openDeals.js';
 import { companies } from '../../js/salesPivot.js';
 import { ACCOUNTS } from '../../js/data.js';
 import { load } from '../../js/store.js';
 
 export const PEOPLE = ['Maya', 'Jordan', 'Priya', 'Ken'];
-const GROWTH = { Maya: 'Theo', Jordan: 'Sam', Priya: 'Ken', Ken: 'Priya' }; // who works with each owner
+export const GROWTH = { Maya: 'Theo', Jordan: 'Sam', Priya: 'Ken', Ken: 'Priya' }; // who works with each owner
 
 // The signals you can filter by, and what each one means.
 export const SIGNALS = {
@@ -31,11 +32,11 @@ const STRENGTH = { [DROP]: 68, [SPIKE]: 72, [API_KEY]: 76, [VISIT]: 41, [EVALS]:
 // with is how many accounts have a signal, of all of them. most is the highest testing score of the generated ones.
 export const TABS = {
   sales: { name: 'Sales', signals: [EVALS, USERS, HIRING, BACK, SPIKE] }, // one for every open deal, so it has no counts here
-  target: { name: 'Target', with: 640, all: 710, most: 5, stages: ['Discovery'], signals: [VISIT, VISIT, HIRING, HIRING, FUNDING, RETURNED] },
+  target: { name: 'Target', with: 640, all: 710, most: 5, stages: ['Target'], signals: [VISIT, VISIT, HIRING, HIRING, FUNDING, RETURNED] },
   nurture: { name: 'Nurture', with: 412, all: 493, most: 9, stages: ['Nurture'], signals: [VISIT, HIRING, BACK, BACK, RETURNED, DROP] },
-  plg: { name: 'PLG', with: 1210, all: 2480, most: 9, stages: ['Signup'], signals: [DROP, SPIKE, VISIT, API_KEY, EVALS, USERS, BACK] },
+  plg: { name: 'PLG', with: 1210, all: 2480, most: 9, stages: [ACCOUNT], signals: [DROP, SPIKE, VISIT, API_KEY, EVALS, USERS, BACK] },
   customers: { name: 'Customers', with: 188, all: 204, most: 9, stages: ['Customer'], signals: [DROP, SPIKE, EVALS, USERS, BACK, VISIT] },
-  yc: { name: 'YC', with: 72, all: 72, most: 12, stages: ['Discovery', 'Engaged'], signals: [VISIT, API_KEY, EVALS, HIRING, USERS, SPIKE] },
+  yc: { name: 'YC', with: 72, all: 72, most: 12, stages: ['Active engagement'], signals: [VISIT, API_KEY, EVALS, HIRING, USERS, SPIKE] },
 };
 
 /* ---------- Written by hand ---------- */
@@ -137,6 +138,8 @@ function finish(a, tab) {
     a.signals = [{ ...a.main, watch: a.main.what === DROP }, ...others].map((s) => ({ strength: STRENGTH[s.what] + Math.floor(r() * 7) - 3, ...s })).sort((x, y) => x.h - y.h);
     if (a.slug === 'meridale-insurance') a.signals[0].strength = 68;
   }
+  // Everyone with an API key is that far, as on Accounts.
+  if (!a.customer && a.signals.some((s) => s.what === API_KEY) && ['plg', 'yc'].includes(tab)) a.stage = KEY;
   a.drop = a.drop || 0;
   a.trend = a.signals.some((s) => s.what === SPIKE) ? 'up' : a.drop ? 'down' : 'flat';
   return a;
@@ -144,7 +147,7 @@ function finish(a, tab) {
 
 // A company in the PLG Inbox, as shown here. It has the same signals, testing score and owner in both places.
 const fromInbox = (s) => ({
-  name: s.name, stage: 'Signup', owner: (s.owner || '').split(' + ')[0], points: s.points, hot: s.temp === 'Hot', industry: s.industry, size: s.size, color: plgColor(s),
+  name: s.name, stage: s.keyH === undefined ? ACCOUNT : KEY, owner: (s.owner || '').split(' + ')[0], points: s.points, hot: s.temp === 'Hot', industry: s.industry, size: s.size, color: plgColor(s),
   signup: s, signals: s.signals.map((x) => ({ ...x, what: x.what === 'company website visit' ? VISIT : x.what })),
 });
 
@@ -174,18 +177,20 @@ function fromDeal(deal) {
     }
     ours.set(company, finish({ ...a, ...base }, 'sales'));
   }
-  return Object.assign(ours.get(company), { stage: TIMING_STAGE[deal.status], owner: deal.owner, team: `${deal.owner} + ${GROWTH[deal.owner]}`, points: deal.testing, deal });
+  return Object.assign(ours.get(company), { stage: deal.status, owner: deal.owner, team: `${deal.owner} + ${GROWTH[deal.owner]}`, points: deal.testing, deal });
 }
 export const dealAccounts = () => openDeals(load()).sales.map(fromDeal);
 const recent = (a) => a.signals[0].h <= 14 * DAY;
 
-let made;
+let made, quiet;
 // The accounts in each tab. Sales is worked out again each time, since a status can be changed on Accounts.
 export function timingAccounts() {
   return { sales: dealAccounts().filter(recent), ...others() };
 }
-// Everyone with a page here, including open deals that have been quiet for over two weeks.
-export const everyAccount = () => [...dealAccounts(), ...Object.values(others()).flat()];
+// Signups in the PLG Inbox without a signal in the last two weeks. They are not listed here, but they have the same page.
+const quietSignups = () => (quiet ||= SIGNUPS.filter((s) => !s.signals.length).map((s) => finish(fromInbox(s), 'plg')));
+// Everyone with a page, including open deals and signups that have been quiet for over two weeks.
+export const everyAccount = () => [...dealAccounts(), ...Object.values(others()).flat(), ...quietSignups()];
 export const accountBySlug = (slug) => slug && everyAccount().find((a) => a.slug === slug);
 // How many accounts gave us a signal, of how many.
 export const countsOf = (tab, list) => (tab === 'sales' ? { with: list.length, all: dealAccounts().length } : TABS[tab]);
@@ -244,11 +249,11 @@ export function detailsOf(a) {
   const deals = a.deal ? [a.deal] : customerDealsAt(a.name);
   const said = CALLS[a.tab] || [];
   // The last call is the last time anything moved on the deal.
-  let at = deals.length ? Math.min(...deals.map((d) => d.stale)) - 4 : main.h / DAY;
+  let at = deals.length ? Math.min(...deals.map((d) => d.stale)) - 4 : (main?.h || 0) / DAY;
   const calls = a.calls || said.slice(said.length > 1 ? int(0, 2) : 0).map(([type, text], i) => {
     at += i || !deals.length ? int(4, 18) : 4;
     return [at, type, fill(text), i === 0 && (a.trend === 'down' || a.tab === 'nurture') ? 'stalled' : 'positive advancing'];
   });
-  const slack = a.slack || (a.owner && main.h <= 14 * DAY ? `${main.what[0].toUpperCase()}${main.what.slice(1)}: ${main.detail}. ${fill(NEXT[main.what] || '')}` : '');
+  const slack = a.slack || (a.owner && main?.h <= 14 * DAY ? `${main.what[0].toUpperCase()}${main.what.slice(1)}: ${main.detail}. ${fill(NEXT[main.what] || '')}` : '');
   return { deals, calls, slack };
 }

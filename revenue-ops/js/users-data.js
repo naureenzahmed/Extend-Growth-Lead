@@ -1,4 +1,4 @@
-// The companies on Incoming Users: every customer, and the companies that signed a contract on Weekly Pipeline
+// The companies on Incoming Users: every customer, and the companies on Mission Control signed or being onboarded
 // and are starting next.
 // SAMPLE DATA: everything about how they use our product is made up, including the people who start next and the
 // setup steps. Nobody is named, only job titles.
@@ -7,7 +7,7 @@ import { rng } from '../../js/rng.js';
 import { allDeals } from '../../js/deals.js';
 import { companies } from '../../js/salesPivot.js';
 import { ACCOUNTS, fitOf } from '../../js/data.js';
-import { SIGNED } from '../../js/accountStatus.js';
+import { WON } from '../../js/accountStatus.js';
 import { load } from '../../js/store.js';
 import { firstWorkspaces, priceOf } from './assumptions.js';
 import { PLAN_NAMES } from './customer-list.js';
@@ -53,10 +53,10 @@ const customers = () => CUSTOMERS.map((c) => ({
   setup: setupAt(c.company, 1.15),
 }));
 
-// Read from Weekly Pipeline each time, since a status can be changed on Accounts.
+// Read from the deals each time, since a status can be changed on Accounts.
 const starting = () => {
   const all = companies();
-  return allDeals(load()).filter((d) => d.status === SIGNED).map(({ a }) => {
+  return allDeals(load()).filter((d) => WON.includes(d.status)).map(({ a }) => {
     const at = all[ACCOUNTS.indexOf(a)];
     const plan = fitOf(a).key;
     const workspaces = firstWorkspaces(at.employees);

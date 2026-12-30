@@ -15,8 +15,8 @@ const WHY = {
     goal: 'Know where every deal stands, and keep it moving.',
     points: [
       ['New business, expansions, and renewals', 'No deal is forgotten'],
-      ['The pipeline and what should close this quarter', 'We know if we are on track'],
-      ['Deals that are stale or past their close date', 'The right deals get a follow-up'],
+      ['A view of the pipeline and what to expect this quarter', 'We know if we are on track'],
+      ['Deals that are at risk, stale, or past their close date', 'The right deals get a follow-up'],
       ['Each company’s lead profile, with email and LinkedIn sequences', 'We reach out without leaving the deal'],
       ['Filters by owner, stage, contract type, ACV size, persona, and use case', 'Each person sees what is theirs'],
     ],
@@ -24,23 +24,15 @@ const WHY = {
   plg: {
     goal: 'Turn the right signups into customers while they are still testing.',
     points: [
+      ['New signup tracking and onboarding', 'Every signup gets off to a good start'],
       ['Every new signup, scored', 'We know who to help first'],
       ['What they told us and what they have tested', 'More relevant outreach'],
       ['Signups nobody has reached yet', 'No good fit is missed'],
       ['Strong signups that went quiet', 'We win them back'],
     ],
   },
-  pipeline: {
-    goal: 'One weekly view of our deals that everyone can trust.',
-    points: [
-      ['Open deals and their value by stage', 'We know what revenue to expect'],
-      ['What moved this week', 'We see progress as it happens'],
-      ['What is at risk, and why', 'We step in before a deal is lost'],
-      ['What counts as an MQL and an SQL', 'Everyone counts leads the same way'],
-    ],
-  },
   timing: {
-    goal: 'Know who to contact today, and why.',
+    goal: 'What we’re working on right now to close as soon as possible, and monitoring account activity.',
     points: [
       ['Spikes and drops in usage', 'We reach out while it still matters'],
       ['Several people at a company using Extend, or a team creating an evaluation set', 'We spot serious interest early'],

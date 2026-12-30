@@ -1,10 +1,9 @@
-import { ME, ACCOUNTS, NO_CONTACT } from './data.js';
+import { ME } from './data.js';
 import { renderMission } from './mission.js';
 import { renderCalculator } from './calculator.js';
 import { renderDeck, renderPager } from './collateral.js';
 import { renderDefect, renderRequest } from './feedback.js';
 import { renderPlg } from './plg.js';
-import { renderPipeline } from './pipeline.js';
 import { renderMatrix } from './matrix.js';
 import { renderAccounts } from './accounts.js';
 import { renderEnrichment } from './enrichment.js';
@@ -17,22 +16,25 @@ import { markIcon, siteLogo, sideMenu, wireMenu } from './sideMenu.js';
 import { whyHtml } from './why.js';
 import { bindToc, bindToTop, openSection } from './toc.js';
 import { assumptionsView } from '../revenue-ops/js/assumptions.js';
-import { PAGES as REVENUE_PAGES, renderRevenue, lookupCustomer } from '../revenue-ops/js/app.js';
+import { PAGES as REVENUE_PAGES, renderRevenue } from '../revenue-ops/js/app.js';
 import { renderTiming } from '../revenue-ops/js/timing.js';
 import { setCompanyLookup } from './companyPanel.js';
 import { searchBox, wireSearch } from './siteSearch.js';
-import { customerDealsAt } from './missionData.js';
-import { associateOf } from './team.js';
+import { companyFacts, openDatabase, setOwner } from './companies.js';
 import { wireStack } from './softwareDialog.js';
 
-// What the company panel shows for an account: its owner and the people mapped there.
-const BY_NAME = new Map([...ACCOUNTS, ...NO_CONTACT].map((a) => [a.name, a]));
-setCompanyLookup((name) => {
-  const a = BY_NAME.get(name);
-  const [deal] = customerDealsAt(name);
-  if (deal) return { owner: associateOf(deal.owner) };
-  if (!a) return lookupCustomer(name);
-  return { owner: a.owner, notStarted: a.kind === 'cold', apiKey: a.apiKey };
+// Every company, on any page, comes from the company database. When someone changes a detail other pages show, or finds
+// more people, the page is drawn again where it was.
+openDatabase();
+function redrawPage(focus) {
+  const at = window.scrollY;
+  render();
+  window.scrollTo(0, at);
+  if (focus) document.querySelector(focus)?.focus({ preventScroll: true });
+}
+setCompanyLookup((name) => companyFacts(name, (n) => { toast(`${n} more people found with Clay (sample data)`); redrawPage(); }), (name, patch) => {
+  const moved = patch.lead && setOwner(name, patch.lead);
+  if (moved || patch.place) redrawPage(document.activeElement?.closest('.ci-inline') && document.activeElement.name ? `.ci-inline [name="${document.activeElement.name}"]` : '');
 });
 
 // The Sales Operations pages, in menu order. Icon colour comes from --icon in css/site.css.
@@ -41,17 +43,13 @@ const VIEWS = {
     label: 'Mission Control', render: renderMission,
     icon: '<circle cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="2.2"/><path d="M11 1.8V6M11 16v4.2M1.8 11H6M16 11h4.2"/>',
   },
-  plg: {
-    label: 'PLG Inbox', render: renderPlg,
-    icon: '<path d="m11 2.5 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9-4.3-4.1 5.9-.8Z"/>',
-  },
   timing: {
     label: 'Timing Engine', render: renderTiming,
     icon: '<circle cx="11" cy="12.5" r="7"/><path d="M11 8.5v4l2.5 1.5M8.5 2.5h5M11 2.5v3"/>',
   },
-  pipeline: {
-    label: 'Weekly Pipeline', render: renderPipeline,
-    icon: '<path d="M3 4h16l-6 7.5V18l-4-2v-4.5Z"/>',
+  plg: {
+    label: 'PLG Inbox', render: renderPlg,
+    icon: '<path d="m11 2.5 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9-4.3-4.1 5.9-.8Z"/>',
   },
   calculator: {
     label: 'Pricing Calculator', render: renderCalculator,

@@ -1,3 +1,4 @@
+import { STATUSES } from '../../js/accountStatus.js';
 // Assumptions on the home page, with the software stack. Each entry is one box; add more to ASSUMPTIONS to grow the list.
 
 import { markIcon } from '../../js/sideMenu.js';
@@ -80,15 +81,17 @@ export const STACK = {
   ],
 };
 
-// The sales process on the home page, in order. The stages are the ones on the Timing Engine's Sales tab.
-// Weekly Pipeline, Accounts, and Performance have their own steps, in js/accountStatus.js.
-const SALES_PROCESS = [
-  { name: 'Engaged', what: 'The prospect responded positively to a cold call, interacted with our social media posts, or attended an event and said they intend to look into it further.' },
-  { name: 'Meeting booked', what: 'The meeting has to be on the calendar, with the right people invited.' },
-  { name: 'Discovery', what: 'The meeting has to be done, with both positive and negative responses tracked. Understand which documents slow them down, how many there are, and how they handle them today.' },
-  { name: 'POC', what: 'Run a short proof of concept on their hardest documents, and agree on the accuracy that would make it a success.' },
-  { name: 'Commercials', what: 'Agree on the plan, how many workspaces they need, the price, and the final terms.' },
-];
+// The sales process on the home page. The stages are the ones every page uses (js/accountStatus.js), and this says what each one means.
+const STAGE_MEANS = {
+  'Active engagement': 'They responded and keep interacting with us, such as replying, visiting the website, or bringing in a colleague. Understand which documents slow them down and how they handle them today.',
+  'Demo meeting': 'Show Extend on their own documents, with the right people in the meeting.',
+  'Created account': 'They created an account and are testing on their own documents. Agree on the accuracy that would make it a success.',
+  'API key generated': 'They created an API key, the strongest sign that someone there is about to build with us.',
+  'Pricing negotiations': 'Agree on the plan, how many workspaces they need, the price, and the terms.',
+  'Commitment to pay': 'They said yes to the price, and the decision maker confirmed it.',
+  'Client signed and closed': 'The contract is signed, and the deal is closed.',
+  'Onboarding and account management': 'Set up their first workspaces, train the team, and stay in touch so they keep growing with us.',
+};
 
 const money = (v) => '$' + Math.round(v).toLocaleString('en-US');
 export const PRICE_TEXT = `${money(priceOf('payg'))} a month for each workspace on ${PLAN_NAMES.payg}, ${money(priceOf('growth'))} on ${PLAN_NAMES.growth}, and ${money(priceOf('enterprise'))} on ${PLAN_NAMES.enterprise}`;
@@ -158,8 +161,8 @@ const stackBox = (n) => box(n, 'Software stack', `
       <div class="as-types">${Object.entries(STACK).map(([type, tools]) => `<section><h4>${type}</h4><ul class="as-stack">${tools.map(([name, what]) => `<li><button type="button" data-tool="${name}" aria-haspopup="dialog"><b>${name}</b>${what}</button></li>`).join('')}</ul></section>`).join('')}</div>`);
 
 const salesBox = (n) => box(n, 'Our sales process', `
-      <ol class="as-stack as-steps">${SALES_PROCESS.map((s) => `<li><b>${s.name}</b>${s.what}</li>`).join('')}</ol>
-      <p class="as-flag">If there is a faster path to a signed contract and onboarding, take it. A prospect can skip any step they don’t need.</p>`);
+      <ol class="as-stack as-steps">${STATUSES.map((s) => `<li><b>${s}</b>${STAGE_MEANS[s]}</li>`).join('')}</ol>
+      <p class="as-flag">If there is a faster path to a signed client, take it. A prospect can skip any step they don’t need.</p>`);
 
 // The two ways a partner can bring us a client, also shown on Referral Tracking.
 export const REFERRAL_ROWS = [

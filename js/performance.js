@@ -191,7 +191,7 @@ export function renderPerformance(el) {
       <p class="mx-foot">${MONTHS[MONTHS.length - 1].name} is still in progress.</p>
     </div>
     <div class="pf-grid three" data-disc-stats></div>
-    <p class="mx-foot" style="max-width:900px">These are the same companies as in How deals move from stage to stage, by the date each meeting was booked. ${EARLIER} includes the clients in Growth Operations. Implementation calls and reviews with signed clients are not included. A security or pricing meeting is credited to whatever earned the deal its discovery meeting. Signal-led means the account was already above Unaware when its discovery meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot. The Analysis Table only counts discovery meetings, and starts on 1 January 2025.</p>
+    <p class="mx-foot" style="max-width:900px">These are the same companies as in How deals move from stage to stage, by the date each meeting was booked. ${EARLIER} includes the clients in Growth Operations. Implementation calls and reviews with signed clients are not included. A discovery meeting is a first meeting or a cold call, and it puts a company at Active engagement. A demo is credited to whatever earned the discovery meeting. Signal-led means the account was already above Unaware when its discovery meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot. The Analysis Table only counts discovery meetings, and starts on 1 January 2025.</p>
   `;
 
   pivot.bind(el);
@@ -318,7 +318,7 @@ function peopleMet(book) {
 }
 
 const SOURCE_NAMES = { 'LinkedIn message': 'LinkedIn messaging' };
-const MEETINGS = { discovery: 'Discovery / cold call', demo: 'Demo', pilot: 'Pilot', all: 'All meetings' };
+const MEETINGS = { discovery: 'Discovery', demo: 'Demo', all: 'All meetings' };
 
 // The options, the chart and the three figures, for the type of meeting and what earned it.
 function drawDiscovery(el) {

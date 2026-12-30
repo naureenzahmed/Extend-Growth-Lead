@@ -1,8 +1,7 @@
 import { save } from './store.js';
 import { openDialog } from './queueDialogs.js';
 
-// What the two kinds of account page share: the PLG Inbox's (plgAccount.js) and the Timing Engine's
-// (revenue-ops/js/timing-account.js). Notes and Watching are kept by company name, so both show the same ones.
+// Parts of the company page (revenue-ops/js/timing-account.js). Notes and Watching are kept by company name.
 export const DAY = 24; // times are in hours before now
 export const dateOf = (h) => new Date(Date.now() - h * 36e5);
 export const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

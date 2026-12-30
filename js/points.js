@@ -13,10 +13,10 @@ export const SCORING = [
 // It sticks to what the card says: no more landing page time than visits, and no answered
 // messages where nobody has reached out. The same company always gets the same answer.
 export function pointsFor(a, total) {
-  const cold = a.kind === 'cold';
+  const cold = a.kind === 'cold' || a.untouched; // nobody has reached out
   const maxPage = a.kind === 'intent' ? Math.min(a.visits, 4) : 4;
   // An API key created in the last 14 days has a row of its own, so it is not counted again here.
-  const api = a.apiKey && !(a.delta && total < a.points) ? 1 : 0;
+  const api = a.apiKey !== undefined && !(a.delta && total < a.points) ? 1 : 0;
   const options = [];
   for (let email = 0; email <= (cold ? 0 : 4); email += 1) {
     for (let linkedin = 0; linkedin <= (cold ? 0 : 4); linkedin += 1) {

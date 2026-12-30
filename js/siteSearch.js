@@ -2,7 +2,6 @@ import { ACCOUNTS, CONTACTS, NO_CONTACT } from './data.js';
 import { SIGNUPS } from './plgData.js';
 import { TABS, everyAccount } from '../revenue-ops/js/timing-data.js';
 import { CUSTOMERS } from '../revenue-ops/js/customers.js';
-import { anonName } from './names.js';
 import { esc } from './accountPage.js';
 
 // The search box at the top of the side menu, on every page. It lists every company, person and page that matches, wherever
@@ -20,9 +19,8 @@ function collect(sections) {
   for (const c of CUSTOMERS) add(c.company, { note: 'Customer · Growth Operations', company: c.company });
   for (const a of [...ACCOUNTS, ...NO_CONTACT]) add(a.name, { note: `Accounts · ${a.owner}`, company: a.name });
   const pages = [{ name: 'Home', note: 'Page', href: '#home' }, ...sections.flatMap((s) => Object.entries(s.pages).map(([k, p]) => ({ name: p.label, note: `Page · ${s.label}`, href: `#${s.key}-${k}` })))];
-  // People have two sample names, and which one shows depends on the page, so both find them.
-  const people = CONTACTS.map((c) => ({ name: anonName(c.id), also: c.name, note: `${c.title} at ${c.company}`, ...(({ href, company }) => ({ href, company }))(seen.get(c.company)) }));
-  return [...pages, ...seen.values(), ...people].map((x) => ({ ...x, key: `${x.name} ${x.also || ''}`.toLowerCase() }));
+  const people = CONTACTS.map((c) => ({ name: c.name, note: `${c.title} at ${c.company}`, ...(({ href, company }) => ({ href, company }))(seen.get(c.company)) }));
+  return [...pages, ...seen.values(), ...people].map((x) => ({ ...x, key: x.name.toLowerCase() }));
 }
 
 export const searchBox = (value = '') => `

@@ -15,10 +15,15 @@ function readAll() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
 }
 
+// The details typed for each company in this browser, by name. Other pages follow the owner and the state.
+let typed;
+export const savedAbouts = () => (typed ||= Object.fromEntries(Object.entries(isShared ? {} : readAll()).map(([k, v]) => [k, v.about || {}])));
+
 function openLocal(name, onChange) {
   const read = () => ({ about: {}, added: [], ...readAll()[name] });
   const write = (data) => {
     localStorage.setItem(KEY, JSON.stringify({ ...readAll(), [name]: data }));
+    savedAbouts()[name] = data.about;
     onChange({ ...data, state: 'ready' });
   };
   onChange({ ...read(), state: 'ready' });
@@ -75,6 +80,7 @@ function openShared(name, onChange) {
       gotAbout = true;
       exists = snap.exists;
       now.about = snap.data() || {};
+      savedAbouts()[name] = now.about;
       settle();
       tell();
     }, lost));

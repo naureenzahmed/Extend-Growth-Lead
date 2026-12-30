@@ -7,6 +7,12 @@
 .mc-card small { font-size: 13px; color: var(--muted); }
 .mc-card.main-one { background: #f5f8ff; border-color: #c3d3f3; }
 .mc-card.main-one b { color: #3f52d4; }
+.mc-card small { line-height: 1.6; }
+.mc .pd { margin-top: 26px; }
+.mc .mc-h2 { margin: 28px 0 14px; }
+.mc .wp-stages { min-width: 860px; }
+.mc .table-wrap:has(.wp-stages) { margin-bottom: 26px; }
+.mc-stage .plg-chip { display: table; margin-top: 5px; }
 .mc .mc-tabs button { flex: 1 1 0; }
 .mc-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 20px; }
 .mc-filters .plg-menu { min-width: 0; font-family: inherit; }

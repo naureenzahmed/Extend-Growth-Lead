@@ -1,18 +1,11 @@
 import { DEALS, BANT, DEAL_STAGES, REPS, ME, AREA_NAMES } from './data.js';
-import { companySample } from './companyPanel.js';
+import { placeOf } from './companyPanel.js';
 
 const PIPELINES = { live: 'Live pipeline', won: 'Closed won', lost: 'Closed lost', all: 'All deals' };
-const REACHED = { '': 'Any stage', Scoping: 'Scoping or later', Pricing: 'Pricing or later', Legal: 'Legal' };
+const REACHED = { '': 'Any stage', ...Object.fromEntries(DEAL_STAGES.slice(1).map((s) => [s, `${s} or later`])) };
 const SMALL = 10; // Below this many deals, show counts instead of a percentage.
 
 const ui = { pipeline: 'live', book: 'everyone', area: '', reached: '' };
-
-// Where a company is, as its panel shows it.
-const places = new Map();
-function stateOf(name) {
-  if (!places.has(name)) places.set(name, companySample(name).about.place);
-  return places.get(name);
-}
 
 function deals(search) {
   return DEALS.filter((d) => (ui.pipeline === 'all' || d.pipeline === ui.pipeline)
@@ -55,7 +48,7 @@ export function renderQualification(el, { search }) {
 
   const reps = REPS.map((r) => ({ r, d: answered.filter((x) => x.rep === r) })).filter((x) => x.d.length);
   const byState = new Map();
-  answered.forEach((d) => { const at = stateOf(d.name); byState.set(at, [...(byState.get(at) || []), d]); });
+  answered.forEach((d) => { const at = placeOf(d.name); byState.set(at, [...(byState.get(at) || []), d]); });
   const states = [...byState].map(([i, d]) => ({ i, d })).sort((x, y) => y.d.length - x.d.length);
 
   const sel = (key, label, options) => `
