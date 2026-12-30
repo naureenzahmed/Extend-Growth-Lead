@@ -135,7 +135,14 @@ const needHtml = () => NEEDS.map((k) => `
   </div>`).join('');
 
 const pagesHtml = () => Object.entries(PAID).map(([k, f]) => `
-  <label class="q-field">${f.name}<input class="q-input" type="number" inputmode="numeric" name="pages" data-page="${k}" min="0" max="${MOST_PAGES}" step="1000" placeholder="0" value="${ui.pages[k] || ''}" /></label>`).join('');
+  <label class="q-field">${f.name}<input class="q-input" type="number" inputmode="numeric" name="pages" data-page="${k}" min="0" max="${MOST_PAGES}" step="1000" placeholder="0" value="${ui.pages[k] || ''}" /><small data-credits="${k}"></small></label>`).join('');
+
+// The credits for everything above, under the features. Without pages, it is the credits typed for each workspace.
+function estimateHtml() {
+  const total = hasPages() ? usageOf(ui.picked, ui.pages).credits : ui.workspaces * ui.credits;
+  return `<span>Total credit estimate</span><b>${count(total, 'credit')} a month</b>
+    <span>${count(creditsNow(), 'credit')} for each workspace, ${count(total * 12, 'credit')} a year</span>`;
+}
 
 function costHtml() {
   if (!anyPicked()) return '<p>Pick a feature to see what it costs.</p>';
@@ -198,7 +205,8 @@ export function renderCalculator(el, { toast }) {
           <label class="q-field">${label}<input class="q-input" type="number" inputmode="numeric" name="${k}" min="${min}" max="${max}" step="${step}" value="${ui[k]}" /><small data-hint="${k}">${hint}</small></label>`).join('')}
           <fieldset class="pc-pages"><legend>Pages they expect each month, for each feature</legend>
             <div>${pagesHtml()}</div>
-            <small>Across all workspaces. We work out the credits from these. Leave them empty to type the credits yourself.</small></fieldset>
+            <small>Across all workspaces. We work out the credits from these. Leave them empty to type the credits yourself.</small>
+            <div class="pc-est" data-estimate aria-live="polite"></div></fieldset>
         </div>
         ${head('Features')}
         <p class="pc-intro">Pick the ones they are interested in. Prices are per 1,000 pages, at the public price.</p>
@@ -208,11 +216,13 @@ export function renderCalculator(el, { toast }) {
               <p>These depend on the plan. Click a box to see what it means, and check it if they need it. If it starts at a higher plan, we suggest that plan.</p>
               <div class="pc-boxes">${needHtml()}</div></details>
           </div>
-          <div class="plg-detail pc-cost"><div data-cost aria-live="polite"></div></div>
+          <div class="pc-side">
+            <div class="plg-detail pc-cost"><div data-cost aria-live="polite"></div></div>
+            ${head('Price on each plan')}
+            <div data-plans></div>
+          </div>
         </div>
       </form>
-      ${head('Price on each plan')}
-      <div data-plans></div>
       <div class="pc-ask">${head('Common Pricing Questions')}</div>
       ${chatHtml()}
       ${head('Compare the plans')}
@@ -236,6 +246,12 @@ export function renderCalculator(el, { toast }) {
     at('[data-hint=credits]').textContent = hasPages() ? 'Worked out from the pages below' : FIELDS.credits[1];
     at('[data-quote]').innerHTML = quoteHtml();
     at('[data-cost]').innerHTML = costHtml();
+    at('[data-estimate]').innerHTML = estimateHtml();
+    const lines = hasPages() ? usageOf(ui.picked, ui.pages).lines : [];
+    for (const k of Object.keys(PAID)) {
+      const l = lines.find((x) => x.key === k && x.pages);
+      at(`[data-credits="${k}"]`).textContent = l ? `${count(l.credits, 'credit')}${l.added ? ', runs automatically' : ''}` : '';
+    }
     at('[data-plans]').innerHTML = plansHtml();
     for (const k of Object.keys(PAID)) at(`[data-rate="${k}"]`).textContent = rateOf(k, at(`[data-key="${k}"]`).value).thousand;
     for (const k of NEEDS) at(`[data-need="${k}"]`).textContent = planText(k, planNow());

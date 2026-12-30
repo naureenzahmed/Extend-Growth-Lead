@@ -45,11 +45,20 @@
 .pc-intro { margin: -8px 0 14px; font-size: 15px; color: var(--muted); }
 .pc-pages { grid-column: 1 / -1; min-width: 0; width: 100%; border: 0; border-top: 1px solid var(--line); margin: 0; padding: 18px 0 0; }
 .pc-pages legend { float: left; width: 100%; font-size: 15px; font-weight: 500; padding: 0; margin-bottom: 14px; }
-.pc-pages > div { clear: both; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin-bottom: 10px; }
+.pc-pages > div:first-of-type { clear: both; display: grid; align-items: start; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 14px; margin-bottom: 10px; }
+/* The total credit estimate, under the features. */
+.pc-est { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-top: 16px; padding: 14px 18px; border-radius: 8px; background: #f5f8ff; font-size: 15px; color: var(--muted); }
+.pc-est b { font-size: 22px; font-weight: 500; color: var(--text); }
 .pc-fields input:read-only { background: #f1f0ee; }
 /* The features, each with what it means folded under it. */
-.pc-split { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.pc-split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .pc-split .plg-detail { margin: 0; }
+/* What a page costs, with the plans under it. The plans go under each other when there is no room side by side. */
+.pc-side { min-width: 0; }
+.pc-side .plg-sec { margin-top: 24px; }
+.pc-side .pc-plans { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+.pc-side .pc-plan { padding: 16px; }
+.pc-side .pc-plan b { font-size: 28px; }
 .pc-feat { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(150px, auto); align-items: center; gap: 8px 16px; padding: 14px 22px; }
 .pc-feat + .pc-feat { border-top: 1px solid var(--line); }
 .pc-feat label { display: flex; align-items: center; gap: 12px; cursor: pointer; }
