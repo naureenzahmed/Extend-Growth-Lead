@@ -2,7 +2,7 @@ import { CREDITS_PER_WORKSPACE, PLANS, PRICING, commitmentOf, creditPriceOf, cre
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { esc, head } from './accountPage.js';
 import { startPager } from './collateral.js';
-import { BY_PLAN, EVERY_PLAN, NEEDS, PAID, costOf, lower, needsText, onPlan, pagesText, pickedText, planText, rateOf, suggested, usageOf } from './pricingFeatures.js';
+import { BY_PLAN, EVERY_PLAN, NEEDS, PAID, costOf, firstPlan, lower, needsText, onPlan, pagesText, pickedText, planText, rateOf, reaches, requires, suggested, usageOf } from './pricingFeatures.js';
 import { bindChat, chatHtml } from './pricingChat.js';
 import { openDialog } from './queueDialogs.js';
 import { whyHtml } from './why.js';
@@ -21,7 +21,10 @@ const MOST_PAGES = 100000000;
 const number = (n) => n.toLocaleString('en-US');
 const count = (n, one) => `${number(n)} ${n === 1 ? one : `${one}s`}`;
 
-const planNow = () => ui.plan || suggested(ui.workspaces, ui.needs);
+const best = () => suggested(ui.workspaces, ui.needs, creditsNow());
+const reached = (plan) => reaches(plan, ui.workspaces * creditsNow());
+// The plan they picked, unless the usage has dropped under its minimum since.
+const planNow = () => (ui.plan && reached(ui.plan) ? ui.plan : best());
 // Once they give us the pages they expect, those set the credits instead of the number typed.
 const hasPages = () => Object.keys(ui.pages).length > 0;
 const creditsNow = () => (hasPages() ? Math.ceil(usageOf(ui.picked, ui.pages).credits / ui.workspaces) : ui.credits);
@@ -44,8 +47,7 @@ function quoteHtml() {
   const blank = hasPages() ? Object.keys(ui.picked).filter((k) => !usageOf(ui.picked, ui.pages).lines.find((l) => l.key === k).pages) : [];
   const notes = [
     ...(blank.length ? [`No pages entered for ${blank.map((k) => PAID[k].name).join(', ')}, so the price leaves ${blank.length === 1 ? 'it' : 'them'} out.`] : []),
-    ...missing.map((k) => `${BY_PLAN[k].name}: ${lower(planText(k, plan))}, so it is not part of this quote.`),
-    ...(q.year < least ? [`This is less than the minimum commitment of ${commitmentOf(plan)}.`] : []),
+    ...missing.map((k) => `${BY_PLAN[k].name}: ${lower(planText(k, plan))}, so it is not part of this quote.${reached(PLANS[firstPlan(k)]) ? '' : ` ${PLAN_NAMES[PLANS[firstPlan(k)]]}: ${lower(requires(PLANS[firstPlan(k)]))}.`}`),
   ];
   return `
     <div class="pc-main">
@@ -162,19 +164,21 @@ function costHtml() {
 }
 
 function plansHtml() {
-  const best = suggested(ui.workspaces, ui.needs);
+  const top = best();
   const plan = planNow();
   return `
     <div class="pc-plans" role="group" aria-label="Plan">${PLANS.map((p) => {
       const x = quote(p);
-      return `<button type="button" class="pc-plan ${p === plan ? 'on' : ''}" data-plan="${p}" aria-pressed="${p === plan}">
-        <span class="pc-name">${PLAN_NAMES[p]}${p === best ? '<span class="plg-chip done">Suggested</span>' : ''}</span>
+      const off = !reached(p);
+      return `<button type="button" class="pc-plan ${p === plan ? 'on' : ''} ${off ? 'off' : ''}" data-plan="${p}" aria-pressed="${p === plan}" ${off ? 'aria-disabled="true"' : ''}>${off ? `
+        <span class="pc-pop">${requires(p)}</span>` : ''}
+        <span class="pc-name">${PLAN_NAMES[p]}${p === top ? '<span class="plg-chip done">Suggested</span>' : ''}</span>
         <span class="pc-who">${PRICING[p].who}</span>
         <b>${money(x.month)}</b><span>a month</span>
         <span class="pc-year">${money(x.year)} a year</span>
         <span>${creditText(p)} per credit${PRICING[p].most ? `, ${PRICING[p].rate}` : ''}</span>
         <span>${PRICING[p].least ? `Minimum of ${commitmentOf(p)}` : 'No minimum commitment'}</span>
-        <span class="pc-saves">${x.saves > 0.5 ? `Saves ${money(x.saves)} a year` : p === 'payg' ? PRICING.payg.rate : 'Same price'}</span></button>`;
+        <span class="pc-saves">${off ? '' : x.saves > 0.5 ? `Saves ${money(x.saves)} a year` : p === 'payg' ? PRICING.payg.rate : 'Same price'}</span></button>`;
     }).join('')}</div>
     <div class="plg-detail"><h3>Included with ${PLAN_NAMES[plan]}</h3><div class="as-includes">${includedHtml(plan)}</div></div>`;
 }
@@ -213,7 +217,7 @@ export function renderCalculator(el, { toast }) {
         <div class="pc-split">
           <div class="plg-list">${paidHtml()}
             <details class="pc-adv" data-toc="Advanced features" open><summary>Advanced features</summary>
-              <p>These depend on the plan. Click a box to see what it means, and check it if they need it. If it starts at a higher plan, we suggest that plan.</p>
+              <p>These depend on the plan. Click a box to see what it means, and check it if they need it. If it starts at a higher plan, we suggest that plan once they reach its minimum spend.</p>
               <div class="pc-boxes">${needHtml()}</div></details>
           </div>
           <div class="pc-side">
@@ -259,6 +263,8 @@ export function renderCalculator(el, { toast }) {
   at('[data-plans]').addEventListener('click', ({ target }) => {
     const b = target.closest('[data-plan]');
     if (!b) return;
+    // Under its minimum, a plan cannot be picked. A tap shows why, as hovering does.
+    if (b.classList.contains('off')) { b.classList.add('show'); setTimeout(() => b.classList.remove('show'), 2600); return; }
     ui.plan = b.dataset.plan;
     draw();
     at(`[data-plan="${ui.plan}"]`).focus({ preventScroll: true });

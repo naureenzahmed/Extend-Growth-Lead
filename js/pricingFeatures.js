@@ -1,4 +1,4 @@
-import { CREDIT_PRICE, PLANS } from '../revenue-ops/js/assumptions.js';
+import { CREDITS_PER_WORKSPACE, CREDIT_PRICE, PLANS, PRICING, creditPriceOf } from '../revenue-ops/js/assumptions.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 
 // What Extend charges for, what each feature means, and which plan it comes with. The prices and the plans are the ones
@@ -132,7 +132,7 @@ export const BY_PLAN = {
   access: { name: 'Advanced RBAC, SSO, and SAML', pick: true, plans: [false, false, true], what: 'People sign in with their work account (SSO and SAML), and you decide what each role can see and do (RBAC).' },
 };
 export const NEEDS = Object.keys(BY_PLAN).filter((k) => BY_PLAN[k].pick);
-const firstPlan = (key) => BY_PLAN[key].plans.findIndex(Boolean);
+export const firstPlan = (key) => BY_PLAN[key].plans.findIndex(Boolean);
 export const onPlan = (key, plan) => BY_PLAN[key].plans[PLANS.indexOf(plan)];
 // Included, Add-on, Starts at Growth
 export function planText(key, plan) {
@@ -142,10 +142,17 @@ export function planText(key, plan) {
 export const lower = (s) => s[0].toLowerCase() + s.slice(1);
 export const needsText = (needs, plan) => needs.map((k) => `${BY_PLAN[k].name}${onPlan(k, plan) === true ? '' : ` (${lower(planText(k, plan))})`}`).join('; ');
 
+// Whether these credits a month add up to the plan's minimum commitment within 12 months, at that plan's price.
+export const reaches = (plan, credits) => credits * creditPriceOf(plan) * 12 >= PRICING[plan].least - 1e-6;
+export const requires = (plan) => `Requires $${PRICING[plan].least.toLocaleString('en-US')} in credit spend`;
+
 // ASSUMPTION: the plan we suggest, by how many workspaces they need. A feature that starts at a higher plan moves it up.
-export function suggested(workspaces, needs = []) {
+// A plan is never suggested when they would not reach its minimum, so it then moves down to the highest one they reach.
+// credits is for each workspace, a month.
+export function suggested(workspaces, needs = [], credits = CREDITS_PER_WORKSPACE) {
   const bySize = workspaces <= 1 ? 0 : workspaces < 10 ? 1 : 2;
-  return PLANS[Math.max(bySize, ...needs.map(firstPlan))];
+  const top = Math.max(bySize, ...needs.map(firstPlan));
+  return PLANS.slice(0, top + 1).findLast((p) => reaches(p, workspaces * credits));
 }
 
 /* ---------- Features on every plan ---------- */
