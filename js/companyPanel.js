@@ -6,6 +6,7 @@ import { isShared, openStore } from './companyStore.js';
 // The company panel. It slides in from the right wherever a company name is clicked, in both
 // Sales Operations and Growth Operations. Use companyLink() to make a name clickable.
 // A button with data-company and data-glow="workspaces" opens it at the customer's workspaces, with that section glowing.
+// peekOnHover() opens the same panel when the mouse rests on a company, without dimming the page.
 // showOnPage() draws the same details as a section of an account page.
 // Starting details are made up. Edits and added activities go to companyStore.js.
 
@@ -311,7 +312,7 @@ function makePanel(panel, inline = false) {
 
   function build() {
     // A press that starts on the backdrop closes it; dragging out of a field does not.
-    panel.addEventListener('mousedown', (e) => { if (e.target === panel && !inline) closePanel(); });
+    panel.addEventListener('mousedown', (e) => { if (e.target === panel && !inline && !peek) closePanel(); });
 
     panel.addEventListener('click', async (e) => {
       if (e.target.closest('.ci-close')) { closePanel(); return; }
@@ -380,11 +381,11 @@ function makePanel(panel, inline = false) {
     });
 
     // Covers the Escape key. The event can arrive late, after the panel has been opened again.
-    panel.addEventListener('close', () => { if (!panel.open) finish(); });
+    panel.addEventListener('close', () => { if (!panel.open) { finish(); if (!inline) { peek = ''; inUse = false; } } });
   }
 
   function show(name, glow) {
-    if (panel.open) return;
+    if (panel.open && !peek) return;
     finish();
     current = { name, ...companySample(name), workspaces: lookup(name)?.workspaces?.() };
     closed = new Set();
@@ -392,7 +393,10 @@ function makePanel(panel, inline = false) {
     unsaved = {};
     data = { about: {}, added: [], state: 'loading' };
     panel.innerHTML = panelHtml();
-    if (!inline) {
+    if (peek && !inline) {
+      panel.setAttribute('open', ''); // show() would move the keyboard into it
+      panel.scrollTop = 0;
+    } else if (!inline) {
       panel.showModal();
       panel.scrollTop = 0;
       panel.querySelector('.ci-close').focus();
@@ -412,7 +416,8 @@ function makePanel(panel, inline = false) {
 
 // The pop-up, made the first time it is opened.
 let dialog = null, popup = null;
-export function openCompany(name, glow) {
+let peek = ''; // the company shown because the mouse is on it
+function makeDialog() {
   if (!dialog) {
     dialog = document.createElement('dialog');
     dialog.className = 'ci-panel';
@@ -420,8 +425,58 @@ export function openCompany(name, glow) {
     document.body.appendChild(dialog);
     popup = makePanel(dialog);
   }
+}
+export function openCompany(name, glow) {
+  makeDialog();
+  endPeek();
   popup.show(name, glow);
 }
+
+/* ---------- On hover ---------- */
+const OPEN_AFTER = 250; // so passing over a name on the way somewhere else does not open it
+const CLOSE_AFTER = 400;
+let resting = '', opening = 0, closing = 0, inUse = false;
+
+function endPeek() {
+  clearTimeout(opening);
+  clearTimeout(closing);
+  opening = closing = 0;
+  if (!peek) return;
+  popup.closePanel();
+  peek = '';
+}
+
+// nameAt(event) gives the company under the mouse in box, or ''. The panel follows the mouse from company to company,
+// and closes once it leaves both box and panel. After a click inside it, it stays until it is closed or something else is clicked.
+export function peekOnHover(box, nameAt) {
+  box.addEventListener('pointermove', (e) => {
+    const name = e.pointerType === 'mouse' ? nameAt(e) : '';
+    if (name === resting) return;
+    resting = name;
+    clearTimeout(opening);
+    if (!name || name === peek || inUse || (dialog?.open && !peek)) return;
+    opening = setTimeout(() => {
+      if (!box.isConnected || (dialog?.open && !peek)) return;
+      makeDialog();
+      peek = name;
+      popup.show(name);
+    }, OPEN_AFTER);
+  });
+  box.addEventListener('pointerleave', () => { resting = ''; clearTimeout(opening); });
+  box.dataset.peek = '';
+}
+document.addEventListener('pointermove', (e) => {
+  if (!peek) return;
+  if (inUse || dialog.contains(e.target) || e.target.closest?.('[data-peek]')) { clearTimeout(closing); closing = 0; }
+  else closing ||= setTimeout(() => { inUse = false; endPeek(); }, CLOSE_AFTER);
+});
+document.addEventListener('pointerdown', (e) => {
+  if (!peek) return;
+  inUse = dialog.contains(e.target);
+  if (!inUse) endPeek();
+});
+document.addEventListener('focusin', (e) => { if (peek && dialog.contains(e.target)) inUse = true; });
+document.addEventListener('keydown', (e) => { if (peek && e.key === 'Escape') endPeek(); });
 
 // The same details as part of a page. Edits here and in the pop-up are the same ones.
 let onPage = null;
@@ -436,4 +491,4 @@ document.addEventListener('click', (e) => {
   const link = e.target.closest('[data-company]');
   if (link) openCompany(link.dataset.company, link.dataset.glow);
 });
-window.addEventListener('hashchange', () => { if (dialog?.open) popup.closePanel(); closeOnPage(); });
+window.addEventListener('hashchange', () => { endPeek(); if (dialog?.open) popup.closePanel(); closeOnPage(); });

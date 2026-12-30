@@ -148,6 +148,7 @@ body :is(.main, .home) { padding-bottom: 110px; } /* so the button never covers 
   background: var(--card); color: var(--text); border-radius: 8px 0 0 8px; box-shadow: -12px 0 40px rgba(0,0,0,.14);
 }
 .ci-panel[open] { animation: ci-in .22s ease-out; }
+.ci-panel:not(:modal) { z-index: 60; }
 .ci-panel::backdrop { background: rgba(28, 25, 23, .3); }
 @keyframes ci-in { from { transform: translateX(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ci-panel[open] { animation: none; } }

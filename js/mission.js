@@ -5,9 +5,11 @@ import { load } from './store.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { dropdown, wireDropdowns } from './dropdown.js';
 import { whyHtml } from './why.js';
+import { peekOnHover } from './companyPanel.js';
 
 // Mission Control: every open deal, in three tabs. Clicking a column heading sorts by it, and clicking it
-// again turns the order around. Clicking a deal opens the company's page.
+// again turns the order around. Clicking a deal opens the company's page, and
+// resting the mouse on its name opens the company panel, the one on the Priority Lead List.
 const TABS = { sales: 'Sales', expansion: 'Expansion', renewals: 'Renewals' };
 const NONE = 'none'; // the filter for deals where something is not filled in yet
 const STALE_DAYS = 14; // two weeks without anything moving, and the deal is flagged
@@ -61,7 +63,7 @@ const dash = '<span class="mc-none" aria-label="Not set">—</span>';
 
 function rowHtml(d) {
   return `
-    <tr>
+    <tr data-co="${d.company}">
       <td><div class="mc-deal"><span class="plg-face sq" style="background:${d.color}" aria-hidden="true">${d.company[0]}</span>
         <div><a class="mc-name" href="#sales-timing-${d.slug}" data-open="${d.slug}">${dealTitle(d)}</a><span>${d.owner}${d.apiKey ? ' · <em class="plg-chip key" title="They created an API key, the strongest sign they want to buy">API key</em>' : ''}</span></div></div></td>
       <td class="mc-acv">${money(d.acv)}</td>
@@ -140,6 +142,11 @@ export function renderMission(el, { search, toast }) {
   on('data-flag', (k) => set({ flag: ui.flag === k ? '' : k }, `[data-flag="${k}"]`));
   on('data-more', () => { ui.limit += PAGE; redraw(); });
   on('data-clear', () => set({ owner: '', stage: '', contract: '', size: '', persona: '', use: '', flag: '' }, '[data-menu="owner"]'));
+  // Only the Deal column opens the panel. The rest of the row is on the way to it.
+  peekOnHover(el.querySelector('.mc-table'), (e) => {
+    const row = e.target.closest('tr[data-co]');
+    return row && e.clientX < row.cells[0].getBoundingClientRect().right ? row.dataset.co : '';
+  });
   on('data-open', (slug) => { opened.slug = slug; });
   wireDropdowns(el, (key, value) => set({ [key]: value, ...(key === 'stage' ? { tab: tabFor(value) } : {}) }, `[data-menu="${key}"]`));
 }
