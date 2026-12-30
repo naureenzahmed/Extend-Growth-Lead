@@ -2,7 +2,7 @@ import { slotById, fmtDate } from './data.js';
 import { rng } from './rng.js';
 import { SCORING, pointsFor } from './points.js';
 
-// The pop-ups behind the Queue's buttons: Call, Email sequence, LinkedIn, Snooze and points,
+// The pop-ups behind the buttons on a lead: Call, Email sequence, LinkedIn, Snooze and points,
 // the buying committee on Accounts, and each rep's weekly run on Enrichment and Sequencing.
 // Each calls onContinue with what was picked, and does nothing if it is closed instead.
 

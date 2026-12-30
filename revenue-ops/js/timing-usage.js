@@ -67,11 +67,15 @@ function visitsOf(a) {
   const returned = a.signals.find((s) => s.what === RETURNED);
   if (signal) add(signal.h, Number(signal.detail.match(/(\d+) visit/)?.[1] || 1), signal.detail);
   else if (returned) add(returned.h, 1, 'pricing page');
-  // Accounts and the Priority Lead List say how many visits these companies made in the last 30 days.
+  // The lead profile says how many visits these companies made in the last 30 days.
   else if (a.account?.visits) add(Math.max(1, (Date.now() - a.account.lastVisit) / 36e5), a.account.visits, a.account.highIntent ? 'pricing page' : 'blog');
   if (!returned && !a.signup && (a.customer || a.deal) && r() < 0.6) add((35 + r() * 30) * DAY, 1 + Math.floor(r() * 2), 'other');
   return visits;
 }
+
+// The plan a company is on now, by its key in customer-list.js. A customer is on the one for its size. Anyone else who has
+// used credits is on Pay As You Go, and '' is a company that has not used any. Mission Control shows it too.
+export const currentPlan = (a, weeks) => (a.customer ? planFor(a.size) : a.signup || (weeks || weeksOf(a, 0, 'payg')).some(Boolean) ? 'payg' : '');
 
 export function usageOf(a, deals) {
   const plan = planFor(a.size);
@@ -90,7 +94,7 @@ export function usageOf(a, deals) {
       ['Last 4 weeks', `${int(month)} credits, ${dollars(month * creditPriceOf(plan))}`], ['Last invoice', `${dollars(yearly / 12)}, paid ${day(invoice)}`],
       ['Minimum commitment', commitmentOf(plan)], ...(renewal ? [['Renews', `${renewal.close.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}, ${dollars(renewal.acv)} a year`]] : []),
     ] : [
-      ['Plan', all ? PLAN_NAMES.payg : 'None yet'], ['Last 4 weeks', all ? `${int(month)} credits` : 'No credits used'],
+      ['Plan', PLAN_NAMES[currentPlan(a, weeks)] || 'None yet'], ['Last 4 weeks', all ? `${int(month)} credits` : 'No credits used'],
       ['Free credits', all >= FREE ? 'All 10,000 used' : `${int(all)} of 10,000 used`], ['Paid so far', dollars(paid * creditPriceOf('payg'))],
     ];
   return { weeks, change, now, month, billing, visits: visitsOf(a) };

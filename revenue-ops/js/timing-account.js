@@ -9,7 +9,7 @@ import { stageChip } from './timing.js';
 import { usageOf, usageSections } from './timing-usage.js';
 
 // The page behind every company on the Timing Engine: its deals, signals, billing, usage, website visits, calls and what the team said about it.
-// A company with a deal on Mission Control also has its Priority Lead List card, and what the company pop-up shows.
+// A company with a deal on Mission Control also has its lead profile, and what the company pop-up shows.
 const money = (v) => `$${v.toLocaleString('en-US')}`;
 
 export function renderTimingAccount(el, a, { toast }) {

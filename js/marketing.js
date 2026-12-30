@@ -11,7 +11,7 @@ import { whyHtml } from './why.js';
 
 // The Marketing pages: Socials Engagement, Ad Campaigns, Landing Page Interactions, and Conferences & External Events.
 // Post interactions and page visits are the ones in history.js, and meetings are the ones in meetings.js, so
-// they match Performance and the Priority Lead List.
+// they match Performance and the lead profiles.
 // SAMPLE DATA: which post, page or campaign each one belongs to, the ad spend, and every event are made up.
 
 const PAGE = 15;
@@ -213,7 +213,7 @@ export function renderAds(el) {
 
 /* ---------- Landing Page Interactions ---------- */
 
-// high marks the pages that count as a high-intent view on the Priority Lead List.
+// high marks the pages that count as a high-intent view on a company’s lead profile.
 const LANDING = [
   { name: 'Pricing', high: true, weight: 60 },
   { name: 'Website signup page', high: true, weight: 40 },
@@ -231,7 +231,7 @@ let visits;
 const visitEvents = () => (visits ??= history().flatMap(({ account, events }) => {
   const r = rng(`landing-${account.name}`);
   const mine = events.filter((e) => e.what === 'visits').sort((a, b) => b.day - a.day);
-  // The last 30 days follow what the Priority Lead List says about the company: its high-intent views, and the
+  // The last 30 days follow what the lead profile says about the company: its high-intent views, and the
   // visits over 10 seconds that earned it points.
   const recent = account.kind === 'intent' ? mine.filter((e) => e.day > LAST_DAY - 30) : [];
   const stayed = recent.length ? pointsFor(account, account.points).page : 0;
@@ -268,7 +268,7 @@ export function renderLanding(el) {
       ['Share that stayed', (g) => pct(g.list.filter((e) => e.stayed).length, g.list.length)],
     ])}
     ${companiesSection('Companies visiting most', 'Who is looking at us, so we can reach out while they are interested.', rows, 'Visits', [['High-intent views', (f) => int(f.list.filter((e) => HIGH.has(e.page)).length)]])}
-    <p class="mx-foot">Sample data. These are the same visits as on the Priority Lead List and in the Analysis Table on Performance.</p>`,
+    <p class="mx-foot">Sample data. These are the same visits as on each company’s lead profile and in the Analysis Table on Performance.</p>`,
     };
   });
 }

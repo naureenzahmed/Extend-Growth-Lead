@@ -2,6 +2,8 @@ import { TODAY } from './data.js';
 import { ACV_SIZES, PERSONAS, USES, acvSize, dealTitle, opened } from './missionData.js';
 import { openDeals } from './openDeals.js';
 import { load } from './store.js';
+import { everyAccount } from '../revenue-ops/js/timing-data.js';
+import { currentPlan } from '../revenue-ops/js/timing-usage.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { dropdown, wireDropdowns } from './dropdown.js';
 import { whyHtml } from './why.js';
@@ -9,7 +11,7 @@ import { peekOnHover } from './companyPanel.js';
 
 // Mission Control: every open deal, in three tabs. Clicking a column heading sorts by it, and clicking it
 // again turns the order around. Clicking a deal opens the company's page, and
-// resting the mouse on its name opens the company panel, the one on the Priority Lead List.
+// resting the mouse on its name opens the company panel (companyPanel.js).
 const TABS = { sales: 'Sales', expansion: 'Expansion', renewals: 'Renewals' };
 const NONE = 'none'; // the filter for deals where something is not filled in yet
 const STALE_DAYS = 14; // two weeks without anything moving, and the deal is flagged
@@ -30,6 +32,7 @@ const order = (list) => (value) => (value ? list.indexOf(value) : null);
 const COLUMNS = {
   deal: ['Deal', (d) => dealTitle(d), false],
   acv: ['ACV', (d) => d.acv, true],
+  plan: ['Current plan', (d) => (d.plan ? CONTRACTS.indexOf(d.plan) : null), true],
   forecast: ['Forecast', (d) => CONTRACTS.indexOf(d.contract), true],
   close: ['Close', (d) => d.close.getTime(), false],
   stage: ['Stage', (d) => STAGES[ui.tab].indexOf(d.stage), false],
@@ -67,6 +70,7 @@ function rowHtml(d) {
       <td><div class="mc-deal"><span class="plg-face sq" style="background:${d.color}" aria-hidden="true">${d.company[0]}</span>
         <div><a class="mc-name" href="#sales-timing-${d.slug}" data-open="${d.slug}">${dealTitle(d)}</a><span>${d.owner}${d.apiKey ? ' · <em class="plg-chip key" title="They created an API key, the strongest sign they want to buy">API key</em>' : ''}</span></div></div></td>
       <td class="mc-acv">${money(d.acv)}</td>
+      <td class="mc-forecast">${d.plan ? `<span class="plg-chip ${d.plan}">${PLAN_NAMES[d.plan]}</span>` : '<span class="mc-none">None yet</span>'}</td>
       <td class="mc-forecast"><span class="plg-chip ${d.contract}">${PLAN_NAMES[d.contract]}</span><small>${acvSize(d.acv)}</small></td>
       <td class="mc-close ${thisQuarter(d) ? 'soon' : ''}">${shortDate(d.close)}${isLate(d) ? '<span class="plg-chip surge">Past close date</span>' : ''}</td>
       <td class="mc-stage"><i class="${DOT[d.stage] || ''}"></i>${d.stage}</td>
@@ -81,6 +85,9 @@ export function renderMission(el, { search, toast }) {
   opened.slug = '';
   const is = (key, value) => !ui[key] || (ui[key] === NONE ? !value : ui[key] === value);
   const DEALS = openDeals(load());
+  // The plan each company is on today, the same one as under Billing on its page.
+  const accounts = new Map(everyAccount().map((a) => [a.slug, a]));
+  for (const d of Object.values(DEALS).flat()) d.plan = accounts.has(d.slug) ? currentPlan(accounts.get(d.slug)) : '';
   const matching = DEALS[ui.tab]
     .filter((d) => is('owner', d.owner) && is('stage', d.stage) && is('contract', d.contract) && is('size', acvSize(d.acv)) && is('persona', d.persona) && is('use', d.use)
       && (!search || d.company.toLowerCase().includes(search)));
@@ -120,11 +127,11 @@ export function renderMission(el, { search, toast }) {
             const on = ui.sort === k;
             return `<th scope="col" class="mc-h-${k}" ${on ? `aria-sort="${ui.down ? 'descending' : 'ascending'}"` : ''}><button type="button" data-sort="${k}" class="${on ? 'on' : ''}">${name}<i aria-hidden="true">${on ? (ui.down ? '▾' : '▴') : ''}</i></button></th>`;
           }).join('')}</tr></thead>
-          <tbody>${rows.slice(0, ui.limit).map(rowHtml).join('') || '<tr><td colspan="9" class="empty-row">No deals match.</td></tr>'}</tbody>
+          <tbody>${rows.slice(0, ui.limit).map(rowHtml).join('') || '<tr><td colspan="10" class="empty-row">No deals match.</td></tr>'}</tbody>
         </table>
       </div>
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
-      <p class="mx-foot">Sample data. ACV is what a deal pays in a year. Close dates in this quarter are bold. Stale is the days since anything moved on a deal, and turns red at ${STALE_DAYS}. The Sales tab has the same deals and value as Weekly Pipeline. Forecast is the contract we think they will sign and its ACV size. Weighted is each deal’s ACV times its chance of signing, so for Sales it is the same as expected revenue there.</p>
+      <p class="mx-foot">Sample data. ACV is what a deal pays in a year. Close dates in this quarter are bold. Stale is the days since anything moved on a deal, and turns red at ${STALE_DAYS}. The Sales tab has the same deals and value as Weekly Pipeline. Current plan is what a company is on today, the same as under Billing on its page, and “None yet” means it has not used any credits. Forecast is the contract we think they will sign and its ACV size. Weighted is each deal’s ACV times its chance of signing, so for Sales it is the same as expected revenue there.</p>
     </div>`;
 
   // Redraws, then puts the keyboard and the table back where they were.

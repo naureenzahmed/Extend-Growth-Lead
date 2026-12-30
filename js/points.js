@@ -1,6 +1,6 @@
 import { rng } from './rng.js';
 
-// How a company earns its points. The Priority Lead List shows this when its points are clicked.
+// How a company earns its points. A lead profile shows this when its points are clicked.
 export const SCORING = [
   { key: 'api', each: 6, label: 'Creating an API key' },
   { key: 'email', each: 5, label: 'Answering a direct message by email' },

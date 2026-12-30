@@ -11,7 +11,7 @@ function sections(main) {
     .map((s) => ({ ...s, id: slug(s.label) }));
 }
 
-// Links look like #sales-queue-went-quiet: the page's own address, then the section.
+// Links look like #sales-performance-by-associate: the page's own address, then the section.
 const pageHash = () => document.querySelector('.nav a.active')?.getAttribute('href');
 
 function goTo({ el }) {

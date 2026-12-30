@@ -3,7 +3,6 @@ import { renderMission } from './mission.js';
 import { renderCalculator } from './calculator.js';
 import { renderDeck, renderPager } from './collateral.js';
 import { renderDefect, renderRequest } from './feedback.js';
-import { renderQueue } from './queue.js';
 import { renderPlg } from './plg.js';
 import { renderPipeline } from './pipeline.js';
 import { renderMatrix } from './matrix.js';
@@ -41,10 +40,6 @@ const VIEWS = {
   mission: {
     label: 'Mission Control', render: renderMission,
     icon: '<circle cx="11" cy="11" r="7"/><circle cx="11" cy="11" r="2.2"/><path d="M11 1.8V6M11 16v4.2M1.8 11H6M16 11h4.2"/>',
-  },
-  queue: {
-    label: 'Priority Lead List', render: renderQueue,
-    icon: '<path d="M3 15 8 10l3 3 7-7"/><path d="M14 6h4v4"/>',
   },
   plg: {
     label: 'PLG Inbox', render: renderPlg,
@@ -139,13 +134,13 @@ const state = { search: '' };
 function route() {
   // The Timing Engine moved here from Growth Operations, so its old addresses lead to the new ones.
   if (/^#\/?revenue[/-]timing/.test(location.hash)) history.replaceState(null, '', location.hash.replace(/^#\/?revenue[/-]timing/, '#sales-timing'));
-  // Page names are plain, like #sales-queue, so links to them work on the published page too.
-  // Older links looked like #/sales/queue, and before that #/gtm/queue.
+  // Page names are plain, like #sales-mission, so links to them work on the published page too.
+  // Older links looked like #/sales/mission, and before that #/gtm/mission. An address that is gone opens Mission Control.
   const [page, sub] = location.hash.replace(/^#\/?/, '').replace(/^gtm/, 'sales').split(/[/-]/);
   // Growth Operations opens on its first page, Forecasting & Client Management.
   // Two pages moved: Qualification is now part of Activity Mapping, and My Accounts part of Accounts.
   const moved = { qualification: 'matrix', myAccounts: 'accounts' };
-  if (page === 'sales') return { page, view: moved[sub] || (VIEWS[sub] ? sub : 'queue') };
+  if (page === 'sales') return { page, view: moved[sub] || (VIEWS[sub] ? sub : 'mission') };
   if (page === 'revenue') return { page, view: REVENUE_PAGES[sub] ? sub : 'forecasting' };
   const other = { marketing: MARKETING, collateral: COLLATERAL, feedback: FEEDBACK }[page];
   if (other) return { page, view: other[sub] ? sub : Object.keys(other)[0] };

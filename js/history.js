@@ -17,7 +17,7 @@ export const LAST = isoDate(TODAY);
 const BLOCK = 30;
 
 // How much each account looks at us, and when that made it an MQL and then an SQL.
-// Visits in the last 30 days are the ones the Priority Lead List shows.
+// Visits in the last 30 days are the ones the lead profiles show.
 const CURIOUS = { Unaware: 0.12, Aware: 0.4, Engaged: 0.65, Hot: 0.8 };
 function interest(a, first, last) {
   const events = [];

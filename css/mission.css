@@ -14,7 +14,7 @@
 .mc .plg-options button:is(:hover, :focus-visible) { background: #2f6fe0; color: #fff; }
 
 .mc-table { border: 1px solid var(--line); border-radius: 10px; }
-.mc-table table { width: 100%; min-width: 1180px; border-collapse: collapse; }
+.mc-table table { width: 100%; min-width: 1320px; border-collapse: collapse; }
 .mc-table th { padding: 0; text-align: left; }
 .mc-table th button { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; white-space: nowrap; font-family: var(--mono); font-size: 13px; font-weight: 400; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 17px 14px; }
 .mc-table th button:hover { color: var(--text); }

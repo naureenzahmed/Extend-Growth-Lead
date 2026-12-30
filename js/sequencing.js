@@ -357,7 +357,7 @@ function runRow(r, i, on) {
     </div>`;
 }
 
-// The pop-up behind each row. What was enrolled is kept in this browser, like on the Priority Lead List.
+// The pop-up behind each row. What was enrolled is kept in this browser, like on Accounts.
 // Enrolling people or going on to their accounts turns the weekly run on.
 function openRepRun(r, { toast, drawRuns }) {
   const mem = load();

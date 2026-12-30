@@ -21,15 +21,6 @@ const WHY = {
       ['Filters by owner, stage, contract type, ACV size, persona, and use case', 'Each person sees what is theirs'],
     ],
   },
-  queue: {
-    goal: 'Reach the hottest leads first, every day.',
-    points: [
-      ['Leads ranked by API keys created, and email, marketing, and landing page engagement', 'We know who to contact first'],
-      ['The context behind each account', 'More relevant outreach'],
-      ['Everyone who has not been contacted yet', 'No lead is missed'],
-      ['Build personalized outreach', 'Build faster trust with leads'],
-    ],
-  },
   plg: {
     goal: 'Turn the right signups into customers while they are still testing.',
     points: [

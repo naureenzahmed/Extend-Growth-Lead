@@ -1,4 +1,4 @@
-// Per-browser memory of what was marked done or snoozed in the Queue.
+// Per-browser memory of what was marked done or snoozed.
 const KEY = 'gtm-ops-queue';
 
 export function load() {
