@@ -1,3 +1,4 @@
+import { TODAY, fmtDate, isoDate } from './data.js';
 import { SIGNUPS } from './plgData.js';
 import { docsOf, everyAccount } from '../revenue-ops/js/timing-data.js';
 import { CREDITS_PER_WORKSPACE, PRICING, PLANS, commitmentOf, creditPriceOf, creditText, firstWorkspaces } from '../revenue-ops/js/assumptions.js';
@@ -9,7 +10,7 @@ import { whyHtml } from './why.js';
 
 // Collateral Builder: a one pager and a short deck for any company, to send or show to a customer.
 // Both start filled in from what we know about the company. They leave out everything internal: scores,
-// signals, notes, deals and owners. Changes are kept in this browser, separately for each company.
+// signals, notes and deals. The one pager names the owner as the customer's contact. Changes are kept in this browser, separately for each company.
 
 // What each product does, in the order it is shown.
 const PRODUCTS = {
@@ -37,7 +38,7 @@ function factsOf(name) {
   const a = companies().get(name) || { size: 0 };
   const uses = (a.uses || []).filter((u) => PRODUCTS[u]);
   const workspaces = Math.min(1000, firstWorkspaces(a.size));
-  return { name, docs: docsOf(a.industry), industry: a.industry, uses: uses.length ? uses : USUAL, workspaces, plan: suggested(workspaces) };
+  return { name, docs: docsOf(a.industry), industry: a.industry, owner: a.owner, uses: uses.length ? uses : USUAL, workspaces, plan: suggested(workspaces) };
 }
 const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
 // What it costs on the plan picked. A price that comes from the Pricing Calculator also has the credits, features and needs.
@@ -141,25 +142,66 @@ function wire(el, kind, doc, { toast, draw, again, pdf }) {
 }
 
 /* ---------- One Pager ---------- */
+// The steps of How we start, each with a date to pick: its key, name, what happens, and how many days from today it starts out as.
+const STEPS = [
+  ['demoDate', 'Demo', 'We run your own documents.', 7],
+  ['pilotDate', 'Pilot', 'We agree on the accuracy that counts as a success.', 14],
+  ['liveDate', 'Go live', 'We set up your first workspaces with you.', 42],
+];
+// That many days from today, or the Monday after if it falls on a weekend.
+function inDays(n) {
+  const d = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + n, 12);
+  d.setDate(d.getDate() + ({ 6: 2, 0: 1 }[d.getDay()] || 0));
+  return isoDate(d);
+}
+const dayText = (iso) => (iso ? fmtDate(new Date(`${iso}T12:00:00`)) : 'Date to be agreed');
+// Lines such as "Fewer mistakes: what that means", with the words before the colon in bold.
+const pointsOf = (words) => words.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf(':'); return i < 0 ? ['', x] : [x.slice(0, i), x.slice(i + 1).trim()]; });
+const pointsHtml = (points) => `<ul class="cb-points">${points.map(([name, words]) => `<li>${name ? `<b>${esc(name)}</b>` : ''}${esc(words)}</li>`).join('')}</ul>`;
+
 function newPager(f) {
+  const owner = f.owner && f.owner !== 'None yet' ? f.owner.split(' + ')[0] : ''; // the first, for a company with two owners
   return {
+    help: `Less typing: Your team checks ${f.docs} instead of retyping them.\nFewer mistakes: You can see where each value came from.\nReady for your systems: The data arrives in the format you already use.`,
+    ...Object.fromEntries(STEPS.map(([key, , , days]) => [key, inDays(days)])),
+    support: 'Onboarding: We set up your first workspaces with you.\nCheck-ins: We go over accuracy and next steps together.',
+    // SAMPLE DATA: the email and phone number are placeholders.
+    contactName: owner, contactTitle: owner ? 'Account Executive' : '', contactEmail: owner ? `${owner.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@example.com` : '', contactPhone: owner ? '(415) 555-0100' : '',
+    slack: `#extend-${f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
     title: `${cap(f.docs)}, ready to use in minutes`,
     intro: `${f.name} works with ${f.docs} every day. Extend turns them into data your systems can use, so your team spends less time typing and checking.`,
     uses: f.uses, price: true, plan: f.plan, workspaces: f.workspaces,
     next: `Send us a few of your hardest ${f.docs}. We will run them with you on a call, so you can see the accuracy for yourself.`,
   };
 }
-const pagerHtml = (d, f) => `
-  <article class="cb-sheet cb-pager ${d.price && (d.uses.length > 4 || d.needs?.length > 3) ? 'full' : ''}"><div class="cb-in">
+function pagerHtml(d, f) {
+  const help = pointsOf(d.help);
+  const support = [...(d.slack.trim() ? [['Slack channel', `Message our team directly in ${d.slack.trim()}.`]] : []), ...pointsOf(d.support)];
+  const contact = [['Name', d.contactName], ['Title', d.contactTitle], ['Email', d.contactEmail], ['Phone number', d.contactPhone], ['Slack channel', d.slack]].filter(([, v]) => v.trim());
+  return `
+  <article class="cb-sheet cb-pager"><div class="cb-in">
     <header>${logo}<span>Prepared for ${d.person ? `${esc(d.person)}<br />` : ''}${esc(ui.company)}<br />${today()}</span></header>
     <h2>${esc(d.title)}</h2>
     <p class="cb-intro">${esc(d.intro)}</p>
+    ${help.length ? `<h3>How Extend can help</h3>${pointsHtml(help)}` : ''}
     ${d.uses.length ? `<h3>What Extend does for you</h3><div class="cb-products">${productsHtml(d, f.docs)}</div>` : ''}
     <h3>How we start</h3>
-    <ol class="cb-steps"><li><b>Demo</b>We run your own documents.</li><li><b>Pilot</b>We agree on the accuracy that counts as a success.</li><li><b>Go live</b>We set up your first workspaces with you.</li></ol>
+    <ol class="cb-steps">${STEPS.map(([key, name, what]) => `<li><time>${dayText(d[key])}</time><b>${name}</b>${what}</li>`).join('')}</ol>
     ${d.price ? `<h3>What it costs</h3>${priceHtml(d)}` : ''}
+    ${support.length ? `<h3>How we will support you</h3>${pointsHtml(support)}` : ''}
+    ${contact.length ? `<h3>Contact information</h3><dl class="cb-contact">${contact.map(([name, v]) => `<div><dt>${name}</dt><dd>${esc(v.trim())}</dd></div>`).join('')}</dl>` : ''}
     <footer><b>Next step</b><p>${esc(d.next)}</p><span>extend.ai</span></footer>
   </div></article>`;
+}
+// Keeps everything on one page: lays the sheet out larger and scales it down, only as much as it needs.
+function fitPage(view) {
+  const box = view.querySelector('.cb-in');
+  for (let k = 1; k >= 0.5; k -= 0.02) {
+    box.style.cssText = k === 1 ? '' : `width:${100 / k}%;height:${100 / k}%;transform:scale(${k})`;
+    const end = box.lastElementChild;
+    if (end.offsetTop + end.offsetHeight <= box.clientHeight - parseFloat(getComputedStyle(box).paddingBottom) + 1) return;
+  }
+}
 
 export function renderPager(el, { toast }) {
   const f = factsOf(ui.company);
@@ -176,21 +218,39 @@ export function renderPager(el, { toast }) {
           ${text('person', 'Prepared for (optional)', d.person || '', 80)}
           ${text('title', 'Headline', d.title, 60)}
           ${text('intro', 'Introduction', d.intro, 240, 4)}
+          ${text('help', 'How Extend can help, one on each line', d.help, 400, 5)}
           ${usesField(d.uses)}
+          <fieldset class="cb-group"><legend>How we start</legend>
+            <div class="cb-dates">${STEPS.map(([key, name]) => `<label class="q-field">${name}<input class="q-input" type="date" name="${key}" value="${esc(d[key])}" /></label>`).join('')}</div>
+            <small class="cb-wrong" data-order role="alert" hidden>These dates are out of order.</small></fieldset>
           <label class="cb-check"><input type="checkbox" name="price" ${d.price ? 'checked' : ''} />Show the price</label>
           ${priceFields(d)}
+          ${text('support', 'How we will support you, one on each line', d.support, 320, 4)}
+          <fieldset class="cb-group"><legend>Contact information</legend>
+            <div class="cb-two">${text('contactName', 'Name', d.contactName, 60)}${text('contactTitle', 'Title', d.contactTitle, 60)}</div>
+            <div class="cb-two">${text('contactEmail', 'Email', d.contactEmail, 80)}${text('contactPhone', 'Phone number', d.contactPhone, 30)}</div>
+            ${text('slack', 'Slack channel', d.slack, 80)}
+            <small class="cb-wrong" data-slack role="status" hidden>Pay As You Go comes with chat support. A private Slack channel starts on the Growth plan.</small></fieldset>
           ${text('next', 'Next step', d.next, 180, 3)}
           ${buttons}
         </form>
         <div><h2 class="h2 cb-h">Preview</h2><div class="cb-view" role="region" aria-label="Preview"></div></div>
       </div>
-      <p class="mx-foot">Sample companies. Scores, signals, notes, and deals are never shown here. Growth and Enterprise prices are our own assumptions, so check them before you send.</p>
+      <p class="mx-foot">Sample companies. Scores, signals, notes, and deals are never shown here. The email and phone number are placeholders, and Growth and Enterprise prices are our own assumptions, so check them before you send.</p>
     </div>`;
-  const draw = () => { el.querySelector('.cb-view').innerHTML = pagerHtml(d, f); };
+  const view = el.querySelector('.cb-view');
+  const draw = () => {
+    view.innerHTML = pagerHtml(d, f);
+    fitPage(view);
+    const dates = STEPS.map(([key]) => d[key]).filter(Boolean);
+    el.querySelector('[data-order]').hidden = dates.every((x, i) => !i || x >= dates[i - 1]);
+    el.querySelector('[data-slack]').hidden = !d.slack.trim() || PRICING[d.plan].includes.some((x) => /slack|dedicated support/i.test(x));
+  };
   const again = (focus) => { renderPager(el, { toast }); el.querySelector(focus)?.focus({ preventScroll: true }); };
-  const change = wire(el, 'pager', d, { toast, draw, again, pdf: () => printPages(pagerHtml(d, f), '8.5in 11in', `Extend for ${ui.company} - One pager`) });
-  el.querySelectorAll('[name=person], [name=title], [name=intro], [name=next]').forEach((x) => x.addEventListener('input', () => { d[x.name] = x.value; change(); }));
+  const change = wire(el, 'pager', d, { toast, draw, again, pdf: () => printPages(view.innerHTML, '8.5in 11in', `Extend for ${ui.company} - One pager`) });
+  el.querySelectorAll(['person', 'title', 'intro', 'help', 'support', 'next', 'contactName', 'contactTitle', 'contactEmail', 'contactPhone', 'slack', ...STEPS.map(([key]) => key)].map((n) => `[name=${n}]`).join(', ')).forEach((x) => x.addEventListener('input', () => { d[x.name] = x.value; change(); }));
   draw();
+  document.fonts.ready.then(() => { if (view.isConnected) fitPage(view); });
 }
 
 /* ---------- Deck Builder ---------- */

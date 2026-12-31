@@ -138,6 +138,7 @@ const WHY = {
       ['Campaigns side by side', 'Budget moves to the best ones'],
       ['The industries and HubSpot list behind each campaign', 'We know exactly who each ad is for'],
       ['The companies that booked from an ad', 'We know who our ads attract'],
+      ['Collaterals, with their messaging, location, and Figma link', 'Everyone finds the right design in one place'],
     ],
   },
   'marketing-events': {
@@ -155,6 +156,8 @@ const WHY = {
     goal: 'Send every customer a page that is about them.',
     points: [
       ['Filled in from their industry and use case', 'It takes minutes, not an afternoon'],
+      ['A dated timeline for the demo, pilot, and go live', 'The customer knows what happens and when'],
+      ['Who to contact and how we support them', 'They always know where to ask'],
       ['Nothing internal on the page', 'It is safe to send'],
     ],
   },

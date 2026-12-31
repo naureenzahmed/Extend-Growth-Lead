@@ -10,6 +10,10 @@
 .cb input[type='checkbox'] { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
 .cb-two { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .cb-two .select { width: 100%; }
+.cb-group { width: 100%; min-width: 0; margin: 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); display: grid; gap: 14px; }
+.cb-group legend { float: left; width: 100%; padding: 0; font-size: 16px; font-weight: 500; }
+.cb-dates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.cb-dates .q-input { width: 100%; min-width: 0; }
 .cb-buttons { display: flex; align-items: center; gap: 18px; }
 .cb .cb-wrong { color: var(--bad-fg); }
 .cb-slides ol { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; }
@@ -34,26 +38,34 @@
 .cb-sheet h2 { font-family: var(--sans); font-weight: 400; letter-spacing: -0.02em; line-height: 1.12; overflow-wrap: anywhere; text-wrap: balance; }
 .cb-sheet p, .cb-sheet li { overflow-wrap: anywhere; }
 
-.cb-pager .cb-in { padding: 6cqw 7cqw; font-size: 1.75cqw; line-height: 1.45; }
-.cb-pager header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 5cqw; }
+.cb-pager .cb-in { position: relative; transform-origin: 0 0; padding: 5cqw 6cqw; font-size: 1.6cqw; line-height: 1.45; }
+.cb-pager header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 3.4cqw; }
 .cb-pager header img { height: 4cqw; width: auto; }
 .cb-pager header span { text-align: right; font-size: 1.5cqw; color: #57534e; }
 .cb-pager h2 { font-size: 5cqw; }
 .cb-pager .cb-intro { font-size: 2.05cqw; color: #44403c; margin-top: 2cqw; }
-.cb-pager h3 { font-family: var(--mono); font-size: 1.4cqw; font-weight: 400; text-transform: uppercase; letter-spacing: .06em; color: #57534e; margin: 3.4cqw 0 1.4cqw; }
+.cb-pager h3 { font-family: var(--mono); font-size: 1.4cqw; font-weight: 400; text-transform: uppercase; letter-spacing: .06em; color: #57534e; margin: 2.6cqw 0 1.1cqw; }
 .cb-pager .cb-products { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6cqw 3.4cqw; }
 .cb-products b { font-weight: 500; }
 .cb-products > div { border-top: 1px solid #d6d3d1; padding-top: 1cqw; }
 .cb-pager .cb-products b { font-size: 2cqw; }
 .cb-steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4cqw; }
-.cb-steps b { display: block; font-weight: 500; font-size: 2cqw; }
+.cb-steps b, .cb-points b { display: block; font-weight: 500; font-size: 1.9cqw; }
+/* The timeline: a line through the steps, with a dot at each date */
+.cb-steps li { position: relative; padding-top: 2.4cqw; }
+.cb-steps li::before { content: ''; position: absolute; top: .55cqw; left: 0; right: -2.4cqw; height: .2cqw; background: #a9c4ee; }
+.cb-steps li:last-child::before { right: 0; }
+.cb-steps li::after { content: ''; position: absolute; top: 0; left: 0; width: 1.3cqw; height: 1.3cqw; border-radius: 50%; background: #4f8fdb; }
+.cb-steps time { display: block; color: #57534e; }
+.cb-pager .cb-points { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6cqw 2.4cqw; }
+.cb-contact { display: flex; flex-wrap: wrap; gap: 1.2cqw 3.4cqw; margin: 0; border-top: 1px solid #d6d3d1; padding-top: 1.1cqw; }
+.cb-contact dt { color: #57534e; }
+.cb-contact dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 .cb-pager .cb-price { background: #dfeafb; border-radius: .8cqw; padding: 1.8cqw 2.2cqw; }
 .cb-price b { display: block; font-weight: 400; letter-spacing: -0.02em; }
 .cb-pager .cb-price b { font-size: 3.2cqw; }
 /* A lot on the page, so everything sits a little closer together. */
-.cb-pager.full .cb-in { padding: 5cqw 6cqw; font-size: 1.6cqw; }
-.cb-pager.full header { margin-bottom: 3.4cqw; }
-.cb-pager.full h3 { margin: 2.6cqw 0 1.1cqw; }
+.cb-pager .cb-in > :nth-last-child(2) { margin-bottom: 2.4cqw; }
 .cb-pager footer { margin-top: auto; background: #1c1917; color: #fff; border-radius: .8cqw; padding: 2.2cqw; }
 .cb-pager footer b { font-weight: 500; font-size: 2cqw; }
 .cb-pager footer span { display: block; margin-top: 1cqw; color: #c4d7f4; }

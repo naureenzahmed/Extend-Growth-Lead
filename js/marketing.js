@@ -218,6 +218,24 @@ const CAMPAIGNS = [
   { name: 'Developer launch posts', platform: 'X (Twitter) Ads', runs: [46, 105], aim: 'Engineers building with documents and AI', industries: ['Developer tools', 'Data and AI'], list: HUBSPOT, budget: 40, click: 2.2, rate: 0.9, share: 0 },
 ];
 
+// SAMPLE DATA: the collaterals made for the campaigns. location is where people see it. Put the address of each design in figma, which
+// is Figma's own page until there is one.
+const FIGMA = 'https://www.figma.com/files/recent';
+const COLLATERALS = [
+  { title: 'Stop typing in documents', messaging: 'Your team has better things to do than copy data out of PDFs', location: 'Google search ad', campaign: 'Document extraction search', figma: FIGMA },
+  { title: 'From claim form to clean data', messaging: 'Turn claims packets into data your systems can use', location: 'Landing page for insurance', campaign: 'Document extraction search', figma: FIGMA },
+  { title: 'The document parsing API for developers', messaging: 'Send a document, get structured data back', location: 'Google search ad', campaign: 'Document parsing API search', figma: FIGMA },
+  { title: 'Parse your first document today', messaging: 'Try Extend on your own documents', location: 'Landing page for developers', campaign: 'Document parsing API search', figma: FIGMA },
+  { title: 'Extend, the document processing platform', messaging: 'Parse, extract, split, and classify in one place', location: 'Google search ad', campaign: 'Extend brand search', figma: FIGMA },
+  { title: 'Still working through that backlog?', messaging: 'Come back and test Extend on your hardest document', location: 'Google display banner', campaign: 'Website visitors display', figma: FIGMA },
+  { title: 'Process documents for your clients faster', messaging: 'Take on more clients without more data entry', location: 'Google search ad', campaign: 'Partner search', figma: FIGMA },
+  { title: 'What operations leaders automate first', messaging: 'Start with the documents that slow your team down most', location: 'LinkedIn feed, single image', campaign: 'Operations leaders sponsored posts', figma: FIGMA },
+  { title: 'The document automation checklist', messaging: 'Five questions to ask before you automate a process', location: 'LinkedIn feed, carousel', campaign: 'Operations leaders sponsored posts', figma: FIGMA },
+  { title: 'A day without data entry', messaging: 'See what a team does with the hours it gets back', location: 'Instagram and Facebook feed, video', campaign: 'Customer story videos', figma: FIGMA },
+  { title: 'Before and after Extend', messaging: 'The same document, by hand and with Extend', location: 'Instagram story, video', campaign: 'Customer story videos', figma: FIGMA },
+  { title: 'Hand us your messiest PDF', messaging: 'Long tables, handwriting, and scans welcome', location: 'X feed, video', campaign: 'Developer launch posts', figma: FIGMA },
+  { title: 'Build it with Extend', messaging: 'Add document processing to your product with one API', location: 'X feed, single image', campaign: 'Developer launch posts', figma: FIGMA },
+];
 const startOf = (c) => (c.runs[0] === null ? dayNumber(FIRST) : LAST_DAY + c.runs[0]);
 const endOf = (c) => LAST_DAY + c.runs[1];
 const statusOf = (c) => (startOf(c) > LAST_DAY ? 'Not started' : endOf(c) < LAST_DAY ? 'Ended' : 'Running');
@@ -276,7 +294,17 @@ export function renderAds(el) {
       ['Booked on', (m) => fmtDate(dateOf(m.day)), 'text'],
       ['Owner', (m) => ownerOf(m.company, m.book), 'text'],
     ], 'No meetings from ads in this period.')}
-    <p class="mx-foot">Sample data. The meetings are the ones earned by Google Ads on Performance. The campaigns, their platforms and time periods, spend, clicks, target industries, and which campaign earned each meeting are made up until each ad platform is connected. The list links open HubSpot’s main page until each list is added.</p>`,
+    <p class="mx-foot">Sample data. The meetings are the ones earned by Google Ads on Performance. The campaigns, their platforms and time periods, spend, clicks, target industries, and which campaign earned each meeting are made up until each ad platform is connected. The list links open HubSpot’s main page until each list is added.</p>
+    <h2 class="h2 q-h">Collaterals</h2>
+    <p class="section-desc">The designs and messaging made for our campaigns, and where people see them.</p>
+    ${table('Title', COLLATERALS.map((c) => ({ ...c, name: c.title })), [
+      ['Messaging', (c) => c.messaging, 'text'],
+      ['Location', (c) => c.location, 'text'],
+      ['Campaign', (c) => c.campaign, 'text'],
+      ['Platform', (c) => CAMPAIGNS.find((x) => x.name === c.campaign).platform, 'text'],
+      ['Figma link', (c) => `<a class="mk-list" href="${c.figma}" target="_blank" rel="noopener" aria-label="${c.title} in Figma">Open in Figma ↗</a>`, 'text'],
+    ])}
+    <p class="mx-foot">Sample data. The collaterals are made up, and the links open Figma’s main page until each design is added.</p>`,
     };
   });
 }
