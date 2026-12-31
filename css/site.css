@@ -267,8 +267,11 @@ details[open] > summary > .ci-caret { transform: rotate(90deg); }
 .mk-growth p { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .mk-growth .up { color: #1d6b43; }
 .mk-growth .down { color: var(--bad-fg); }
-.main .mk-purpose { margin-top: 24px; }
-.main .mk-purpose td { white-space: nowrap; }
+.main .mk-events td { white-space: nowrap; }
+.main .mk-event-filters { margin: 20px 0 0; }
+.mk-overall .stat-row.mk-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mk-overall .mk-five .stat { grid-column: auto; }
+@media (max-width: 900px) { .mk-overall .stat-row.mk-five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .mk-est { display: block; color: var(--muted); font-size: 13px; }
 .main .mk-second { margin-top: 44px; }
 

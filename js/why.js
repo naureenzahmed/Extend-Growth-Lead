@@ -143,7 +143,7 @@ const WHY = {
     points: [
       ['What is coming up and who is going', 'The team arrives prepared'],
       ['The companies we met at each event', 'Nobody is forgotten afterwards'],
-      ['What each event cost', 'We return to the ones worth it'],
+      ['Spend, cost per company, and ROI', 'We return to the events worth it'],
     ],
   },
 
