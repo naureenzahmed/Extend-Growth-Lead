@@ -25,12 +25,14 @@
 .plg-options button:is(:hover, :focus-visible) { background: var(--unaware-bg); color: var(--text); outline: none; }
 .plg-options [aria-checked="true"] { color: var(--text); font-weight: 500; }
 
-/* A row. The company name's button covers the whole top, with the score above it so it can be changed. */
-.plg-row { margin-bottom: 14px; }
-.plg-top { position: relative; display: flex; align-items: center; gap: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 22px; }
-.plg-top:hover { border-color: #a6a09b; }
-.plg-row.open .plg-top { background: #f6f3fd; border-color: #c9bdf0; }
-.plg-score { position: relative; z-index: 1; width: 142px; flex: none; border-radius: 6px; }
+/* The inbox, a row for each company. It shares the table of the Timing Engine (.tm-table in timing.css). */
+.plg-table { container-type: inline-size; }
+.plg-table tr.open td { background: #f6f3fd; }
+.plg-table .plg-nowrap { white-space: nowrap; }
+.plg-table tr.plg-more { cursor: auto; }
+.tm-table.plg-table table.data tr.plg-more td { padding: 0; background: var(--card); white-space: normal; }
+.plg-table .plg-detail { position: sticky; left: 0; box-sizing: border-box; width: 100cqw; margin: 0; border: 0; border-radius: 0; }
+.plg-score { display: block; width: 142px; border-radius: 6px; }
 .plg-score .select { width: 100%; border-color: transparent; border-radius: 6px; font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: .03em; padding: 9px 30px 9px 14px; background-color: var(--unaware-bg); color: #67625d; }
 .plg-score [data-is="High"] { background-color: #e0f0e6; color: #1d6b43; }
 .plg-score [data-is="Medium"] { background-color: #fbecc8; color: #7a5412; }
@@ -38,18 +40,12 @@
 .plg-score [data-is="Not a fit"] { text-decoration: line-through; }
 .plg-face { width: 46px; height: 46px; border-radius: 50%; color: #fff; display: grid; place-items: center; font-size: 18px; font-weight: 500; flex: none; }
 .plg-face.big { width: 60px; height: 60px; border-radius: 12px; font-size: 26px; }
-.plg-who { flex: 1; min-width: 0; }
-.plg-who p:first-child { font-size: 16px; color: var(--muted); }
-.plg-name { all: unset; cursor: pointer; font-size: 19px; font-weight: 500; color: var(--text); }
-.plg-name::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
-.plg-name:focus-visible::after { outline: 2px solid var(--blue); outline-offset: 2px; }
-.plg-who .surge { margin-left: 10px; }
-.plg-bits { margin-left: 10px; }
+.plg-name { all: unset; cursor: pointer; font-size: 16px; font-weight: 500; color: var(--text); }
+.plg-name:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .plg-sub { font-size: 15px; color: var(--muted); }
 .plg-sub b { font-weight: 400; color: var(--text); }
 .plg-none { color: #a8560f; }
 .plg-good { color: #1a6f67; }
-.plg-ago { font-family: var(--mono); font-size: 14px; color: var(--muted); white-space: nowrap; min-width: 66px; text-align: right; }
 
 .plg-chip { display: inline-block; font-family: var(--mono); font-size: 13px; font-weight: 500; letter-spacing: .03em; border-radius: 5px; padding: 3px 10px; white-space: nowrap; background: var(--unaware-bg); color: #67625d; }
 .plg-chip:is(.upper, .surge, .done, .todo, .week, .ask, .watch), .plg-title .plg-chip { text-transform: uppercase; }
@@ -129,11 +125,6 @@
 @media (max-width: 900px) {
   .plg-tabs { margin-left: 0; }
   .plg-bar > div + div { border-left: 0; padding-left: 0; }
-  .plg-top { flex-wrap: wrap; gap: 12px; padding: 16px; }
-  .plg-who { flex: 1 1 calc(100% - 60px); order: 1; }
-  .plg-face { order: 0; }
-  .plg-score { order: 2; }
-  .plg-top > .plg-chip, .plg-ago { order: 3; }
   .plg-cols { grid-template-columns: 1fr; }
   .plg-key { padding-left: 0; }
   .plg-back { flex: 1 0 100%; }

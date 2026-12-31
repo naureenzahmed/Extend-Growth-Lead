@@ -100,6 +100,3 @@
 .by-what { display: inline-block; }
 .by-table .by-list { white-space: normal; min-width: 220px; }
 .mc-buying small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; white-space: nowrap; }
-.by-table .by-bar { width: 26%; }
-.by-table .by-bar i { display: block; height: 10px; border-radius: 0 4px 4px 0; background: #1c1917; }
-.by-map { margin: 26px 0; }

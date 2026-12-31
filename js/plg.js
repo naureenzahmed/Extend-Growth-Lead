@@ -11,7 +11,7 @@ import { renderTimingAccount } from '../revenue-ops/js/timing-account.js';
 // The PLG Inbox: companies that signed up by themselves, scored. Clicking one opens its answers and timeline,
 // and "Open account page" there leads to #sales-plg-its-name, the same page a company has everywhere (timing-account.js).
 const PAGE = 25;
-const PERIODS = [7, 30, 90];
+const PERIODS = [0, 7, 30, 90]; // days, and 0 for all of them
 const SORTS = {
   recent: ['Recent', (x, y) => x.lastH - y.lastH],
   score: ['Score', (x, y) => SCORES.indexOf(x.shown) - SCORES.indexOf(y.shown) || x.lastH - y.lastH],
@@ -28,25 +28,32 @@ export const scoreOf = (a, mem) => mem.plg?.score?.[a.name] || a.score;
 const pill = (attr, value, label, on) => `<button type="button" class="plg-pill ${on ? 'on' : ''}" ${attr}="${value}" aria-pressed="${on}">${label}</button>`;
 const menu = (key, label, options) => dropdown(key, label, options, ui[key], ui[key] && key !== 'sort');
 
+// The columns of the inbox: its heading, and the way of sorting that a click on it picks, if there is one.
+const COLUMNS = [['Score', 'score'], ['Company'], ['Use case'], ['Cares about'], ['Heard via'], ['Users'], ['Testing score', 'usage'], ['Owner'], ['Outreach'], ['Last active', 'recent']];
+const RIGHT = ['Users', 'Testing score'];
+const headHtml = () => `<thead><tr>${COLUMNS.map(([name, sort]) => {
+  const on = sort && ui.sort === sort;
+  return `<th scope="col" class="${RIGHT.includes(name) ? 'r' : ''}" ${on ? `aria-sort="${sort === 'recent' ? 'ascending' : 'descending'}"` : ''}>${sort ? `<button type="button" class="${on ? 'on' : ''}" data-sort="${sort}">${name}${on ? ` <i aria-hidden="true">${sort === 'recent' ? '▴' : '▾'}</i>` : ''}</button>` : name}</th>`;
+}).join('')}</tr></thead>`;
+
 function rowHtml(a) {
   const open = ui.open === a.slug;
-  const extra = a.uses.length > 1 ? ` +${a.uses.length - 1}` : '';
-  const bits = a.uses.length ? [a.uses[0] + extra, a.cares.join(', '), `via ${a.heard}`] : [];
+  const answer = (read) => (a.uses.length ? read() : '<span class="mc-none">Skipped</span>');
   return `
-    <article class="plg-row ${open ? 'open' : ''}" data-slug="${a.slug}">
-      <div class="plg-top">
-        <span class="plg-score"><select class="select" data-score="${a.name}" data-is="${a.shown}" aria-label="Score of ${a.name}">
-          ${SCORES.map((s) => `<option ${s === a.shown ? 'selected' : ''}>${s}</option>`).join('')}</select></span>
-        <span class="plg-face" style="background:${colorOf(a)}" aria-hidden="true">${a.name[0]}</span>
-        <div class="plg-who">
-          <p><button type="button" class="plg-name" data-open="${a.slug}" aria-expanded="${open}">${a.name}</button>${a.surge ? '<span class="plg-chip surge" title="At least twice as many tests this week as the week before">Surge</span>' : ''}${a.keyH !== undefined ? '<span class="plg-chip key" title="Someone there created an API key, the strongest sign they want to buy">API key</span>' : ''}${bits.length ? `<span class="plg-bits">· ${bits.join(' · ')}</span>` : ''}</p>
-          <p class="plg-sub">Signup · ${a.users} ${a.users === 1 ? 'user' : 'users'} · ${a.owner ? `<b>${a.owner}</b>` : '<span class="plg-none">Unassigned</span>'}</p>
-        </div>
-        <span class="plg-chip ${a.inSequence ? 'seq' : 'wait'}">${a.inSequence ? 'in sequence' : 'untouched'}</span>
-        <time class="plg-ago" title="Last active">${agoText(a.lastH)}</time>
-      </div>
-      ${open ? detailHtml(a) : ''}
-    </article>`;
+          <tr class="${open ? 'open' : ''}" data-slug="${a.slug}">
+            <td><span class="plg-score"><select class="select" data-score="${a.name}" data-is="${a.shown}" aria-label="Score of ${a.name}">
+              ${SCORES.map((s) => `<option ${s === a.shown ? 'selected' : ''}>${s}</option>`).join('')}</select></span></td>
+            <td><div class="tm-co"><span class="plg-face sq" style="background:${colorOf(a)}" aria-hidden="true">${a.name[0]}</span><div><button type="button" class="plg-name" data-open="${a.slug}" aria-expanded="${open}">${a.name}</button>${a.surge ? '<span class="plg-chip surge" title="At least twice as many tests this week as the week before">Surge</span>' : ''}${a.keyH !== undefined ? '<span class="plg-chip key" title="Someone there created an API key, one of the strongest signs they want to buy">API key</span>' : ''}</div></div></td>
+            <td>${answer(() => a.uses.map(cap).join(', '))}</td>
+            <td>${answer(() => cap(a.cares.join(', ')))}</td>
+            <td>${answer(() => a.heard)}</td>
+            <td class="r">${a.users}</td>
+            <td class="r"><b class="tm-points">${a.points}</b></td>
+            <td class="plg-nowrap">${a.owner || '<span class="plg-none">Unassigned</span>'}</td>
+            <td><span class="plg-chip ${a.inSequence ? 'seq' : 'wait'}">${a.inSequence ? 'in sequence' : 'untouched'}</span></td>
+            <td class="plg-nowrap">${agoText(a.lastH)}</td>
+          </tr>${open ? `
+          <tr class="plg-more"><td colspan="${COLUMNS.length}">${detailHtml(a)}</td></tr>` : ''}`;
 }
 
 const chips = (list, cls) => list.map((x) => `<span class="plg-tag ${cls}">${x}</span>`).join('');
@@ -108,7 +115,7 @@ export function renderPlg(el, { search, toast }) {
 
   const mem = load();
   const inbox = ui.tab === 'inbox';
-  const rows = (inbox ? SIGNUPS.filter((a) => a.lastH <= ui.days * DAY) : REACTIVATION)
+  const rows = (inbox ? SIGNUPS.filter((a) => !ui.days || a.lastH <= ui.days * DAY) : REACTIVATION)
     .map((a) => ({ ...a, shown: scoreOf(a, mem), inSequence: inSequence(a, mem) }))
     .filter((a) => (!ui.score || a.shown === ui.score)
       && (!ui.owner || (ui.owner === 'none' ? !a.owner : a.owner === ui.owner))
@@ -127,25 +134,26 @@ export function renderPlg(el, { search, toast }) {
           ${pill('data-tab', 'inbox', 'Inbox', inbox)}${pill('data-tab', 'reactivation', `Reactivation <b>${REACTIVATION.length}</b>`, !inbox)}
         </div>
       </div>
-      <p class="lede">${inbox ? 'New signups, scored. Expand a row for onboarding answers and timeline.' : 'The signups that tested the most, then went quiet for over 30 days.'}</p>
+      <p class="lede">${inbox ? 'New signups, scored. Click a row for onboarding answers and timeline.' : 'The signups that tested the most, then went quiet for over 30 days.'}</p>
       ${whyHtml('plg')}
-      <h2 class="h2 pg-h">Filters</h2>
+      <h2 class="h2 pg-h">Accounts</h2>
       <div class="plg-bar">
-        ${inbox ? `<div role="group" aria-label="Active in the last">${PERIODS.map((d) => pill('data-days', d, `${d}d`, ui.days === d)).join('')}</div>` : ''}
+        ${inbox ? `<div role="group" aria-label="Last active"><span class="plg-label">Last active</span>${PERIODS.map((d) => pill('data-days', d, d ? `${d}d` : 'All', ui.days === d)).join('')}</div>` : ''}
         <div role="group" aria-label="Score"><span class="plg-label">Score</span>${['', 'High', 'Medium', 'Check', 'Low'].map((s) => pill('data-filter', s, s || 'All', ui.score === s)).join('')}</div>
         <div>
-          ${menu('owner', 'Owner', [['', 'Everyone'], ['none', 'Unassigned'], ...owners.map((o) => [o, o])])}
-          ${menu('temp', 'Temperature, from the testing score', [['', 'Any temp'], ...['Hot', 'Warm', 'Cold'].map((x) => [x, x])])}
+          ${menu('owner', 'Owner', [['', 'All owners'], ['none', 'Unassigned'], ...owners.map((o) => [o, o])])}
+          ${menu('temp', 'Priority level, from the testing score', [['', 'Priority level: All'], ...['Hot', 'Warm', 'Cold'].map((x) => [x, `Priority level: ${x}`])])}
           ${menu('sort', 'Sort', Object.entries(SORTS).map(([k, [name]]) => [k, `Sort: ${name}`]))}
         </div>
       </div>
-      <h2 class="h2 pg-h">Accounts</h2>
-      ${rows.slice(0, ui.limit).map(rowHtml).join('') || '<div class="empty-view">No accounts match.</div>'}
+      ${rows.length ? `<div class="table-wrap tm-table plg-table"><table class="data">
+        ${headHtml()}
+        <tbody>${rows.slice(0, ui.limit).map(rowHtml).join('')}</tbody></table></div>` : '<div class="empty-view">No accounts match.</div>'}
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
     </div>`;
 
   // Redraws, then puts the keyboard back where it was.
-  const redraw = (focus) => { renderPlg(el, { search, toast }); if (focus) el.querySelector(focus)?.focus({ preventScroll: true }); };
+  const redraw = (focus) => { const left = el.querySelector('.plg-table')?.scrollLeft || 0; renderPlg(el, { search, toast }); const box = el.querySelector('.plg-table'); if (box) box.scrollLeft = left; if (focus) el.querySelector(focus)?.focus({ preventScroll: true }); };
   const on = (attr, event, fn) => el.querySelectorAll(`[${attr}]`).forEach((x) => x.addEventListener(event, () => fn(x.getAttribute(attr), x)));
   const pick = (attr, key, read = (v) => v) => on(attr, 'click', (v) => { Object.assign(ui, { [key]: read(v), limit: PAGE }); redraw(`[${attr}="${v}"]`); });
   pick('data-tab', 'tab');
@@ -153,6 +161,9 @@ export function renderPlg(el, { search, toast }) {
   pick('data-filter', 'score');
   wireDropdowns(el, (key, value) => { Object.assign(ui, { [key]: value, limit: PAGE }); redraw(`[data-menu="${key}"]`); });
   on('data-open', 'click', (s) => { ui.open = ui.open === s ? '' : s; redraw(`[data-open="${s}"]`); });
+  on('data-sort', 'click', (v) => { Object.assign(ui, { sort: v, limit: PAGE }); redraw(`[data-sort="${v}"]`); });
+  // Clicking anywhere on a row opens it, except on something with a click of its own.
+  el.querySelectorAll('.plg-table tr[data-slug]').forEach((row) => row.addEventListener('click', (e) => { if (!e.target.closest('a, button, select') && !getSelection().toString()) row.querySelector('.plg-name').click(); }));
   on('data-score', 'change', (name, x) => { remember(mem, 'score', name, x.value); toast(`${name} scored ${x.value}`); redraw(`[data-score="${name}"]`); });
   el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit += PAGE; redraw(); });
 

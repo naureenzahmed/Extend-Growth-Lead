@@ -90,18 +90,3 @@ export function addBuying(companies) {
     c.signal = c.buying.list[0]?.what || NO_SIGNAL;
   }
 }
-// The section there: the companies that match the filters, ranked, and how many show each signal.
-export function buyingMatches(companies) {
-  const known = new Map(everyAccount().map((a) => [a.name, a]));
-  const all = companies.filter((c) => c.buying.level).map((c) => ({ name: c.name, owner: known.get(c.name)?.owner, b: c.buying, more: `${c.area}, ${c.team.toLowerCase()}` })).sort((x, y) => byBuying(x.b, y.b));
-  const counts = RANKED.map((x) => ({ ...x, n: all.filter((c) => c.b.list.some((s) => s.what === x.what)).length }));
-  const most = Math.max(1, ...counts.map((x) => x.n));
-  return `
-      <h2 class="h2">Buying Signals</h2>
-      <p class="section-desc">Which signals these companies gave us in the last 30 days, and who is most ready to buy.</p>
-      <div class="table-wrap"><table class="data by-table"><thead><tr><th class="r">Rank</th><th>Buying signal</th><th>Priority</th><th>Usually from</th><th class="r">Companies</th><th class="r">Share</th><th class="by-bar"><span class="sr">Chart</span></th></tr></thead>
-        <tbody>${counts.map((x) => `<tr><td class="r">${x.rank}</td><td><b class="by-what">${x.what}</b></td><td>${levelChip(levelOf(x.points))}</td><td>${x.engineer ? 'Engineers' : 'Anyone'}</td><td class="r">${x.n.toLocaleString('en-US')}</td><td class="r">${!companies.length ? 'N/A' : x.n && x.n / companies.length < 0.005 ? 'Under 1%' : `${Math.round((x.n / companies.length) * 100)}%`}</td><td class="by-bar"><i style="width:${(x.n / most) * 100}%"></i></td></tr>`).join('')}</tbody></table></div>
-      <h3 class="h2 q-h">Most ready to buy</h3>
-      ${rankTable(all.slice(0, SHOWN), 'Industry and engineers', 'No companies here have a buying signal from the last 30 days.')}
-      <p class="mx-foot">Sample data. ${all.length.toLocaleString('en-US')} of ${companies.length.toLocaleString('en-US')} companies have a buying signal. ${howText} Use the Buying signals filter at the top to see one signal or priority. The points are on the <a href="#sales-timing-buying-signals">Timing Engine</a>.</p>`;
-}

@@ -2,7 +2,7 @@ import { renderByIndustry, renderQualification } from './qualification.js';
 import { whyHtml } from './why.js';
 import { COMPANY_DIMENSIONS, companies, salesPivot, shownCompanies } from './salesPivot.js';
 import { bindCompanyFilters, companyFiltersView } from './companyFilters.js';
-import { addBuying, buyingMatches } from './buying.js';
+import { addBuying } from './buying.js';
 import { openDeals } from './openDeals.js';
 import { load } from './store.js';
 import { stageHeat } from './stageHeat.js';
@@ -16,7 +16,6 @@ export function renderMatrix(el, { search }) {
     <h1>Activity Mapping</h1>
     ${whyHtml('matrix')}
     ${companyFiltersView(COMPANY_DIMENSIONS, shownCompanies().length, companies().length)}
-    <section class="plg by-map">${buyingMatches(shownCompanies())}</section>
     ${companyAnalyticsView()}
     ${salesPivot.view()}
     <section class="sh" data-industry></section>
