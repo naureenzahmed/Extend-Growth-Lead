@@ -49,7 +49,7 @@ function table(first, rows, columns, none) {
   return `
     <div class="table-wrap"><table class="data">
       <thead><tr><th>${first}</th>${columns.map(([name, , kind]) => `<th class="${kind ? '' : 'r'}">${name}</th>`).join('')}</tr></thead>
-      <tbody>${rows.map((row) => `<tr><td>${row.name}</td>${columns.map(([, of, kind]) => `<td class="${kind ? '' : 'r'}">${of(row)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${columns.length + 1}">${none}</td></tr>`}</tbody>
+      <tbody>${rows.map((row) => `<tr${row.cls ? ` class="${row.cls}"` : ''}><td>${row.name}</td>${columns.map(([, of, kind]) => `<td class="${kind ? '' : 'r'}">${of(row)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${columns.length + 1}">${none}</td></tr>`}</tbody>
     </table></div>`;
 }
 
@@ -269,16 +269,28 @@ export function renderAds(el) {
 /* ---------- Online Engagement: landing pages ---------- */
 
 // high marks the pages that count as a high-intent view on a company’s lead profile.
+// The pages are the ones in the menu of our website. Platform is a menu there, so its pages are grouped the way it lists them.
 const LANDING = [
   { name: 'Pricing', high: true, weight: 60 },
   { name: 'Website signup page', high: true, weight: 40 },
   { name: 'Home page', weight: 30 },
-  { name: 'Parse and extract', weight: 22 },
-  { name: 'Split and verify', weight: 18 },
-  { name: 'Customer stories', weight: 14 },
-  { name: 'Developer docs', weight: 9 },
-  { name: 'Webinar signup', weight: 7 },
+  { name: 'About', weight: 8 },
+  { name: 'Customers', weight: 14 },
+  { name: 'Resources', weight: 11 },
+  { name: 'Docs', weight: 9 },
+  { name: 'Parse', under: 'Products', weight: 14 },
+  { name: 'Extract', under: 'Products', weight: 15 },
+  { name: 'Split', under: 'Products', weight: 8 },
+  { name: 'Verify', under: 'Products', weight: 7 },
+  { name: 'Classify', under: 'Products', weight: 8 },
+  { name: 'Edit', under: 'Products', weight: 5 },
+  { name: 'Extend Studio', under: 'Studio', weight: 6 },
+  { name: 'UI Kit', under: 'Open source', weight: 4 },
+  { name: 'OfficeKit', under: 'Open source', weight: 3 },
+  { name: 'CLI', under: 'Open source', weight: 4 },
 ];
+const PLATFORM = ['Products', 'Studio', 'Open source'];
+const underOf = (page) => LANDING.find((p) => p.name === page).under;
 const pagesOf = (high) => LANDING.filter((p) => Boolean(p.high) === high).map((p) => [p.name, p.weight]);
 const HIGH = new Set(LANDING.filter((p) => p.high).map((p) => p.name));
 
@@ -297,6 +309,20 @@ const visitEvents = () => (visits ??= history().flatMap(({ account, events }) =>
   });
 }));
 
+// The rows of By page: each page, the most visited first, with Platform as one of them and its own pages under it.
+function pageRows(list) {
+  const chip = (name) => (HIGH.has(name) ? ' <span class="chip teal tiny">High intent</span>' : '');
+  const pages = (under) => group(list, 'page', LANDING.filter((p) => p.under === under).map((p) => p.name));
+  const platform = { name: 'Platform', list: list.filter((e) => underOf(e.page)) };
+  return [...pages(undefined), platform].sort((a, b) => b.list.length - a.list.length).flatMap((g) => (g !== platform ? [{ ...g, name: g.name + chip(g.name) }] : [
+    { ...g, name: 'Platform <span class="muted">all its pages</span>' },
+    ...PLATFORM.flatMap((under) => [
+      { name: under, cls: 'mk-group', list: list.filter((e) => underOf(e.page) === under) },
+      ...pages(under).map((p) => ({ ...p, cls: 'mk-under' })),
+    ]),
+  ]));
+}
+
 // A recording of each visit, to watch in PostHog. SAMPLE DATA: how long it was and what they did, made to fit whether the visit
 // was over 10 seconds. 'High intent' and 'stayed' pick sessions by what they were, and any other choice is a page.
 const DID = ['Scrolled halfway', 'Scrolled to the end', 'Read the top of the page', 'Went back and forth between sections', 'Opened the menu to look around'];
@@ -308,7 +334,10 @@ function sessionOf(e, i) {
 }
 const lasted = (s) => (s < 60 ? `${s} sec` : `${Math.floor(s / 60)} min ${s % 60} sec`);
 function sessionsSection(list) {
-  const picks = { 'High intent': (e) => HIGH.has(e.page), 'Over 10 seconds': (e) => e.stayed };
+  const picks = {
+    'High intent': (e) => HIGH.has(e.page), 'Over 10 seconds': (e) => e.stayed, Platform: (e) => underOf(e.page),
+    ...Object.fromEntries(PLATFORM.map((under) => [under, (e) => underOf(e.page) === under])),
+  };
   const fits = picks[ui.session] || ((e) => !ui.session || e.page === ui.session);
   const sessions = list.map(sessionOf).filter(fits).sort((a, b) => b.day - a.day || b.seconds - a.seconds);
   const option = (value, name = value) => `<option value="${value}" ${value === ui.session ? 'selected' : ''}>${name}</option>`;
@@ -316,10 +345,10 @@ function sessionsSection(list) {
     <div class="sq-head"><h2 class="h2">View sessions from PostHog</h2><a class="btn" href="${POSTHOG}" target="_blank" rel="noopener">Open PostHog ↗</a></div>
     <p class="section-desc">Watch what each company did on our pages, newest first.</p>
     <div class="q-filters mk-sessions"><label class="q-filter"><span>Show</span><select class="select small-sq" data-session>
-      ${option('', 'All sessions')}${option('High intent')}${option('Over 10 seconds')}<optgroup label="One page">${LANDING.map((p) => option(p.name)).join('')}</optgroup></select></label>
+      ${option('', 'All sessions')}${option('High intent')}${option('Over 10 seconds')}<optgroup label="Pages">${LANDING.filter((p) => !p.under).map((p) => option(p.name)).join('')}</optgroup><optgroup label="Platform">${option('Platform', 'All Platform pages')}</optgroup>${PLATFORM.map((under) => `<optgroup label="Platform: ${under}">${LANDING.filter((p) => p.under === under).length > 1 ? option(under, `All ${under}`) : ''}${LANDING.filter((p) => p.under === under).map((p) => option(p.name)).join('')}</optgroup>`).join('')}</select></label>
       <span class="muted" role="status">${plural(sessions.length, 'session')}</span></div>
     ${table('Company', sessions.slice(0, PAGE).map((s) => ({ ...s, name: companyLink(s.account.name) })), [
-      ['Page', (s) => `${s.page}${HIGH.has(s.page) ? ' <span class="chip teal tiny">High intent</span>' : ''}`, 'text'],
+      ['Page', (s) => `${s.page}${underOf(s.page) ? ` <span class="muted">Platform</span>` : ''}${HIGH.has(s.page) ? ' <span class="chip teal tiny">High intent</span>' : ''}`, 'text'],
       ['Date', (s) => fmtDate(dateOf(s.day)), 'text'],
       ['Session length', (s) => lasted(s.seconds)],
       ['What they did', (s) => s.did, 'text'],
@@ -346,8 +375,8 @@ function landingPart() {
   ])}
   ${chart(list, 'Visits')}
   <h2 class="h2 q-h">By page</h2>
-  <p class="section-desc">Which pages companies open, and which ones hold their attention.</p>
-  ${table('Page', group(list, 'page', LANDING.map((p) => p.name)).map((g) => ({ ...g, label: g.name, name: `${g.name}${HIGH.has(g.name) ? ' <span class="chip teal tiny">High intent</span>' : ''}` })), [
+  <p class="section-desc">Which pages companies open, and which ones hold their attention. Platform is split into the pages in its menu.</p>
+  ${table('Page', pageRows(list), [
     ['Visits', (g) => int(g.list.length)],
     ['Companies', (g) => int(companiesIn(g.list))],
     ['Over 10 seconds', (g) => int(g.list.filter((e) => e.stayed).length)],

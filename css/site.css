@@ -394,3 +394,8 @@ button.stat:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
 .mk-tip p { margin: 6px 0 0; }
 .mk-tip b { margin-left: auto; font-weight: 500; }
 .mk-tip .mk-sum { padding-top: 6px; border-top: 1px solid var(--line); }
+
+/* By page: the pages under Platform */
+.main tr.mk-group td { color: var(--muted); font-size: 14px; }
+.main tr.mk-group td:first-child { padding-left: 40px; font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+.main tr.mk-under td:first-child { padding-left: 64px; }
