@@ -121,9 +121,11 @@ const WHY = {
   'marketing-socials': {
     goal: 'Know which posts bring companies to us.',
     points: [
+      ['Growth on X and LinkedIn', 'We see early if our posts are gaining or losing attention'],
       ['Interactions by platform', 'We post where companies pay attention'],
       ['Interactions by type of post', 'We make more of what works'],
       ['The most engaged companies', 'Sales reaches out at the right time'],
+      ['How well each company fits our ICP', 'Sales starts with the best ones'],
     ],
   },
   'marketing-ads': {
@@ -131,6 +133,7 @@ const WHY = {
     points: [
       ['Spend, clicks, and meetings for each campaign', 'We see what each meeting costs'],
       ['Campaigns side by side', 'Budget moves to the best ones'],
+      ['The industries and HubSpot list behind each campaign', 'We know exactly who each ad is for'],
       ['The companies that booked from an ad', 'We know who our ads attract'],
     ],
   },

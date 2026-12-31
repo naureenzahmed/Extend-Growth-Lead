@@ -29,8 +29,34 @@
 .mp-mark { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .mp-mark::before { content: ''; display: inline-block; width: 1px; height: 1em; background: currentColor; margin-right: 8px; vertical-align: -2px; }
 
+/* The funnel over 12 months */
+.mp-year { margin-bottom: 20px; }
+.mp > .mp-card.mp-year { margin-top: 0; }
+.mp-plot { position: relative; margin-top: 20px; cursor: crosshair; }
+.mp-plot svg { display: block; }
+.mp-plot text { fill: var(--muted); font-size: 14px; }
+.mp-plot .mp-end { fill: var(--text); font-size: 15px; font-weight: 500; }
+.mp-grid { stroke: var(--line); }
+.mp-plot path { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.mp-plot .on path { stroke-width: 4; }
+.mp-plot .off { opacity: .22; }
+.mp-dot { stroke: var(--card); stroke-width: 2; }
+.mp-dot[hidden] { display: none; }
+.mp-swatch { display: inline-block; flex: none; width: 18px; height: 4px; border-radius: 2px; }
+.mp-tip { position: absolute; z-index: 2; pointer-events: none; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); font-size: 14px; white-space: nowrap; }
+.mp-tip strong { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; }
+.mp-tip div, .mp-tip small { color: var(--muted); font-size: 14px; }
+.mp-tip b { display: block; font-size: 26px; font-weight: 500; }
+.mp-tip small.up { color: #1d6b43; }
+.mp-tip small.down { color: var(--bad-fg); }
+.mp-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; margin-top: 14px; }
+.mp-legend button { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 0; border-radius: 6px; background: none; color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
+.mp-legend button.on { background: #eceae7; font-weight: 500; }
+.mp-legend button.off { opacity: .45; }
+.mp-year details { margin-top: 12px; font-size: 15px; }
+.mp-year summary { cursor: pointer; color: var(--mp-blue); }
+
 /* Month over month: a column for each month, with a line for the goal */
-.mp-steps + .mp-steps { margin-top: 20px; }
 .mp-cols { position: relative; display: flex; align-items: flex-end; height: 170px; margin-top: 44px; border-bottom: 1px solid #c9c5c1; }
 .mp-col { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
 .mp-col b { flex: none; margin-bottom: 6px; font-size: 16px; font-weight: 500; color: var(--mp-blue); white-space: nowrap; }

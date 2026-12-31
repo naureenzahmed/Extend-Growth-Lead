@@ -1,4 +1,4 @@
-import { ACCOUNTS, REPS, TODAY, fmtDate, isoDate } from './data.js';
+import { ACCOUNTS, TODAY, fmtDate, isoDate } from './data.js';
 import { FIRST, LAST, history } from './history.js';
 import { allMeetings } from './meetings.js';
 import { createPeriod, dayNumber, bars } from './period.js';
@@ -6,8 +6,11 @@ import { pointsFor } from './points.js';
 import { rng } from './rng.js';
 import { load } from './store.js';
 import { companyLink } from './companyPanel.js';
-import { downloadCsv, stageHtml } from './shared.js';
+import { HUBSPOT, downloadCsv, stageHtml } from './shared.js';
 import { whyHtml } from './why.js';
+import { openIcpList } from './icp.js';
+import { ACCOUNT_EXECUTIVES, aeOf } from './team.js';
+import { everyAccount } from '../revenue-ops/js/timing-data.js';
 
 // The Marketing pages: Socials Engagement, Ad Campaigns, Landing Page Interactions, and Conferences & External Events.
 // Post interactions and page visits are the ones in history.js, and meetings are the ones in meetings.js, so
@@ -19,6 +22,10 @@ const LAST_DAY = dayNumber(LAST);
 // The first three pages share one time period, so moving between them compares the same days.
 const period = createPeriod({ storeKey: 'gtm-ops-marketing', today: LAST, first: FIRST, start: 'd90' });
 const ui = { event: '' };
+
+// The owner of a company, the same person as on Mission Control and in the Timing Engine.
+let owners;
+const ownerOf = (name, associate) => (owners ??= new Map(everyAccount().map((a) => [a.name, a.owner]))).get(name) || aeOf(associate) || 'None yet';
 
 const int = (v) => Math.round(v).toLocaleString('en-US');
 const money = (v) => `$${int(v)}`;
@@ -34,7 +41,8 @@ const meetingsFrom = (...sources) => inPeriod(allMeetings(load()).filter((m) => 
 
 /* ---------- Parts the pages share ---------- */
 
-const stats = (list) => `<div class="stat-row wp-stats mk-stats">${list.map(([label, value, note]) => `<div class="stat"><span>${label}</span><b>${value}</b><small>${note}</small></div>`).join('')}</div>`;
+// Each is [label, value, note], or its own HTML. A fourth item is what a click on the number says, and makes it open the page's list of companies.
+const stats = (list) => `<div class="stat-row wp-stats mk-stats${list.length > 4 ? ' mk-five' : ''}">${list.map((item) => { if (typeof item === 'string') return item; const [label, value, note, go] = item; return go ? `<button type="button" class="stat" data-companies aria-haspopup="dialog"><span>${label}</span><b>${value}</b><small>${note}</small><small class="mk-go">${go} →</small></button>` : `<div class="stat"><span>${label}</span><b>${value}</b><small>${note}</small></div>`; }).join('')}</div>`;
 
 // columns are [name, value for a row, 'text' if it is words].
 function table(first, rows, columns, none) {
@@ -80,7 +88,7 @@ const companyColumns = (what) => [
   ['Stage', (f) => stageHtml(f.account), 'text'],
   [what, (f) => int(f.list.length)],
   ['Most recent', (f) => fmtDate(dateOf(f.last)), 'text'],
-  ['GTM associate', (f) => f.account.owner, 'text'],
+  ['Owner', (f) => ownerOf(f.account.name, f.account.owner), 'text'],
 ];
 const companiesSection = (title, desc, rows, what, extra = []) => `
     <div class="sq-head"><h2 class="h2">${title}</h2><button class="btn" type="button" data-csv>Export CSV</button></div>
@@ -88,22 +96,25 @@ const companiesSection = (title, desc, rows, what, extra = []) => `
     ${table('Company', rows.slice(0, PAGE), [...companyColumns(what).slice(0, 2), ...extra, ...companyColumns(what).slice(2)], 'No companies in this period.')}
     ${rows.length > PAGE ? `<p class="mx-foot">Showing the ${PAGE} most active of ${int(rows.length)} companies. Export the CSV for all of them.</p>` : ''}`;
 
-// A page with the time period buttons. body returns { html, csv } and is drawn again for every new period.
+// A page with the time period buttons. body returns { html, csv, companies } and is drawn again for every new period.
 function periodPage(el, label, why, body) {
   el.innerHTML = `<h1>${label}</h1>${whyHtml(why)}${period.view()}<div data-body></div>`;
   const box = el.querySelector('[data-body]');
-  let csv;
-  const draw = () => { const b = body(); box.innerHTML = b.html; csv = b.csv; };
-  box.addEventListener('click', (e) => { if (e.target.closest('[data-csv]')) downloadCsv(...csv()); });
+  let csv, companies;
+  const draw = () => { const b = body(); box.innerHTML = b.html; ({ csv, companies } = b); };
+  box.addEventListener('click', (e) => {
+    if (e.target.closest('[data-csv]')) downloadCsv(...csv());
+    if (e.target.closest('[data-companies]')) companies();
+  });
   period.bind(el, draw);
   draw();
 }
-const companyCsv = (name, rows, what) => () => [`${name}-${period.range().join('-to-')}.csv`, ['Company', 'Stage', 'Points', what, 'Most recent', 'GTM associate'],
-  rows.map((f) => [f.account.name, f.account.stage, f.account.points, f.list.length, isoDate(dateOf(f.last)), f.account.owner])];
+const companyCsv = (name, rows, what) => () => [`${name}-${period.range().join('-to-')}.csv`, ['Company', 'Stage', 'Points', what, 'Most recent', 'Owner'],
+  rows.map((f) => [f.account.name, f.account.stage, f.account.points, f.list.length, isoDate(dateOf(f.last)), ownerOf(f.account.name, f.account.owner)])];
 
 /* ---------- Socials Engagement ---------- */
 
-const PLATFORMS = [['LinkedIn', 60], ['Instagram', 14], ['Facebook', 12], ['YouTube', 9], ['X', 5]];
+const PLATFORMS = [['LinkedIn', 60], ['X', 26], ['YouTube', 14]];
 const POSTS = [['Case studies', 32], ['Product demos', 22], ['Document processing tips', 24], ['Webinar clips', 13], ['Team and company news', 9]];
 const REACTIONS = [['Liked', 62], ['Commented', 16], ['Shared', 9], ['Clicked the link', 13]];
 
@@ -113,12 +124,30 @@ const socialEvents = () => (socials ??= history().flatMap(({ account, events }) 
   return events.filter((e) => e.what === 'social').map((e) => ({ account, day: e.day, platform: weighted(r, PLATFORMS), post: weighted(r, POSTS), reaction: weighted(r, REACTIONS) }));
 }));
 
+// How much a list grew this month or quarter (months is 1 or 3) from the one before. Until it is over, it is compared with the same days of the one before.
+function growthOf(list, months) {
+  const y = TODAY.getFullYear(), m = TODAY.getMonth() - (TODAY.getMonth() % months);
+  const day = (month) => dayNumber(isoDate(new Date(y, month, 1, 12)));
+  const from = day(m), before = day(m - months), over = LAST_DAY >= day(m + months) - 1;
+  const to = over ? from - 1 : Math.min(from - 1, before + LAST_DAY - from);
+  const now = list.filter((e) => e.day >= from && e.day <= LAST_DAY).length, was = list.filter((e) => e.day >= before && e.day <= to).length;
+  const name = (month) => { const d = new Date(y, month, 1); return months === 1 ? d.toLocaleDateString('en-US', { month: 'short' }) : `Q${Math.floor(d.getMonth() / 3) + 1}`; };
+  return { rate: was ? now / was - 1 : null, now, was, text: `${name(m)}${over ? '' : ' so far'} vs ${over ? '' : 'the same days of '}${name(m - months)}` };
+}
+// A platform's growth in interactions, month over month and quarter over quarter, whatever time period is picked.
+function growthStat(platform) {
+  const list = socialEvents().filter((e) => e.platform === platform);
+  return `<div class="stat mk-growth"><span>Growth on ${platform}</span><div>${[['Month over month', 1], ['Quarter over quarter', 3]].map(([name, months]) => {
+    const { rate, now, was, text } = growthOf(list, months), n = Math.round((rate ?? 0) * 100);
+    return `<p><b class="${n > 0 ? 'up' : n < 0 ? 'down' : ''}">${rate === null ? 'N/A' : `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}%`}</b><small>${name}</small><small>${text}: ${int(now)} from ${int(was)}</small></p>`;
+  }).join('')}</div></div>`;
+}
+
 export function renderSocials(el) {
   periodPage(el, 'Socials Engagement', 'marketing-socials', () => {
     const list = inPeriod(socialEvents());
     const rows = companyRows(list);
     const booked = meetingsFrom('Social media').length;
-    const deep = list.filter((e) => e.reaction !== 'Liked').length;
     const columns = [
       ['Interactions', (g) => int(g.list.length)],
       ['Companies', (g) => int(companiesIn(g.list))],
@@ -126,12 +155,17 @@ export function renderSocials(el) {
     ];
     return {
       csv: companyCsv('socials-engagement', rows, 'Interactions'),
+      companies: () => openIcpList({
+        title: 'Companies engaging', what: 'interactions', rows: rows.map((f) => ({ name: f.account.name, count: f.list.length })),
+        sub: `${plural(rows.length, 'company', 'companies')} that interacted with our posts, ${period.range().map((d) => fmtDate(dateOf(dayNumber(d)))).join(' to ')}`,
+      }),
       html: `
     ${stats([
       ['Interactions with our posts', int(list.length), 'From companies in our accounts'],
-      ['Companies engaging', int(rows.length), `${pct(rows.length, ACCOUNTS.length)} of our accounts`],
-      ['More than a like', pct(deep, list.length), `${int(deep)} commented, shared, or clicked`],
+      ['Companies engaging', int(rows.length), `${pct(rows.length, ACCOUNTS.length)} of our accounts`, 'See their ICP fit'],
       ['Discovery meetings earned', int(booked), 'Earned by social media'],
+      growthStat('X'),
+      growthStat('LinkedIn'),
     ])}
     ${chart(list, 'Interactions')}
     <h2 class="h2 q-h">By platform</h2>
@@ -141,7 +175,7 @@ export function renderSocials(el) {
     <p class="section-desc">What we post about, by how much companies interact with it.</p>
     ${table('Type of post', group(list, 'post', POSTS.map(([n]) => n)), columns)}
     ${companiesSection('Most engaged companies', 'Who to reach out to while our posts are fresh in their mind.', rows, 'Interactions')}
-    <p class="mx-foot">Sample data. These are the same interactions as in the Analysis Table on Performance.</p>`,
+    <p class="mx-foot">Sample data. These are the same interactions as in the Analysis Table on Performance. Growth counts interactions with our posts on that platform.</p>`,
     };
   });
 }
@@ -149,12 +183,13 @@ export function renderSocials(el) {
 /* ---------- Ad Campaigns ---------- */
 
 // Google Ads campaigns: name, who it is for, a day's budget, what a click costs, clicks per 100 times shown, and its share of the meetings.
+// industries is who it targets, and list is its list in HubSpot. Put the address of each list here once HubSpot is connected.
 const CAMPAIGNS = [
-  { name: 'Document extraction search', aim: 'Teams still typing data in by hand', budget: 95, click: 11, rate: 4.1, share: 34 },
-  { name: 'Document parsing API search', aim: 'Engineers building their own pipeline', budget: 80, click: 12.5, rate: 3.6, share: 26 },
-  { name: 'Extend brand search', aim: 'People already looking for us', budget: 25, click: 2.4, rate: 14, share: 22 },
-  { name: 'Partner search', aim: 'Companies that process documents for clients', budget: 40, click: 9, rate: 3.1, share: 11 },
-  { name: 'Website visitors display', aim: 'Companies that visited and left', budget: 30, click: 3.2, rate: 0.7, share: 7 },
+  { name: 'Document extraction search', aim: 'Teams still typing data in by hand', industries: ['Insurance', 'Logistics', 'Accounting and tax'], list: HUBSPOT, budget: 95, click: 11, rate: 4.1, share: 34 },
+  { name: 'Document parsing API search', aim: 'Engineers building their own pipeline', industries: ['Developer tools', 'Data and AI', 'Fintech'], list: HUBSPOT, budget: 80, click: 12.5, rate: 3.6, share: 26 },
+  { name: 'Extend brand search', aim: 'People already looking for us', industries: ['All industries'], list: HUBSPOT, budget: 25, click: 2.4, rate: 14, share: 22 },
+  { name: 'Partner search', aim: 'Companies that process documents for clients', industries: ['Accounting and tax', 'Legal tech', 'Real estate'], list: HUBSPOT, budget: 40, click: 9, rate: 3.1, share: 11 },
+  { name: 'Website visitors display', aim: 'Companies that visited and left', industries: ['Fintech', 'Healthcare', 'Business software'], list: HUBSPOT, budget: 30, click: 3.2, rate: 0.7, share: 7 },
 ];
 
 let spent;
@@ -179,8 +214,8 @@ export function renderAds(el) {
     const each = (c) => (c.booked ? money(c.cost / c.booked) : 'N/A');
     const met = [...booked].sort((a, b) => b.day - a.day);
     return {
-      csv: () => [`ad-campaigns-${period.range().join('-to-')}.csv`, ['Campaign', 'Aimed at', 'Spend', 'Times shown', 'Clicks', 'Discovery meetings', 'Cost per meeting'],
-        rows.map((c) => [c.name, c.aim, Math.round(c.cost), c.shown, c.clicks, c.booked, c.booked ? Math.round(c.cost / c.booked) : 'N/A'])],
+      csv: () => [`ad-campaigns-${period.range().join('-to-')}.csv`, ['Campaign', 'Aimed at', 'Industry target', 'HubSpot list', 'Spend', 'Times shown', 'Clicks', 'Discovery meetings', 'Cost per meeting'],
+        rows.map((c) => [c.name, c.aim, c.industries.join(', '), c.list, Math.round(c.cost), c.shown, c.clicks, c.booked, c.booked ? Math.round(c.cost / c.booked) : 'N/A'])],
       html: `
     ${stats([
       ['Spend', money(all.cost), `Across ${CAMPAIGNS.length} Google Ads campaigns`],
@@ -189,9 +224,11 @@ export function renderAds(el) {
       ['Cost per meeting', each(all), all.booked ? 'Spend divided by discovery meetings' : 'No meetings in this period'],
     ])}
     <div class="sq-head"><h2 class="h2">Campaigns</h2><button class="btn" type="button" data-csv>Export CSV</button></div>
-    <p class="section-desc">What each campaign costs and the meetings it brings in.</p>
+    <p class="section-desc">Who each campaign targets, what it costs, and the meetings it brings in.</p>
     ${table('Campaign', [...rows, all], [
       ['Aimed at', (c) => c.aim, 'text'],
+      ['Industry target', (c) => (c.industries || []).join(', '), 'text'],
+      ['HubSpot list', (c) => (c.list ? `<a class="mk-list" href="${c.list}" target="_blank" rel="noopener" aria-label="${c.name} list in HubSpot">Open list ↗</a>` : ''), 'text'],
       ['Spend', (c) => money(c.cost)],
       ['Times shown', (c) => int(c.shown)],
       ['Clicks', (c) => int(c.clicks)],
@@ -204,9 +241,9 @@ export function renderAds(el) {
     ${table('Company', met.map((m) => ({ ...m, name: companyLink(m.company) })), [
       ['Campaign', (m) => m.campaign, 'text'],
       ['Booked on', (m) => fmtDate(dateOf(m.day)), 'text'],
-      ['GTM associate', (m) => m.book || 'Customer in Growth Operations', 'text'],
+      ['Owner', (m) => ownerOf(m.company, m.book), 'text'],
     ], 'No meetings from ads in this period.')}
-    <p class="mx-foot">Sample data. The meetings are the ones earned by Google Ads on Performance. Spend, clicks, and which campaign earned each meeting are made up until Google Ads is connected.</p>`,
+    <p class="mx-foot">Sample data. The meetings are the ones earned by Google Ads on Performance. Spend, clicks, target industries, and which campaign earned each meeting are made up until Google Ads is connected. The list links open HubSpot’s main page until each list is added.</p>`,
     };
   });
 }
@@ -298,8 +335,8 @@ export function allEvents() {
   events = EVENTS.map((e, i) => {
     const r = rng(`event-${e.name}-${e.place}`);
     const day = LAST_DAY + e.in;
-    const start = Math.floor(r() * REPS.length);
-    const team = Array.from({ length: e.going }, (_, k) => REPS[(start + k) % REPS.length]);
+    const start = Math.floor(r() * ACCOUNT_EXECUTIVES.length);
+    const team = Array.from({ length: e.going }, (_, k) => ACCOUNT_EXECUTIVES[(start + k) % ACCOUNT_EXECUTIVES.length]);
     const companies = new Set();
     while (companies.size < (e.met || 0)) companies.add(ACCOUNTS[Math.floor(r() * ACCOUNTS.length)]);
     // Followed up means any call, email or LinkedIn sequence since, from history.js.
@@ -357,11 +394,11 @@ export function renderEvents(el) {
       ['Met at', (m) => m.event.title, 'text'],
       ['Stage', (m) => stageHtml(m.account), 'text'],
       ['Followed up', (m) => (m.followed ? 'Yes' : '<span class="chip bad tiny">Not yet</span>'), 'text'],
-      ['GTM associate', (m) => m.account.owner, 'text'],
+      ['Owner', (m) => ownerOf(m.account.name, m.account.owner), 'text'],
     ])}
     ${shown.length > PAGE ? `<p class="mx-foot">Showing ${PAGE} of ${int(shown.length)}. Export the CSV for all of them.</p>` : ''}
     <p class="mx-foot">Sample data. The events are made up. Followed up means we called, emailed, or messaged the company on LinkedIn after the event, from the same activity as on Performance.</p>`;
   el.querySelector('[data-event]').addEventListener('change', (e) => { ui.event = e.target.value; renderEvents(el); el.querySelector('[data-event]').focus({ preventScroll: true }); });
-  el.querySelector('[data-csv]').addEventListener('click', () => downloadCsv(`companies-met-${isoDate(TODAY)}.csv`, ['Company', 'Met at', 'Date', 'Stage', 'Followed up', 'GTM associate'],
-    shown.map((m) => [m.account.name, m.event.title, isoDate(dateOf(m.event.day)), m.account.stage, m.followed ? 'Yes' : 'Not yet', m.account.owner])));
+  el.querySelector('[data-csv]').addEventListener('click', () => downloadCsv(`companies-met-${isoDate(TODAY)}.csv`, ['Company', 'Met at', 'Date', 'Stage', 'Followed up', 'Owner'],
+    shown.map((m) => [m.account.name, m.event.title, isoDate(dateOf(m.event.day)), m.account.stage, m.followed ? 'Yes' : 'Not yet', ownerOf(m.account.name, m.account.owner)])));
 }

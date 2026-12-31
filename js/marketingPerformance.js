@@ -1,21 +1,18 @@
 import { dropdown, wireDropdowns } from './dropdown.js';
 import { whyHtml } from './why.js';
-import { HEARD, LAST_DAY, between, demand, ours, quarterStart } from './demand.js';
+import { HEARD, LAST_DAY, between, demand, monthTotal, ours, quarterStart } from './demand.js';
 import { TODAY, bestContact } from './data.js';
 import { dayNumber } from './period.js';
 import { localIso, openDialog } from './queueDialogs.js';
 import { companyLink } from './companyPanel.js';
 import { leadFor } from './companies.js';
-import { stageHtml } from './shared.js';
+import { HUBSPOT, stageHtml } from './shared.js';
 import { everyAccount } from '../revenue-ops/js/timing-data.js';
 
 // Marketing Performance: how marketing is doing against the quarter's goals, month by month, the funnel, and where signups come from.
 // Every number is counted from the records of Sales Operations (demand.js), so the pages always match. SAMPLE DATA.
 // ASSUMPTION: the goals of a quarter. Edit them here.
 const GOALS = { customers: 8, pipeline: 3000000 };
-// PLACEHOLDER: opens HubSpot itself. Put the address of our own list of signups here once HubSpot is connected.
-const HUBSPOT = 'https://app.hubspot.com/';
-const MONTHS = 3; // how many months the funnel charts show, with this one last
 
 const dayOf = (y, m, d) => dayNumber(localIso(new Date(y, m, d)));
 const dateAt = (day) => new Date(day * 864e5 + 432e5);
@@ -116,11 +113,99 @@ const goalSteps = (g, steps) => {
       ${columns(steps.map((s, i) => ({ label: s.name, value: s.future ? null : s[g.key], text: show(s[g.key]), note: s.future ? 'To come' : `+${show(s[g.key] - (i ? steps[i - 1][g.key] : 0))}${s.soFar ? ' so far' : ''}`, tone: '' })), { value: g.goal, text: `Goal ${g.unit}${g.unit ? `${g.goal / 1e6}M` : g.goal}` })}
     </article>`;
 };
-// One number of the funnel, month by month. The first month has nothing before it on the chart to compare with.
-const funnelMonths = (key, list) => `
-    <article class="mp-card"><header><h3>${FUNNEL[key].name}</h3><span>By month</span></header>
-      ${columns(Array.from({ length: MONTHS }, (_, i) => monthAt(i - MONTHS + 1)).map((m, i) => { const n = between(list, m.from, m.to).length, g = i ? growth(list, m) : null; return { label: m.name, value: n, text: int(n), note: `${i ? growthText(g) : ' '}${m.soFar ? ' so far' : ''}`, tone: tone(g) }; }))}
+
+/* ---------- The funnel over the last 12 months: one line for each number ---------- */
+const YEAR = 12;
+// Told apart by colour-blind readers too, together with the names at the ends of the lines.
+const COLORS = { visits: '#2a78d6', signups: '#d9711e', keys: '#2f8f62', demos: '#7b3fa0' };
+const TICKS = [0, 1, 10, 100, 1000, 10000, 100000];
+const KEYS = Object.keys(FUNNEL);
+
+// Each month with its four numbers, and how much each one changed from the month before.
+function funnelYear(lists) {
+  const months = Array.from({ length: YEAR + 1 }, (_, i) => {
+    const back = YEAR - i, m = monthAt(-back);
+    return { ...m, title: dateAt(m.from).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), n: Object.fromEntries(KEYS.map((k) => [k, monthTotal(k, lists[k], m, back)])) };
+  });
+  return months.slice(1).map((m, i) => ({ ...m, change: Object.fromEntries(KEYS.map((k) => [k, m.soFar ? growth(lists[k], m) : months[i].n[k] ? m.n[k] / months[i].n[k] - 1 : null])) }));
+}
+const swatch = (k) => `<i class="mp-swatch" style="background:${COLORS[k]}"></i>`;
+const yearHtml = (year) => `
+    <article class="mp-card mp-year" data-toc="Funnel over the past 12 months"><header><h3>Funnel over the past 12 months</h3><span>By month \u00b7 point at a line to see its numbers</span></header>
+      <div class="mp-plot"><div></div><div class="mp-tip" role="status" hidden></div></div>
+      <div class="mp-legend" role="group" aria-label="Show one line">${KEYS.map((k) => `<button type="button" data-line="${k}">${swatch(k)}${FUNNEL[k].name}</button>`).join('')}</div>
+      <p class="mp-note">Each line up the side is 10 times the one below it, so small and large numbers fit on one chart.</p>
+      <details><summary>See the numbers as a table</summary>
+        <div class="mp-scroll"><table><thead><tr><th scope="col">Month</th>${KEYS.map((k) => `<th scope="col">${FUNNEL[k].name}</th>`).join('')}</tr></thead>
+          <tbody>${[...year].reverse().map((m) => `<tr><th scope="row">${m.title}${m.soFar ? ' so far' : ''}</th>${KEYS.map((k) => `<td>${int(m.n[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      </details>
     </article>`;
+
+function drawYear(card, year) {
+  const wrap = card.querySelector('.mp-plot'), [box, tip] = wrap.children;
+  const H = 320, padL = 52, padT = 14, padB = 32;
+  const most = Math.max(...year.flatMap((m) => KEYS.map((k) => m.n[k])));
+  const ticks = TICKS.slice(0, TICKS.findIndex((t) => t >= most) + 1 || TICKS.length);
+  const height = (v) => Math.log10(1 + v); // even steps for 10, 100, 1,000, and it can still show 0
+  const y = (v) => padT + (H - padT - padB) * (1 - height(v) / height(Math.max(ticks.at(-1), most)));
+  let width = 0, x, slot;
+
+  const draw = () => {
+    const W = Math.floor(wrap.clientWidth);
+    if (!W || W === width) return;
+    width = W;
+    const last = year.at(-1), ends = KEYS.map((k) => y(last.n[k])).sort((a, b) => a - b);
+    const named = W >= 700 && ends.every((v, i) => !i || v - ends[i - 1] >= 18); // otherwise only in the legend
+    const right = W - (named ? 190 : 4);
+    slot = (right - padL) / YEAR;
+    x = (i) => padL + slot * (i + 0.5);
+    box.innerHTML = `
+    <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Website visitors, signups, API keys created, and inbound demo requests for each of the last 12 months">
+      ${ticks.map((t) => `<line class="mp-grid" x1="${padL}" x2="${right}" y1="${y(t)}" y2="${y(t)}"/><text x="${padL - 10}" y="${y(t) + 5}" text-anchor="end">${int(t)}</text>`).join('')}
+      ${year.map((m, i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${slot < 34 ? m.name[0] : m.name}</text>`).join('')}
+      ${KEYS.map((k) => `<g data-series="${k}"><path stroke="${COLORS[k]}" d="${year.map((m, i) => `${i ? 'L' : 'M'}${x(i)},${y(m.n[k])}`).join(' ')}"/>
+        <circle cx="${x(YEAR - 1)}" cy="${y(last.n[k])}" r="4" fill="${COLORS[k]}"/>${named ? `<text class="mp-end" x="${x(YEAR - 1) + 14}" y="${y(last.n[k]) + 5}">${FUNNEL[k].name}</text>` : ''}</g>`).join('')}
+      <circle class="mp-dot" r="6" hidden/>
+    </svg>`;
+    clear();
+  };
+  // One line stands out, and the others and their names in the legend fade.
+  const pick = (key) => card.querySelectorAll('[data-series], [data-line]').forEach((el) => {
+    const mine = (el.dataset.series || el.dataset.line) === key;
+    el.classList.toggle('on', mine);
+    el.classList.toggle('off', Boolean(key) && !mine);
+  });
+  const clear = () => { pick(''); tip.hidden = true; box.querySelector('.mp-dot')?.setAttribute('hidden', ''); };
+  const show = (key, i) => {
+    pick(key);
+    const m = year[i], g = m.change[key], dot = box.querySelector('.mp-dot');
+    dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(m.n[key])); dot.setAttribute('fill', COLORS[key]); dot.removeAttribute('hidden');
+    tip.innerHTML = `<strong>${swatch(key)}${FUNNEL[key].name}</strong><div>${m.title}${m.soFar ? ' so far' : ''}</div><b>${int(m.n[key])}</b><small class="${tone(g)}">${g === null ? 'None the month before' : `${growthText(g)} from ${m.soFar ? 'the same days of ' : ''}${m.last}`}</small>`;
+    tip.hidden = false;
+    const left = x(i) > width / 2 ? x(i) - tip.offsetWidth - 16 : x(i) + 16;
+    tip.style.left = `${Math.max(0, Math.min(left, width - tip.offsetWidth))}px`;
+    tip.style.top = `${Math.max(0, Math.min(y(m.n[key]) - tip.offsetHeight / 2, H - tip.offsetHeight))}px`;
+  };
+  // The nearest line to the mouse. Rects are in zoomed pixels and the chart is not, so undo the site zoom.
+  const point = (e) => {
+    const r = wrap.getBoundingClientRect(), scale = r.width / wrap.offsetWidth || 1;
+    const px = (e.clientX - r.left) / scale, py = (e.clientY - r.top) / scale;
+    const at = Math.max(0, Math.min(YEAR - 1, (px - padL) / slot - 0.5)), a = Math.floor(at), b = Math.min(YEAR - 1, a + 1);
+    const lineY = (k) => y(year[a].n[k]) + (y(year[b].n[k]) - y(year[a].n[k])) * (at - a);
+    show(KEYS.reduce((best, k) => (Math.abs(lineY(k) - py) < Math.abs(lineY(best) - py) ? k : best)), Math.round(at));
+  };
+  wrap.addEventListener('pointermove', point);
+  wrap.addEventListener('pointerdown', point);
+  wrap.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clear(); });
+  card.querySelectorAll('[data-line]').forEach((b) => {
+    const on = () => show(b.dataset.line, YEAR - 1);
+    b.addEventListener('pointerenter', on); b.addEventListener('focus', on); b.addEventListener('click', on);
+    b.addEventListener('pointerleave', clear); b.addEventListener('blur', clear);
+  });
+  draw();
+  const seen = new ResizeObserver(() => { if (wrap.isConnected) draw(); else seen.disconnect(); });
+  seen.observe(wrap);
+}
 
 const stat = (key, list, all, note, asOf) => {
   const month = monthAt(0), g = growth(all, month);
@@ -158,6 +243,7 @@ function openAccounts(title, list, when) {
 // from has the numbers shown before, when only the period changed.
 export function renderMarketingPerformance(el, { toast, from }) {
   const { lists, quarter, name: quarterName, year, elapsed, periods, goals, steps, sources } = snapshot();
+  const year12 = funnelYear(lists);
   const p = periods[ui.period], asOf = `As of ${short(TODAY)}`;
   const top = Math.max(1, ...sources.map((x) => x.signups.length));
   const good = (list) => list.filter((x) => x.qualified).length;
@@ -167,9 +253,9 @@ export function renderMarketingPerformance(el, { toast, from }) {
       <p class="lede">Company scorecard · awareness, demand, and growth</p>
       ${whyHtml('marketing-performance')}
 
-      ${section('01', 'Progress month over month', `${quarterName} goals and the funnel`)}
+      ${section('01', 'Progress month over month', `The funnel and the ${quarterName} goals`)}
+      ${yearHtml(year12)}
       <div class="mp-goals mp-steps">${goals.map((g) => goalSteps(g, steps)).join('')}</div>
-      <div class="mp-stats mp-steps">${Object.keys(FUNNEL).map((k) => funnelMonths(k, lists[k])).join('')}</div>
 
       ${section('02', `${quarterName} goal progress`, 'Quarter to date')}
       <div class="mp-goals">${goals.map((g, i) => goalHtml(g, i, elapsed)).join('')}</div>
@@ -192,8 +278,10 @@ export function renderMarketingPerformance(el, { toast, from }) {
             <tr class="mp-total"><th scope="row">Total</th><td>${opens('signups', 'All', quarter.signups.length)}<small>${good(quarter.signups)} qualified</small></td><td class="mp-wide"></td>${change(sources.reduce((n, x) => n + x.diff, 0))}<td>${opens('demos', 'All', quarter.demos.length)}</td></tr></tbody>
         </table></div>
       </article>
-      <p class="mx-foot">Sample data, as of ${TODAY.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Every number is counted from the same accounts and deals as Sales Operations. New customers are the closed won deals on Mission Control, whoever earned them. Pipeline is the first-year value of the deals there that marketing earned and that started this quarter. API keys and demo requests leave out the ones our own calls, emails, and LinkedIn messages earned.</p>
+      <p class="mx-foot">Sample data, as of ${TODAY.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Every number is counted from the same accounts and deals as Sales Operations. New customers are the closed won deals on Mission Control, whoever earned them. Pipeline is the first-year value of the deals there that marketing earned and that started this quarter. API keys and demo requests leave out the ones our own calls, emails, and LinkedIn messages earned. Each signup and API key is on record for about the last 100 days; the months before that on the 12-month chart are made-up totals.</p>
     </div>`;
+
+  drawYear(el.querySelector('.mp-year'), year12);
 
   const play = () => {
     const root = el.querySelector('.mp');

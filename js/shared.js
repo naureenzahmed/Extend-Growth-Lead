@@ -1,5 +1,8 @@
 import { companyLink } from './companyPanel.js';
 
+// PLACEHOLDER: opens HubSpot itself until it is connected and the addresses of our own lists are known.
+export const HUBSPOT = 'https://app.hubspot.com/';
+
 export const STAGE_RANK = { Hot: 0, Engaged: 1, Aware: 2, Unaware: 3 };
 
 export function stageHtml(a) {

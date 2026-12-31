@@ -49,6 +49,14 @@ export function demand() {
 }
 
 export const between = (list, from, to) => list.filter((x) => x.day >= from && x.day <= to);
+// SAMPLE DATA: signups and API keys have a record for each company for only about the last 100 days. A month from before that
+// gets a made-up total here, growing towards today's numbers, for the 12-month chart. back is how many months ago it was.
+const EARLIER = { signups: 118, keys: 33 };
+export function monthTotal(kind, list, { from, to }, back) {
+  const kept = between(list, from, to).length;
+  if (!EARLIER[kind] || from >= Math.min(...list.map((x) => x.day))) return kept;
+  return Math.max(kept, Math.round(EARLIER[kind] * (1 - back * 0.055) * (0.92 + rng(`earlier-${kind}-${dateOf((LAST_DAY - from) * 24).toISOString().slice(0, 7)}`)() * 0.16)));
+}
 export const ours = (list) => list.filter((x) => x.marketing);
 // The first day of this quarter, as a day number.
 export const quarterStart = (d = TODAY) => dayNumber(localIso(new Date(d.getFullYear(), Math.floor(d.getMonth() / 3) * 3, 1)));
