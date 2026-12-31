@@ -22,17 +22,21 @@ const SCORED_FROM = LAST - 68; // nothing could be judged before this
 
 // SAMPLE DATA: the days between stages, what earned them, and where the account stood. day is when the
 // company reached its furthest stage, and each stage before that was a few days to two weeks earlier.
-function upTo(stage, day, lead) {
-  const r = rng(`meetings-${lead.company}`);
+export function pathOf(stage, day, company) {
+  const r = rng(`meetings-${company}`);
   let x = r() * ALL_EARNED;
   const source = EARNED_BY.find((s) => (x -= EARNED[s] || 1) < 0) || EARNED_BY[0];
   const origin = r();
   const days = [day];
   for (let i = STATUSES.indexOf(stage); i > 0; i--) days.unshift(days[0] - 3 - Math.floor(r() * 11));
   const si = days[0] < SCORED_FROM || origin > 0.5 ? 2 : origin < 0.22 ? 0 : 1; // signal-led, cold, not scored yet
-  const first = days[STATUSES.indexOf(MEETING)];
+  return { r, source, si, days, dayOf: (s) => days[STATUSES.indexOf(s)] };
+}
+function upTo(stage, day, lead) {
+  const { r, source, si, dayOf } = pathOf(stage, day, lead.company);
+  const first = dayOf(MEETING);
   if (first === undefined) return [];
-  return [['discovery', first], ['demo', first + 1 + Math.floor(r() * 2)]].filter(([, d]) => d <= LAST).map(([type, d]) => ({ ...lead, type, day: d, si, source }));
+  return [['discovery', first], ['demo', first + 1 + Math.floor(r() * 2)]].filter(([, d]) => d <= LAST).map(([type, d]) => ({ ...lead, type, day: d, si, source, last: day }));
 }
 
 // mem is what this browser remembers, so a status picked on Mission Control counts here too.

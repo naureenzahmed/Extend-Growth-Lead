@@ -23,7 +23,7 @@ export const USE_CASES = Object.values(PAID).map((p) => p.name);
 const FAVOURITE = Object.fromEntries(AREAS.map((a) => [a.name, a.goal]));
 const SOURCES = FIELDS.source.order;
 // How we reach out ourselves, on top of the marketing sources.
-const OUTBOUND = ['Email outbound', 'Cold call', 'LinkedIn message'];
+export const OUTBOUND = ['Email outbound', 'Cold call', 'LinkedIn message'];
 
 export const LEAD_SOURCES = [...SOURCES, ...OUTBOUND];
 

@@ -22,6 +22,7 @@ import { actionsHtml, bindActions, isSnoozed } from './leadActions.js';
 import { fromIso } from './queueDialogs.js';
 import { analyticsBox, bindAnalytics } from './analytics.js';
 import { leadFor } from './companies.js';
+import { LAST_DAY, between, demand, ours, quarterStart } from './demand.js';
 
 // Mission Control: every open deal, in three tabs. Clicking a column heading sorts by it, and clicking it
 // again turns the order around. Clicking a deal opens the company's page, and
@@ -237,6 +238,9 @@ export function renderMission(el, { search, toast }) {
   const steps = sales ? SALES_STEPS.filter((s) => !s.won || closed.length)
     : SALES_STEPS.filter((s) => stagesOf(ui.tab).includes(s.status)).map((s) => ({ ...s, won: false, odds: ui.tab === 'renewals' ? RENEWAL_ODDS : s.odds, has: (d) => d.stage === s.status }));
   const card = (label, value, note, cls = '') => `<div class="mc-card ${cls}"><span>${label}</span><b>${value}</b><small>${note}</small></div>`;
+  // The same numbers as on Marketing Performance, for the quarter to date, whatever deals are shown below.
+  const asked = demand();
+  const [keys, demos] = [asked.keys, asked.demos].map((list) => between(list, quarterStart(), LAST_DAY));
   const menu = (key, label, all, list, none) => dropdown(key, label, [['', all], ...list.map((x) => [x, x]), ...(none ? [[NONE, none]] : [])], ui[key], ui[key]);
 
   el.innerHTML = `
@@ -249,6 +253,8 @@ export function renderMission(el, { search, toast }) {
         ${card('Weighted', money(sum(openRows, (d) => Math.round(d.acv * d.odds))), 'ACV × chance of signing', 'main-one')}
         ${card('Enterprise', money(sum(openRows.filter((d) => d.contract === 'enterprise'), (d) => d.acv)), `${openRows.filter((d) => d.contract === 'enterprise').length} expected contracts`)}
         ${card('Closing this quarter', money(sum(openRows.filter(thisQuarter), (d) => d.acv)), 'by close date')}
+        ${card('API keys created', keys.length.toLocaleString('en-US'), `this quarter<br />${ours(keys).length} from marketing`)}
+        ${card('Inbound demo requests', demos.length.toLocaleString('en-US'), `this quarter<br />${ours(demos).length} from marketing`)}
       </div>
       ${period.view()}
       <section class="mc-stages">

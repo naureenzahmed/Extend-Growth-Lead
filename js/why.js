@@ -112,8 +112,9 @@ const WHY = {
   'marketing-performance': {
     goal: 'Know if marketing is bringing in enough customers and pipeline.',
     points: [
-      ['Goals next to how much of the quarter is gone', 'We see early if we are behind'],
-      ['Visitors, signups, and demo requests', 'We know where people drop off'],
+      ['Goals and the funnel, month over month', 'We see early if we are behind'],
+      ['Visitors to signups, and signups to customers', 'We know where people drop off'],
+      ['The same accounts and deals as Sales Operations', 'Marketing and sales look at one set of numbers'],
       ['How people heard about us', 'We put money where it works'],
     ],
   },

@@ -29,18 +29,31 @@
 .mp-mark { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .mp-mark::before { content: ''; display: inline-block; width: 1px; height: 1em; background: currentColor; margin-right: 8px; vertical-align: -2px; }
 
-.mp-key { display: inline-flex; align-items: center; gap: 8px; }
-.mp-key i { width: 12px; height: 12px; background: var(--mp-dark); }
-.mp-key i.other { background: var(--mp-light); margin-left: 12px; }
-.mp-weeks { list-style: none; margin: 20px 0 0; padding: 0; display: flex; justify-content: space-between; gap: 6px; }
-.mp-weeks li { width: 64px; text-align: center; font-size: 14px; color: var(--muted); white-space: nowrap; }
-.mp-plot { height: 190px; padding-top: 28px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; transition: opacity .5s; }
-.mp-plot b { flex: none; font-size: 15px; font-weight: 500; color: var(--mp-blue); margin: 0 0 6px; }
-.mp-bar { flex: none; position: relative; border-radius: 5px 5px 0 0; background: var(--mp-light); overflow: hidden; }
-.mp-bar i { position: absolute; inset: auto 0 0; background: var(--mp-dark); }
-.mp-weeks li > span:not(.mp-hide) { display: block; margin-top: 10px; }
-.mp-weeks.week li:not(.last) .mp-plot { opacity: .35; }
-.mp-hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Month over month: a column for each month, with a line for the goal */
+.mp-steps + .mp-steps { margin-top: 20px; }
+.mp-cols { position: relative; display: flex; align-items: flex-end; height: 170px; margin-top: 44px; border-bottom: 1px solid #c9c5c1; }
+.mp-col { position: relative; flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
+.mp-col b { flex: none; margin-bottom: 6px; font-size: 16px; font-weight: 500; color: var(--mp-blue); white-space: nowrap; }
+.mp-col i { flex: 0 1 auto; width: min(56px, 60%); min-height: 2px; border-radius: 4px 4px 0 0; background: var(--mp-fill); }
+.mp-goal { position: absolute; left: 0; right: 0; border-top: 2px dashed #a6a09b; }
+.mp-goal span { position: absolute; left: 0; bottom: 5px; font-size: 14px; color: var(--muted); }
+.mp-names { display: flex; margin-top: 10px; text-align: center; font-size: 15px; }
+.mp-names > div { flex: 1; min-width: 0; }
+.mp-names small { display: block; font-size: 14px; color: var(--muted); }
+.mp :is(.mp-change, .mp-names small).up { color: #1d6b43; }
+.mp :is(.mp-change, .mp-names small).down { color: var(--bad-fg); }
+.mp .mp-change { margin: 8px 0 0; font-size: 15px; color: var(--muted); }
+.mp-change b { font-weight: 500; }
+.mp-rates { margin-top: 20px; }
+.mp-open { border: 0; background: none; padding: 0; color: var(--mp-blue); font: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mp tr.mp-total :is(th, td) { font-weight: 500; border-bottom: 0; }
+
+/* The accounts behind a number */
+.q-dialog.mp-dialog { width: min(1180px, calc(100% - 32px)); }
+.mp-hub { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 16px 0; font-size: 14px; color: var(--muted); }
+.mp-hub a { text-decoration: none; }
+.mp-accounts { max-height: 560px; overflow: auto; }
+.mp-accounts .nowrap { white-space: nowrap; }
 
 .mp-scroll { overflow-x: auto; margin-top: 10px; }
 .mp table { width: 100%; min-width: 720px; border-collapse: collapse; font-size: 17px; }

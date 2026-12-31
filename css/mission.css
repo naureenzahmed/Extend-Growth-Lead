@@ -1,6 +1,6 @@
 /* Mission Control (js/mission.js). It shares the chips and dropdowns in plg.css and the tabs in timing.css. */
 .mc .mc-count { font-family: var(--mono); font-size: 16px; color: var(--muted); margin-top: 6px; }
-.mc-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+.mc-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
 .mc-card { display: flex; flex-direction: column; gap: 5px; min-height: 122px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 22px; font-family: var(--mono); }
 .mc-card span { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .mc-card b { font-size: 32px; line-height: 1.15; font-weight: 500; }
