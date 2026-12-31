@@ -31,25 +31,24 @@ export function stageMoves(leads, mem) {
   }));
 }
 
-const pct = (v) => `${Math.round(v * 100)}%`;
-const int = (v) => v.toLocaleString('en-US');
+export const pct = (v) => `${Math.round(v * 100)}%`;
+export const int = (v) => v.toLocaleString('en-US');
 
+// The deal stages, from Active engagement on. MQL and SQL have their own section (leadSteps.js).
 export function funnelView(leads, mem) {
-  const rows = stageMoves(leads, mem);
+  const rows = stageMoves(leads, mem).slice(at(FIRST));
   const rated = rows.filter((r) => r.rate !== null);
   const worst = rated.reduce((low, r) => (r.rate < low.rate ? r : low));
   const best = rated.reduce((high, r) => (r.rate > high.rate ? r : high));
   const mark = (r) => (r === worst ? ['fn-low', ' <span class="chip bad tiny">Biggest drop</span>'] : r === best ? ['fn-high', ' <span class="chip teal tiny">Best step</span>'] : ['', '']);
   const next = (r) => JOURNEY[at(r.stage) + 1];
   const top = rows[0].reached;
-  const signed = rows[at(SIGNED)].reached;
-  const meetings = rows[at(FIRST)];
+  const signed = rows.find((r) => r.stage === SIGNED).reached;
   return `
-    <div class="stat-row fn-stats">
+    <div class="stat-row three fn-stats">
       <div class="stat"><span>Biggest drop</span><b>${worst.stage} to ${next(worst)}</b><small>Only ${pct(worst.rate)} move on: ${int(worst.moved)} of ${int(worst.reached)} companies</small></div>
       <div class="stat"><span>Best step</span><b>${best.stage} to ${next(best)}</b><small>${pct(best.rate)} move on: ${int(best.moved)} of ${int(best.reached)} companies</small></div>
-      <div class="stat"><span>Active engagement to signed client</span><b>${pct(signed / meetings.reached)}</b><small>${int(signed)} of ${int(meetings.reached)} companies</small></div>
-      <div class="stat"><span>MQL to signed client</span><b>${((signed / top) * 100).toFixed(1)}%</b><small>${int(signed)} of ${int(top)} companies</small></div>
+      <div class="stat"><span>Active engagement to signed client</span><b>${pct(signed / top)}</b><small>${int(signed)} of ${int(top)} companies</small></div>
     </div>
     <div class="table-wrap">
       <table class="data fn-table">

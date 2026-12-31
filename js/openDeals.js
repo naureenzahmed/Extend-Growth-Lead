@@ -3,7 +3,7 @@ import { FIRST, ODDS, SIGNED, STATUSES } from './accountStatus.js';
 import { allDeals, daysBack, yearlyPrice } from './deals.js';
 import { companies } from './salesPivot.js';
 import { pipelineOf } from './pipelineStatus.js';
-import { EXPANSION, NEW_BUSINESS, PERSONAS, RENEWALS, RENEWAL_ODDS, testingOf, useOf } from './missionData.js';
+import { EXPANSION, NEW_BUSINESS, PERSONAS, RENEWALS, RENEWAL_ODDS, testingOf } from './missionData.js';
 import { aeOf } from './team.js';
 import { rng } from './rng.js';
 
@@ -12,6 +12,10 @@ import { rng } from './rng.js';
 
 const COLORS = ['#6a6de0', '#2a9a90', '#dd7430', '#9670cb', '#2f7bea', '#bd7436', '#d96c8c', '#4d8a57'];
 const BY_HAND = new Map(NEW_BUSINESS.map((d) => [d.company, d]));
+
+// The use case of a company, the same as on Activity Mapping.
+let uses;
+const useOf = (name) => { uses ||= new Map(companies().map((c) => [c.name, c.useCase])); return uses.get(name); };
 
 // SAMPLE DATA: what data.js does not say about a deal. How many days until it closes depends on how far along it is.
 const DAYS = [[60, 150], [40, 100], [35, 85], [25, 70], [10, 45], [3, 25]];
@@ -24,7 +28,7 @@ function madeUp(a, status, days) {
   return {
     close,
     persona: PERSONAS[int(0, PERSONAS.length - 1)],
-    use: useOf(a.name, a.area),
+    use: useOf(a.name),
     testing: testingOf(a.name),
     stale: Math.min(days, a.activity?.daysAgo ?? days),
     color: COLORS[int(0, COLORS.length - 1)],
@@ -57,7 +61,7 @@ export function otherCompanies(mem) {
     return [{
       company: a.name, kind: 'New Business', idle: true, pipeline: pipelineOf(a, deal, mem), account: a, apiKey: a.apiKey, owner: aeOf(a.owner),
       acv: value, value, expected: deal?.expected || 0, odds: ODDS[status] || 0, contract: fitOf(a).key, status, stage: status, from: deal?.from, days: deal?.days,
-      close: status === SIGNED ? daysBack(deal.days) : null, persona: bestContact(a)?.title, use: useOf(a.name, a.area), testing: 0,
+      close: status === SIGNED ? daysBack(deal.days) : null, persona: bestContact(a)?.title, use: all[i].useCase, testing: 0,
       stale: touched.length ? Math.max(0, Math.round((TODAY - Math.max(...touched)) / 864e5)) : null, color: madeUp(a, FIRST, 0).color, risks: [],
     }];
   });

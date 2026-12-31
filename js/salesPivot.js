@@ -5,7 +5,7 @@ import { placeOf } from './companyPanel.js';
 import { DIMENSIONS as FIELDS, wouldUse } from '../revenue-ops/js/workspaces-data.js';
 import { createPivot } from '../revenue-ops/js/pivot.js';
 import { firstWorkspaces } from '../revenue-ops/js/assumptions.js';
-import { NEW_BUSINESS, USES, useOf } from './missionData.js';
+import { PAID } from './pricingFeatures.js';
 import { fitPicked, pickedKey, weighing } from './companyFilters.js';
 
 // The pivot table on Activity Mapping in Sales Operations: one record per company.
@@ -16,6 +16,9 @@ const EMPLOYEES = { '1–10': [2, 10], '11–50': [11, 50], '51–200': [51, 200
 // Warmer companies tend to have started looking more recently.
 const RECENT = { Unaware: 1, Aware: 1.5, Engaged: 2.2, Hot: 3 };
 const GOALS = FIELDS.goal.order;
+// The use cases are the products on the Pricing Calculator, by its names and in its order. A company's is the one for its main goal.
+const PRODUCT = { 'Parse documents': 'parse', 'Extract data': 'extract', 'Split files': 'split', 'Classify documents': 'classify', 'Fill forms': 'edit', 'Verify documents': 'verify' };
+export const USE_CASES = Object.values(PAID).map((p) => p.name);
 const FAVOURITE = Object.fromEntries(AREAS.map((a) => [a.name, a.goal]));
 const SOURCES = FIELDS.source.order;
 // How we reach out ourselves, on top of the marketing sources.
@@ -43,7 +46,7 @@ function engineers(a, employees) {
 }
 
 // How they are funded. The Timing Engine reads it too, so a funding round there is the one a company is at.
-const FUNDED = ['Pre-seed or seed', 'Series A', 'Series B', 'Series C or later', 'Public company', 'No outside funding'];
+export const FUNDED = ['Pre-seed or seed', 'Series A', 'Series B', 'Series C or later', 'Public company', 'No outside funding'];
 const FUNDED_BY_SIZE = [[10, [75, 0, 0, 0, 0, 25]], [50, [30, 45, 0, 0, 0, 25]], [200, [0, 25, 45, 10, 0, 20]], [Infinity, [0, 0, 20, 45, 20, 15]]];
 export const fundingOf = (name, employees) => choose(rng(`funding-${name}`), FUNDED.map((f, i) => [f, FUNDED_BY_SIZE.find(([most]) => employees <= most)[1][i]]));
 // The round a company would announce, or '' when it does not raise any.
@@ -54,8 +57,12 @@ const VOLUMES = [['Under 50,000 pages', 49999], ['50,000 to 150,000 pages', 1500
 const pagesOf = (name, employees) => firstWorkspaces(employees) * 150000 * 4 ** (rng(`pages-${name}`)() * 2 - 1.2);
 
 // What they process documents with now. Without engineers, they can't have built it themselves.
-const SETUPS = ['By hand', 'OCR software', 'Built in house', 'General AI model'];
+export const SETUPS = ['By hand', 'OCR software', 'Built in house', 'General AI model'];
 const setupOf = (name, team) => choose(rng(`setup-${name}`), SETUPS.map((s, i) => [s, team ? [30, 28, 20, 22][i] : [60, 40, 0, 0][i]]));
+
+export const VOLUME_NAMES = VOLUMES.map(([v]) => v);
+// The same details for a company that is not on the target list yet (pullCompanies.js).
+export const profileOf = (a, employees) => ({ state: placeOf(a.name), funding: fundingOf(a.name, employees), volume: band(pagesOf(a.name, employees), VOLUMES), setup: setupOf(a.name, engineers(a, employees)) });
 
 // In the same order as ACCOUNTS.
 let cache;
@@ -70,7 +77,7 @@ export function companies() {
     return {
       name: a.name,
       area: a.area,
-      useCase: NEW_BUSINESS.find((d) => d.company === a.name)?.use || useOf(a.name, a.area), // the same as on Mission Control
+      useCase: PAID[PRODUCT[like.goal]].name, // the same as on Mission Control
       team: band(team, TEAMS),
       funding: fundingOf(a.name, employees),
       volume: band(pagesOf(a.name, employees), VOLUMES),
@@ -97,7 +104,7 @@ export function companies() {
 // The ones that fit the filters at the top of the page.
 export const shownCompanies = () => fitPicked(companies());
 
-const { goal, use, docType, month } = FIELDS;
+const { use, docType, month } = FIELDS;
 
 // The fields, listed under the same kind of headings as the pivot table in Growth Operations.
 const KIND = 'What they need';
@@ -106,9 +113,8 @@ const WHERE = 'Who and where';
 
 // The groupings, shared with Pull analytics on the same page (companyAnalytics.js).
 export const COMPANY_DIMENSIONS = {
-  goal: { ...goal, section: KIND },
-  use: { ...use, label: 'Task', section: KIND, within: true }, // each task belongs to one goal
-  useCase: { section: KIND, label: 'Use case', order: USES },
+  useCase: { section: KIND, label: 'Use case', order: USE_CASES },
+  use: { ...use, label: 'Task', section: KIND, within: true }, // each task belongs to one use case
   docType: { ...docType, section: KIND },
   volume: { section: KIND, label: 'Pages a month', order: VOLUMES.map(([v]) => v) },
   setup: { section: KIND, label: 'How they do it today', order: SETUPS },
@@ -123,7 +129,7 @@ export const COMPANY_DIMENSIONS = {
 };
 
 export const salesPivot = createPivot({
-  storeKey: 'gtm-ops-sales-pivot',
+  storeKey: 'gtm-ops-sales-pivot-2', // a new name, since layouts saved before had Goal, which is now Use case
   records: shownCompanies,
   everything: companies,
   recordsKey: pickedKey,
@@ -136,13 +142,13 @@ export const salesPivot = createPivot({
     revenue: { section: 'Money', label: 'Estimated revenue', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
     match: { section: 'Match', label: 'Match score', format: 'percent', aggs: ['average', 'min', 'max'] }, // from the filter weights
   },
-  start: { filterFields: ['state', 'source'], rows: ['goal'], cols: ['stage'], value: { measure: 'companies', agg: 'count' } },
+  start: { filterFields: ['state', 'source'], rows: ['useCase'], cols: ['stage'], value: { measure: 'companies', agg: 'count' } },
   title: 'Analysis Table',
   fieldsTitle: 'Analysis Table fields',
   totalsChoice: false,
   noun: 'companies',
   intro: 'Slice companies by what they would use us for, the pricing plan that fits them, how far along they are, and who and where they are',
   note: 'Sample data. Estimated revenue is each company’s own revenue for one year. A match score is the weights of the filters a company fits, out of the weights of all of them.',
-  linkedExample: 'task and goal',
-  linked: new Set(['use|goal', 'useCase|area']),
+  linkedExample: 'task and use case',
+  linked: new Set(['use|useCase']),
 });

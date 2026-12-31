@@ -1,4 +1,5 @@
-import { PLAN_LIST, REPS, fitOf } from './data.js';
+import { PLAN_LIST, fitOf } from './data.js';
+import { PERFORMERS, performerOf } from './team.js';
 import { FIRST, LAST, history } from './history.js';
 import { load } from './store.js';
 import { STATUSES, ODDS, statusOf } from './accountStatus.js';
@@ -50,11 +51,11 @@ function between(rows, [from, to], mem) {
   });
 }
 
-// What each GTM associate did in each stretch of days, for the GTM team activity chart: sequences started, or
+// What each person did in each stretch of days, for the GTM team activity chart: sequences started, or
 // for warm and cold the accounts reached out to at all, counted once per stretch.
 const OUTREACH = new Set(['dials', 'emails', 'linkedin']);
 function teamActivity(rows, act, stretches) {
-  const counts = stretches.map(() => REPS.map(() => 0));
+  const counts = stretches.map(() => PERFORMERS.map(() => 0));
   const at = new Map();
   stretches.forEach(([from, to], i) => { for (let d = dayNumber(from); d <= dayNumber(to); d++) at.set(d, i); });
   const touched = act === 'warm' || act === 'cold';
@@ -62,7 +63,7 @@ function teamActivity(rows, act, stretches) {
     if (touched && (stage !== 'Unaware') !== (act === 'warm')) continue;
     let hits = events.filter((e) => at.has(e.day) && (touched ? OUTREACH.has(e.what) : e.what === act)).map((e) => at.get(e.day));
     if (touched) hits = new Set(hits);
-    for (const i of hits) counts[i][REPS.indexOf(lead)] += 1;
+    for (const i of hits) counts[i][PERFORMERS.indexOf(lead)] += 1;
   }
   return counts;
 }
@@ -87,7 +88,7 @@ function updateSaved() {
 
 export function createPerformancePivot() {
   updateSaved();
-  const rows = history();
+  const rows = history().map((h) => ({ ...h, lead: performerOf(h.lead) }));
   const period = createPeriod({ storeKey: 'gtm-ops-performance-period', today: LAST, first: FIRST, start: 'd30' });
   const recordsKey = () => JSON.stringify([period.range(), load().status]);
   let shown = { key: null, records: [] };
@@ -106,7 +107,7 @@ export function createPerformancePivot() {
       ...Object.fromEntries(Object.entries(BANDS).map(([k, b]) => [`${k}Band`, { label: b.label, order: b.bands.map(([name]) => name) }])),
       status: { label: 'Status', order: [...STATUSES, NO_STATUS] },
       offering: { label: 'Best-fit plan', order: PLAN_LIST },
-      lead: { label: 'GTM associate', order: REPS },
+      lead: { label: 'Team member', order: PERFORMERS },
     },
     measures: {
       ...Object.fromEntries(Object.entries(VALUES).map(([k, label]) => [k, { label, format: 'number', aggs }])),
@@ -118,12 +119,12 @@ export function createPerformancePivot() {
     fieldsTitle: 'Analysis Table fields',
     totalsChoice: false,
     noun: 'accounts',
-    intro: 'Pick a time period, then slice it by meetings booked, calls, sequences, interest from the account, status, and GTM associate',
+    intro: 'Pick a time period, then slice it by meetings booked, calls, sequences, interest from the account, status, and team member',
     note: 'Sample data, starting on Jan 1, 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. Meetings booked are discovery meetings, one for each company. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on Mission Control, so it does not change with the time period. Expected revenue is the first year at the price in the Pricing Calculator: ' + `${PRICE_TEXT}. We assume a new client starts with one workspace for every ${EMPLOYEES_PER_WORKSPACE} employees, and at least one. That is multiplied by the chance of signing: ` + STATUSES.map((s) => `${s} ${Math.round(ODDS[s] * 100)}%`).join(', ') + '.',
     linkedExample: 'dials and cold calls',
     linked: new Set(['dialsBand|coldCallsBand']),
   });
   // Whether each company was ever an MQL and an SQL, for the stage to stage percentages.
-  const leads = rows.map(({ account, events }) => ({ account, mql: events.some((e) => e.what === 'mql'), sql: events.some((e) => e.what === 'sql') }));
+  const leads = rows.map(({ account, events }) => ({ account, events, mql: events.some((e) => e.what === 'mql'), sql: events.some((e) => e.what === 'sql') }));
   return { ...table, leads, teamActivity: (act, stretches) => teamActivity(rows, act, stretches) };
 }

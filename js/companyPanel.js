@@ -82,6 +82,7 @@ export function setCompanyLookup(fn, edited) { lookup = fn; onEdit = edited; }
 
 // The state a company is in: the one typed here, or its sample one.
 const samplePlace = (r) => PLACES[Math.floor(r() * PLACES.length)];
+export const PLACE_NAMES = [...new Set(PLACES.map((p) => p.place))].sort();
 export function placeOf(name) {
   const typed = savedAbouts()[name]?.place;
   return PLACES.some((p) => p.place === typed) ? typed : samplePlace(rng(`company-${name}`)).place;

@@ -1,9 +1,10 @@
-import { REPS, SIZES, STAGES, TODAY, bestContact, fmtDate, isoDate } from './data.js';
+import { SIZES, STAGES, TODAY, bestContact, fmtDate, isoDate } from './data.js';
 import { ONBOARDING, STATUSES, WON } from './accountStatus.js';
 import { OPEN_STATUSES, STUCK_DAYS, WEEK, daysBack, moveOf, movedThisWeek } from './deals.js';
 import { SALES_STEPS, movesText, stageTable } from './stageTable.js';
-import { ACV_SIZES, PERSONAS, RENEWAL_ODDS, USES, acvSize, dealTitle, opened } from './missionData.js';
+import { ACV_SIZES, PERSONAS, RENEWAL_ODDS, acvSize, dealTitle, opened } from './missionData.js';
 import { openDeals, otherCompanies } from './openDeals.js';
+import { USE_CASES } from './salesPivot.js';
 import { PIPELINE, isLateStage } from './pipelineStatus.js';
 import { load, save } from './store.js';
 import { createPeriod, dayNumber } from './period.js';
@@ -13,7 +14,7 @@ import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { dropdown, wireDropdowns } from './dropdown.js';
 import { whyHtml } from './why.js';
 import { peekOnHover } from './companyPanel.js';
-import { BOOKS, COVERAGE, ENGAGEMENT, allBook, bindRoles, bookNumbers, committeePills, coverage, fitsCoverage, myBook, needsEnrichment } from './accounts.js';
+import { bindRoles, committeePills, coverage, needsEnrichment } from './accounts.js';
 import { openEnrich } from './enrichDialog.js';
 import { activityText, downloadCsv, historyHtml, historyShort, stageHtml } from './shared.js';
 import { actionsHtml, bindActions, isSnoozed } from './leadActions.js';
@@ -62,16 +63,17 @@ const COLUMNS = {
 };
 const chat = { chat: [], draft: '' }; // Pull analytics
 // The filters, all off. pipeline is the pipeline status (pipelineStatus.js), and without one the Sales tab has the open deals. The last
-// row is about the company: its industry, size (people), GTM associate, interest, Buying Committee and recent activity.
+// row is about the company: its industry, size (people) and recent activity.
 const NO_FILTERS = {
   pipeline: '', owner: '', stage: '', contract: '', size: '', persona: '', use: '', flag: '',
-  area: '', people: '', rep: '', interest: '', coverage: '', engagement: '',
+  area: '', people: '', engagement: '',
 };
-const ui = { tab: 'sales', sort: 'acv', down: true, book: 'mine', limit: PAGE, ...NO_FILTERS };
+const ui = { tab: 'sales', sort: 'acv', down: true, limit: PAGE, ...NO_FILTERS };
+const ENGAGEMENT = { active: 'Active in 30 days', quiet: 'No recent activity' };
 // A customer's visits to our website count as activity, since we have no emails with them here.
 const isActive = (lead) => Boolean(lead.activity || (lead.customer && lead.visits));
-const fitsCompany = (lead) => (!ui.area || lead.area === ui.area) && (!ui.people || lead.size === ui.people) && (!ui.rep || lead.owner === ui.rep) && (!ui.interest || lead.stage === ui.interest)
-  && fitsCoverage(lead, ui.coverage) && (!ui.engagement || (ui.engagement === 'active') === isActive(lead));
+const fitsCompany = (lead) => (!ui.area || lead.area === ui.area) && (!ui.people || lead.size === ui.people)
+  && (!ui.engagement || (ui.engagement === 'active') === isActive(lead));
 
 // The time period picks the deals that got to their stage in it. Existing customers have no stage history, so theirs count by
 // the last day anything moved. It starts at 60 days, which covers every open deal.
@@ -158,9 +160,9 @@ const noDeals = () => ['untouched', 'call'].includes(ui.pipeline);
 const noun = (n) => (noDeals() ? (n === 1 ? 'company' : 'companies') : n === 1 ? 'deal' : 'deals');
 const nounFor = (n) => `${n.toLocaleString('en-US')} ${noun(n)}`;
 
-// For links from other pages: the open deals of one GTM associate, or all of them for someone who has no accounts.
-export function goToDealsOf(rep) {
-  Object.assign(ui, NO_FILTERS, { tab: 'sales', limit: PAGE, rep: REPS.includes(rep) ? rep : '' });
+// For links from other pages: every open deal, whatever was filtered last.
+export function goToDeals() {
+  Object.assign(ui, NO_FILTERS, { tab: 'sales', limit: PAGE });
   location.hash = '#sales-mission';
 }
 
@@ -248,12 +250,6 @@ export function renderMission(el, { search, toast }) {
         ${card('Enterprise', money(sum(openRows.filter((d) => d.contract === 'enterprise'), (d) => d.acv)), `${openRows.filter((d) => d.contract === 'enterprise').length} expected contracts`)}
         ${card('Closing this quarter', money(sum(openRows.filter(thisQuarter), (d) => d.acv)), 'by close date')}
       </div>
-      <div class="seg mc-book" role="group" aria-label="Whose accounts the numbers are about">
-        ${Object.entries(BOOKS).map(([k, b]) => `<button type="button" data-book="${k}" class="${ui.book === k ? 'on' : ''}" aria-pressed="${ui.book === k}">${b.label}</button>`).join('')}
-      </div>
-      <div class="mc-cards" role="group" aria-label="${BOOKS[ui.book].label}">
-        ${bookNumbers(ui.book === 'all' ? allBook() : myBook(), BOOKS[ui.book].count).map((n) => card(...n)).join('')}
-      </div>
       ${period.view()}
       <section class="mc-stages">
         <h2 class="h2">Value by Stage</h2>
@@ -273,12 +269,9 @@ export function renderMission(el, { search, toast }) {
         ${dropdown('contract', 'Forecast: contract type', [['', 'All contract types'], ...CONTRACTS.map((k) => [k, PLAN_NAMES[k]])], ui.contract, ui.contract)}
         ${menu('size', 'Forecast: ACV size', 'All ACV sizes', ACV_SIZES.map(([name]) => name))}
         ${menu('persona', 'Persona', 'All personas', PERSONAS)}
-        ${menu('use', 'Use case', 'All use cases', USES)}
+        ${menu('use', 'Use case', 'All use cases', USE_CASES)}
         ${menu('area', 'Industry', 'All industries', areas)}
         ${dropdown('people', 'Company size', [['', 'All company sizes'], ...SIZES.map((s) => [s, `${s} people`])], ui.people, ui.people)}
-        ${menu('rep', 'GTM associate', 'All GTM associates', REPS)}
-        ${menu('interest', 'Interest', 'Any interest', STAGES)}
-        ${dropdown('coverage', 'Buying Committee', [['', 'Any committee'], ...Object.entries(COVERAGE)], ui.coverage, ui.coverage)}
         ${dropdown('engagement', 'Recent activity', [['', 'Any activity'], ...Object.entries(ENGAGEMENT)], ui.engagement, ui.engagement)}
         ${filtered ? '<button type="button" class="link-btn" data-clear>Clear filters</button>' : ''}
         <span class="mc-do"><button type="button" class="btn" data-export>Export CSV</button><button type="button" class="btn dark" data-enrich ${rows.length ? '' : 'disabled'}>Enrich</button></span>
@@ -294,7 +287,7 @@ export function renderMission(el, { search, toast }) {
         </table>
       </div>
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
-      <p class="mx-foot">Sample data. The time period shows the Sales deals that reached their stage in it, and the customer deals where something last moved in it. ACV is what a deal pays in a year. Close dates in this quarter are bold. Stale is the days since anything moved on a deal, and turns red at ${STALE_DAYS}. The Sales tab starts with every open deal. Pipeline status puts every company with at least one contact in one group. No outreach done means nobody there was emailed or messaged. Need to call outbound means we wrote to them, but there is no deal yet. In pipeline is an open deal up to API key generated, and late stage is one at Pricing negotiations or Commitment to pay. Closed won deal is signed, and lost pipeline is a past deal that did not close. For companies without a deal, ACV is what they would pay us, and the time period does not apply. In Value by Stage, “Total still open” is the open pipeline at the top of the page. The last row also adds signed clients and the ones we onboard. Change from past month compares the first-year value at each stage with 30 days ago. It counts every deal that matches the filters, whatever the time period, and assumes a deal that moved since then was at the stage it came from. “New” means there was nothing at that stage. Existing customers have no stage history, so theirs says N/A. A Sales deal moved this week when it changed stage in the last ${WEEK} days, and is at risk when it has been in the same stage for more than ${STUCK_DAYS} days, when the company went quiet, or when it is past the demo meeting and we have no decision maker. Existing customers moved when anything on the deal did, and are at risk when the close date has passed, the deal is stale, or their usage dropped. The second row of numbers is about the accounts in your book, or all of them, so the time period and filters do not change it. Pull analytics answers from the companies in the table. Interest is how warm a company is, with its points. Click a role in the Buying Committee to see who it is. A dashed outline means nobody has been found yet. A snoozed company stays in the table. Changing the stage of a Sales deal moves it to another pipeline status when it is signed or has no stage. Picking a stage for a company without a deal makes it one. Export CSV has everything that matches the filters. Current plan is what a company is on today, the same as under Billing on its page, and “None yet” means it has not used any credits. Forecast is the contract we think they will sign and its ACV size. The top use case is the one with the most ACV, and the most common plan is the current one. Weighted is each deal’s ACV times its chance of signing, so for Sales it is the same as expected revenue there.</p>
+      <p class="mx-foot">Sample data. The time period shows the Sales deals that reached their stage in it, and the customer deals where something last moved in it. ACV is what a deal pays in a year. Close dates in this quarter are bold. Stale is the days since anything moved on a deal, and turns red at ${STALE_DAYS}. The Sales tab starts with every open deal. Pipeline status puts every company with at least one contact in one group. No outreach done means nobody there was emailed or messaged. Need to call outbound means we wrote to them, but there is no deal yet. In pipeline is an open deal up to API key generated, and late stage is one at Pricing negotiations or Commitment to pay. Closed won deal is signed, and lost pipeline is a past deal that did not close. For companies without a deal, ACV is what they would pay us, and the time period does not apply. In Value by Stage, “Total still open” is the open pipeline at the top of the page. The last row also adds signed clients and the ones we onboard. Change from past month compares the first-year value at each stage with 30 days ago. It counts every deal that matches the filters, whatever the time period, and assumes a deal that moved since then was at the stage it came from. “New” means there was nothing at that stage. Existing customers have no stage history, so theirs says N/A. A Sales deal moved this week when it changed stage in the last ${WEEK} days, and is at risk when it has been in the same stage for more than ${STUCK_DAYS} days, when the company went quiet, or when it is past the demo meeting and we have no decision maker. Existing customers moved when anything on the deal did, and are at risk when the close date has passed, the deal is stale, or their usage dropped. Pull analytics answers from the companies in the table. Use case is what they would mainly use Extend for, by the names on the Pricing Calculator. Interest is how warm a company is, with its points. Click a role in the Buying Committee to see who it is. A dashed outline means nobody has been found yet. A snoozed company stays in the table. Changing the stage of a Sales deal moves it to another pipeline status when it is signed or has no stage. Picking a stage for a company without a deal makes it one. Export CSV has everything that matches the filters. Current plan is what a company is on today, the same as under Billing on its page, and “None yet” means it has not used any credits. Forecast is the contract we think they will sign and its ACV size. The top use case is the one with the most ACV, and the most common plan is the current one. Weighted is each deal’s ACV times its chance of signing, so for Sales it is the same as expected revenue there.</p>
     </div>`;
 
   // Redraws, then puts the keyboard and the table back where they were.
@@ -315,7 +308,6 @@ export function renderMission(el, { search, toast }) {
   el.querySelectorAll('.mc-table tr[data-co]').forEach((r) => r.addEventListener('click', (e) => {
     if (!e.target.closest('a, button, select') && !getSelection().toString()) r.querySelector('.mc-name').click();
   }));
-  on('data-book', (book) => { ui.book = book; redraw(`[data-book="${book}"]`); });
   el.querySelectorAll('[data-stage]').forEach((s) => s.addEventListener('change', () => {
     const d = rows.find((x) => x.lead.id === s.dataset.stage);
     mem.status = { ...mem.status, [d.lead.id]: s.value };

@@ -44,13 +44,13 @@ function makeLead(a, visits) {
   const people = signup ? signup.contacts.map((c, i) => {
     const last = (type) => { const e = i ? null : signup.comms.find((x) => x.type === type); return e ? dateOf(e.h) : null; };
     return { id: `${id}-p${i}`, name: c.name, title: c.title, accountId: id, company: a.name, slotId: SLOTS[2].id, linkedin: true, fallback: false, sequenced: !i && signup.inSequence, lastEmail: last('sent'), lastLinkedin: last('message') };
-  }) : a.added ? [] : SLOTS.filter((s) => s.line === 'brand').map((s, i) => ({
+  }) : a.added ? (a.pulled?.person ? [{ id: `${id}-p0`, ...a.pulled.person, accountId: id, company: a.name, slotId: SLOTS[0].id, linkedin: true, fallback: false, sequenced: false, lastEmail: null, lastLinkedin: null }] : []) : SLOTS.filter((s) => s.line === 'brand').map((s, i) => ({
     id: `${id}-${s.id}`, name: anonName(`${id}-${s.id}`), title: deals[i]?.persona || [a.client?.champion, a.client?.reportsTo][i] || s.titles[Math.floor(r() * s.titles.length)], accountId: id, company: a.name, slotId: s.id, linkedin: true, fallback: false,
     sequenced: reached && r() < 0.6, lastEmail: reached ? daysAgo(10 + Math.floor(r() * 50)) : null, lastLinkedin: reached ? daysAgo(10 + Math.floor(r() * 50)) : null,
   }));
   const lead = {
     id, name: a.name, customer: a.customer, signup, area: a.industry, offering: 'brand', size: a.size > 200 ? '201+' : a.size > 50 ? '51–200' : a.size > 10 ? '11–50' : '1–10',
-    contract: a.customer ? planOf(a) : undefined, added: a.added, kind: a.added ? 'cold' : 'intent', delta: 0, people, untouched: signup ? !signup.inSequence : !reached, apiKey: key === undefined ? undefined : daysSince(key),
+    contract: a.customer ? planOf(a) : undefined, added: a.added, pulled: a.pulled, domain: a.pulled?.domain, kind: a.added ? 'cold' : 'intent', delta: 0, people, untouched: signup ? !signup.inSequence : !reached, apiKey: key === undefined ? undefined : daysSince(key),
     visits: recent.length, lastVisit: recent.length ? dateOf(recent[0].h) : null, highIntent: recent.filter((v) => v.page === 'Pricing page').length,
   };
   const [low, high] = a.added ? [0, 0] : signup ? SIGNUP_POINTS[signup.score] : [12, 28];

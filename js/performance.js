@@ -1,4 +1,5 @@
-import { ACCOUNTS, REPS, TODAY, isoDate } from './data.js';
+import { ACCOUNTS, TODAY, isoDate } from './data.js';
+import { PERFORMERS, performerOf } from './team.js';
 import { downloadCsv } from './shared.js';
 import { whyHtml } from './why.js';
 import { rng } from './rng.js';
@@ -7,6 +8,7 @@ import { createPeriod, dayNumber, bars } from './period.js';
 import { allMeetings, peopleAt, EARNED_BY } from './meetings.js';
 import { load } from './store.js';
 import { funnelView } from './funnel.js';
+import { leadStepsView } from './leadSteps.js';
 import { bindTestLog } from './testLog.js';
 
 // The stage charts and GTM team activity cover these days, and each has its own period buttons.
@@ -20,28 +22,45 @@ const teamPeriod = createPeriod({ storeKey: 'gtm-ops-performance-team', today: L
 const ui = { book: '', act: 'emails', source: '', meeting: 'discovery' };
 
 const ACTIVITY = { emails: 'Email sequences', linkedin: 'LinkedIn sequences', warm: 'Warm accounts touched', cold: 'Cold accounts touched' };
-// One colour per GTM associate, in fixed order (validated: CVD and normal-vision separation pass on white).
+// One colour per person, in fixed order (validated: CVD and normal-vision separation pass on white).
 const REP_COLORS = ['#4f8fdb', '#d9711e', '#4fa77a', '#d9a343', '#d98fa0', '#1f4e96', '#9a8ad8'];
-const repColor = (rep) => REP_COLORS[REPS.indexOf(rep) % REP_COLORS.length];
+const repColor = (rep) => REP_COLORS[PERFORMERS.indexOf(rep) % REP_COLORS.length];
 
 // The bars and their table, for the activity and period picked.
 function drawTeam(el) {
   const { per, list } = bars(teamPeriod.range());
-  const reps = ui.book ? [ui.book] : REPS;
+  const reps = ui.book ? [ui.book] : PERFORMERS;
   const counts = pivot.teamActivity(ui.act, list.map((b) => b.range));
-  const cols = list.map((b, i) => ({ label: b.label, values: reps.map((r) => counts[i][REPS.indexOf(r)]) }));
+  const cols = list.map((b, i) => ({ label: b.label, values: reps.map((r) => counts[i][PERFORMERS.indexOf(r)]) }));
   stackedBars(el.querySelector('[data-bars]'), cols, reps, `${ACTIVITY[ui.act]} by ${per.toLowerCase()}`);
   el.querySelector('[data-bars-table]').innerHTML = `<table class="data"><thead><tr><th>${per}</th>${reps.map((r) => `<th class="r">${r}</th>`).join('')}<th class="r">Total</th></tr></thead>
     <tbody>${cols.map((c) => `<tr><td>${c.label}</td>${c.values.map((v) => `<td class="r">${v}</td>`).join('')}<td class="r">${c.values.reduce((a, b) => a + b, 0)}</td></tr>`).join('')}</tbody></table>`;
 }
 
+// Draws a chart as wide as the space it has, and again when that changes, so its text is always the size of the text around it.
+function fit(host, draw) {
+  host.draw = () => { host.drawnAt = host.offsetWidth; draw(Math.max(240, host.drawnAt)); };
+  if (!host.watcher) {
+    host.watcher = new ResizeObserver(() => { if (host.offsetWidth && Math.abs(host.offsetWidth - host.drawnAt) > 1) host.draw(); });
+    host.watcher.observe(host);
+  }
+  host.draw();
+}
+const BAR_HEIGHT = 320;
+// A label under a bar. The year goes on its own line, so the bars can be close together.
+const under = (label, x, y) => { const [, name, year] = label.match(/^(.*?),? (\d{4})$/) || [0, label, '']; return `<text x="${x}" y="${y}" text-anchor="middle" class="pf-axis">${name}${year ? `<tspan x="${x}" dy="16">${year}</tspan>` : ''}</text>`; };
+
 // Stacked bars, one segment per rep, total on top; 2px surface gap between segments.
 function stackedBars(host, cols, reps, label) {
-  const W = 760, H = 260, L = 34, R = 10, T = 26, B = 30;
+  fit(host, (W) => stackedBarsAt(W, host, cols, reps, label));
+}
+function stackedBarsAt(W, host, cols, reps, label) {
+  const H = BAR_HEIGHT, L = 40, R = 4, T = 26, B = 44;
   const totals = cols.map((c) => c.values.reduce((a, b) => a + b, 0));
   const max = Math.max(1, ...totals);
   const slot = (W - L - R) / cols.length;
   const bw = Math.min(46, slot * 0.6);
+  const every = Math.ceil(52 / slot); // how many bars share a label, so they never touch
   const y = (v) => T + (1 - v / max) * (H - T - B);
   const ticks = [0, Math.ceil(max / 2), max].filter((v, i, a) => a.indexOf(v) === i);
   host.innerHTML = `
@@ -60,7 +79,7 @@ function stackedBars(host, cols, reps, label) {
         }).join('');
         return `<g>${segs}
           ${totals[i] ? `<text x="${cx}" y="${y(totals[i]) - 8}" text-anchor="middle" class="pf-bar-val">${totals[i]}</text>` : ''}
-          <text x="${cx}" y="${H - 8}" text-anchor="middle" class="pf-axis">${cols.length > 14 && i % 2 ? '' : c.label}</text></g>`;
+          ${i % every ? '' : under(c.label, cx, H - 24)}</g>`;
       }).join('')}
     </svg>
     <div class="pf-legend">${reps.map((r) => `<span><i style="background:${repColor(r)}"></i>${r}</span>`).join('')}</div>`;
@@ -122,12 +141,12 @@ function drawStages(host, stages) {
   host.querySelectorAll('.pf-chart').forEach((c, i) => lineChart(c, shown[i].values, labels, int, shown[i].name === 'Unaware'));
 }
 
-// The Analysis Table, made the first time the page opens. It covers every GTM associate, whatever Book is set to.
+// The Analysis Table, made the first time the page opens. It covers everyone, whatever Book is set to.
 let pivot;
 
 export function renderPerformance(el) {
   pivot ||= createPerformancePivot();
-  const book = ACCOUNTS.filter((a) => !ui.book || a.owner === ui.book);
+  const book = ACCOUNTS.filter((a) => !ui.book || performerOf(a.owner) === ui.book);
   const bookKey = ui.book || 'all';
 
   const stages = stageHistory(book, bookKey);
@@ -137,8 +156,12 @@ export function renderPerformance(el) {
     ${whyHtml('performance')}
     ${pivot.view()}
 
+    <h2 class="h2 q-h">MQL and SQL</h2>
+    <p class="section-desc">What brings companies to us, and each small step between a qualified lead and a first meeting.</p>
+    ${leadStepsView(pivot.leads, load())}
+
     <h2 class="h2 q-h">How deals move from stage to stage</h2>
-    <p class="section-desc">The percentage of companies that move from each stage to the next, and where we win and lose the most.</p>
+    <p class="section-desc">From Active engagement on: the percentage of companies that move from each stage to the next, and where we win and lose the most.</p>
     ${funnelView(pivot.leads, load())}
 
     <h2 class="h2 q-h">Log of tests and results</h2>
@@ -151,39 +174,49 @@ export function renderPerformance(el) {
       ${period.view()}
       <div class="q-filters">
         <label class="q-filter"><span>Book</span>
-          <select class="select small-sq" data-f="book"><option value="">Everyone</option>${REPS.map((r) => `<option ${r === ui.book ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+          <select class="select small-sq" data-f="book"><option value="">Everyone</option>${PERFORMERS.map((r) => `<option ${r === ui.book ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
       </div>
       <div data-stages></div>
     </section>
 
+    <div class="pf-row">
     <section class="pf-team">
-    <h2 class="h2 q-h">GTM team activity</h2>
+    <h2 class="h2">GTM team activity</h2>
+    <div class="pf-tools">
     ${teamPeriod.view()}
     <div class="pf-switches">
       <div class="seg small" role="group" aria-label="Activity">
         ${Object.entries(ACTIVITY).map(([k, l]) => `<button type="button" data-act="${k}" class="${k === ui.act ? 'on' : ''}" aria-pressed="${k === ui.act}">${l}</button>`).join('')}
       </div>
     </div>
-    <div class="pf-card pf-bars" data-bars></div>
-    <details class="pf-table">
+    </div>
+    <div class="pf-card pf-bars"><div class="pf-name">${ACTIVITY[ui.act]}</div><div data-bars></div></div>
+    <div><details class="pf-table">
       <summary><span class="caret" aria-hidden="true">▶</span> ${ACTIVITY[ui.act]} as a table</summary>
       <div class="table-wrap" data-bars-table></div>
-    </details>
+    </details></div>
+    <p class="mx-foot">These are the same sequences that are counted in the Analysis Table, and on Enrichment and Sequencing, which lists them by GTM associate and also shows the rest of the team. Warm and cold show the number of accounts we reached out to, so an account that was called, emailed, or messaged several times only counts once in each bar. Warm means the account is above Unaware today, not on the day we reached out.</p>
     </section>
-    <p class="mx-foot" style="max-width:900px">These are the same sequences that are counted in the Analysis Table, and on Enrichment and Sequencing, which also shows the rest of the team. Warm and cold show the number of accounts we reached out to, so an account that was called, emailed, or messaged several times only counts once in each bar. Warm means the account is above Unaware today, not on the day we reached out.</p>
 
-    <h2 class="h2 q-h">Who we are meeting, by influence</h2>
+    <section>
+    <h2 class="h2">Who we are meeting, by influence</h2>
+    <div class="pf-tools"><p class="section-desc">How many people we met each month, and their role in the decision.</p></div>
     <div class="pf-card pf-bars">
       <div class="pf-name">People met per month</div>
       <div data-met></div>
       <p class="mx-foot">Click a band to download the people in it.</p>
       <p class="mx-foot">${MONTHS[MONTHS.length - 1].name} is still in progress.</p>
     </div>
-    <p class="mx-foot" style="max-width:900px">This chart counts people, so someone we met three times in a month only counts once. No seat means the person is not part of the Buying Committee or has not been reviewed yet. More than half of the people we meet have no seat, so the three roles do not show the full picture.</p>
+    <div></div>
+    <p class="mx-foot">This chart counts people, so someone we met three times in a month only counts once. No seat means the person is not part of the Buying Committee or has not been reviewed yet. More than half of the people we meet have no seat, so the three roles do not show the full picture.</p>
+    </section>
 
-    <h2 class="h2 q-h">Meetings booked, and what earned them</h2>
+    <section>
+    <h2 class="h2">Meetings booked, and what earned them</h2>
+    <div class="pf-tools">
     <p class="section-desc">Pick a type of meeting, and what earned it.</p>
     <div class="pf-switches pf-meetings" data-meetings></div>
+    </div>
     <div class="pf-card pf-bars">
       <div class="pf-name" data-disc-title></div>
       <div data-disc></div>
@@ -191,7 +224,9 @@ export function renderPerformance(el) {
       <p class="mx-foot">${MONTHS[MONTHS.length - 1].name} is still in progress.</p>
     </div>
     <div class="pf-grid three" data-disc-stats></div>
-    <p class="mx-foot" style="max-width:900px">These are the same companies as in How deals move from stage to stage, by the date each meeting was booked. ${EARLIER} includes the clients in Growth Operations. Implementation calls and reviews with signed clients are not included. A discovery meeting is a first meeting or a cold call, and it puts a company at Active engagement. A demo is credited to whatever earned the discovery meeting. Signal-led means the account was already above Unaware when its discovery meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot. The Analysis Table only counts discovery meetings, and starts on 1 January 2025.</p>
+    <p class="mx-foot">These are the same companies as in How deals move from stage to stage, by the date each meeting was booked. ${EARLIER} includes the clients in Growth Operations. Implementation calls and reviews with signed clients are not included. A discovery meeting is a first meeting or a cold call, and it puts a company at Active engagement. A demo is credited to whatever earned the discovery meeting. Signal-led means the account was already above Unaware when its discovery meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot. The Analysis Table only counts discovery meetings, and starts on 1 January 2025.</p>
+    </section>
+    </div>
   `;
 
   pivot.bind(el);
@@ -228,7 +263,10 @@ export function renderPerformance(el) {
 // One series: a 2px line, min and max on the y axis, first and last day on the x axis,
 // a dot on today's value, and a crosshair with the value on hover.
 function lineChart(host, values, labels, fmt, muted = false) {
-  const W = 400, H = 150, L = 46, R = 10, T = 10, B = 24;
+  fit(host, (W) => lineChartAt(W, host, values, labels, fmt, muted));
+}
+function lineChartAt(W, host, values, labels, fmt, muted) {
+  const H = 170, L = 46, R = 10, T = 10, B = 24;
   const min = Math.min(...values), max = Math.max(...values);
   const span = max - min || 1;
   const x = (i) => L + (values.length > 1 ? i / (values.length - 1) : 0.5) * (W - L - R);
@@ -353,7 +391,10 @@ function drawDiscovery(el) {
 // Stacked monthly bars: one band per series, total on top, 2px surface gap between bands,
 // legend below, and each band clickable.
 function bandChart(host, cols, series, label, onBand) {
-  const W = 900, H = 280, L = 30, R = 10, T = 28, B = 30;
+  fit(host, (W) => bandChartAt(W, host, cols, series, label, onBand));
+}
+function bandChartAt(W, host, cols, series, label, onBand) {
+  const H = BAR_HEIGHT, L = 20, R = 4, T = 26, B = 44;
   const totals = cols.map((c) => c.values.reduce((a, b) => a + b, 0));
   const max = Math.max(1, ...totals);
   const slot = (W - L - R) / cols.length;
@@ -376,7 +417,7 @@ function bandChart(host, cols, series, label, onBand) {
         }).join('');
         return `<g>${bands}
           <text x="${cx}" y="${y(totals[i]) - 8}" text-anchor="middle" class="pf-bar-val">${totals[i]}</text>
-          <text x="${cx}" y="${H - 8}" text-anchor="middle" class="pf-axis">${c.label}</text></g>`;
+          ${under(c.label, cx, H - 24)}</g>`;
       }).join('')}
     </svg>
     <div class="pf-legend">${series.map((x) => `<span><i style="background:${x.color}"></i>${x.name}</span>`).join('')}</div>`;

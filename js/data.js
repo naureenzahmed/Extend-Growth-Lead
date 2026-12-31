@@ -122,7 +122,7 @@ const pickArea = () => {
 
 // Addresses end in .example, which never belongs to anyone.
 export const companyName = (n) => `Company ${n}`;
-const companyDomain = (n) => `techcompany${n}.example`;
+export const companyDomain = (n) => `techcompany${n}.example`;
 
 // How far a past evaluation got, in order.
 export const FURTHEST = ['was qualified', 'meeting booked', 'meeting happened', 'reached scoping', 'reached pricing', 'reached legal'];

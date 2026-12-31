@@ -59,7 +59,6 @@
 .mc-table .actions > * { flex-shrink: 0; white-space: nowrap; }
 .mc-table .actions .select { width: 104px; }
 .mc .an { margin: 0 0 20px; }
-.mc .mc-book { margin: 4px 0 12px; }
 .mc-do { display: inline-flex; gap: 10px; margin-left: auto; }
 .mc-stage .select { max-width: 270px; font-family: inherit; text-transform: none; }
 /* The table is wide, so the company stays in view while the rest scrolls sideways. */

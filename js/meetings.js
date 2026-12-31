@@ -1,5 +1,6 @@
 import { ACCOUNTS, TODAY, isoDate } from './data.js';
 import { DEMO, FIRST, STATUSES, statusOf } from './accountStatus.js';
+import { performerOf } from './team.js';
 import { allDeals } from './deals.js';
 import { pastStage } from './funnel.js';
 import { dayNumber } from './period.js';
@@ -41,7 +42,7 @@ export function allMeetings(mem) {
   if (cache.key === key) return cache.list;
   const deals = new Map(allDeals(mem).map((d) => [d.a, d]));
   const list = ACCOUNTS.flatMap((a) => {
-    const lead = { company: a.name, account: a, book: a.owner };
+    const lead = { company: a.name, account: a, book: performerOf(a.owner) };
     const status = statusOf(a, mem);
     if (status) return upTo(status, LAST - deals.get(a).days, lead);
     if (!a.history) return [];

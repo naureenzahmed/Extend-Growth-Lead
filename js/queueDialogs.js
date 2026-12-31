@@ -315,7 +315,7 @@ const runCampaigns = (rep, channel) => {
 
 // rep has a name, whether the run is on, next week's list size, and for email and linkedin what was
 // sent, the weekly limit and when people were last enrolled. linkedin is null without a sender.
-// onEnroll gets the channel and the campaign picked; onDeals opens their deals on Mission Control; onSwitch turns the run on or off.
+// onEnroll gets the channel and the campaign picked; onDeals opens Mission Control; onSwitch turns the run on or off.
 export function openRun(rep, { onEnroll, onDeals, onSwitch }) {
   const section = (title, fact, detail, button) => `
     <section class="q-run">

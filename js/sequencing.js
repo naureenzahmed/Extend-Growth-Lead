@@ -5,7 +5,7 @@ import { rng } from './rng.js';
 import { TEAM } from './team.js';
 import { load, save } from './store.js';
 import { openRun, localIso, fromIso } from './queueDialogs.js';
-import { goToDealsOf } from './mission.js';
+import { goToDeals } from './mission.js';
 
 // Sequencing: who is sending this week, how that has moved, and each rep's weekly run.
 // Every figure is generated sample data until HubSpot and LinkedIn Sales Navigator are connected.
@@ -377,7 +377,7 @@ function openRepRun(r, { toast, drawRuns }) {
     email: channel('email', email7([r]), EMAIL_CAP),
     linkedin: r.noLinkedin ? null : channel('linkedin', linkedinLast([r]), LINKEDIN_CAP),
   }, {
-    onDeals: () => { turn(true); goToDealsOf(r.name); },
+    onDeals: () => { turn(true); goToDeals(); },
     onSwitch: (on) => { turn(on); openRepRun(r, { toast, drawRuns }); },
     onEnroll: (key, campaign) => {
       mem.runs = { ...mem.runs, [r.name]: { ...mem.runs?.[r.name], [key]: localIso(new Date()) } };

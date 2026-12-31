@@ -1,4 +1,5 @@
-import { REPS, TODAY, isoDate } from './data.js';
+import { TODAY, isoDate } from './data.js';
+import { GTM_LEADS, PERFORMERS, performerOf } from './team.js';
 import { daysBack } from './deals.js';
 import { downloadCsv } from './shared.js';
 import { newName } from './accountStatus.js';
@@ -15,12 +16,12 @@ const ago = (days) => isoDate(daysBack(days));
 // SAMPLE DATA: made up tests, until the team adds its own. The companies in each one are never more than the
 // charts on this page show for the same dates.
 const SAMPLES = {
-  'sample-1': { name: 'Standard contract terms with online signing', stage: 'Pricing negotiations', owner: REPS[2], start: ago(22), end: '', before: [4, 2], after: [4, 3], learned: 'Still collecting results.' },
-  'sample-2': { name: 'Results on one sample document before we ask for a meeting', stage: 'SQL', owner: REPS[0], start: ago(85), end: ago(39), before: [27, 7], after: [26, 14], learned: 'Every GTM associate now sends the sample results first.' },
-  'sample-3': { name: 'Security documents sent ahead of the demo meeting', stage: 'Active engagement', owner: REPS[3], start: ago(127), end: ago(53), before: [5, 2], after: [6, 4], learned: 'It looks promising, so we will run it again with more companies.' },
-  'sample-4': { name: 'LinkedIn message first instead of an email', stage: 'SQL', owner: REPS[1], start: ago(183), end: ago(137), before: [28, 5], after: [29, 6], learned: 'The order did not matter, so each GTM associate can choose.' },
-  'sample-5': { name: 'Longer signup form that asks about the AI tools they track', stage: 'MQL', owner: REPS[1], start: ago(239), end: ago(193), before: [66, 31], after: [64, 18], learned: 'We went back to the short form and ask about that on the call.' },
-  'sample-6': { name: 'Same-day call to every new MQL', stage: 'MQL', owner: REPS[0], start: ago(309), end: ago(263), before: [62, 15], after: [60, 26], learned: 'New MQLs are now called the day they come in.' },
+  'sample-1': { name: 'Standard contract terms with online signing', stage: 'Pricing negotiations', owner: PERFORMERS[2], start: ago(22), end: '', before: [4, 2], after: [4, 3], learned: 'Still collecting results.' },
+  'sample-2': { name: 'Results on one sample document before we ask for a meeting', stage: 'SQL', owner: PERFORMERS[0], start: ago(85), end: ago(39), before: [27, 7], after: [26, 14], learned: 'Everyone now sends the sample results first.' },
+  'sample-3': { name: 'Security documents sent ahead of the demo meeting', stage: 'Active engagement', owner: PERFORMERS[3], start: ago(127), end: ago(53), before: [5, 2], after: [6, 4], learned: 'It looks promising, so we will run it again with more companies.' },
+  'sample-4': { name: 'LinkedIn message first instead of an email', stage: 'SQL', owner: PERFORMERS[1], start: ago(183), end: ago(137), before: [28, 5], after: [29, 6], learned: 'The order did not matter, so each person can choose.' },
+  'sample-5': { name: 'Longer signup form that asks about the AI tools they track', stage: 'MQL', owner: PERFORMERS[1], start: ago(239), end: ago(193), before: [66, 31], after: [64, 18], learned: 'We went back to the short form and ask about that on the call.' },
+  'sample-6': { name: 'Same-day call to every new MQL', stage: 'MQL', owner: PERFORMERS[0], start: ago(309), end: ago(263), before: [62, 15], after: [60, 26], learned: 'New MQLs are now called the day they come in.' },
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -31,10 +32,20 @@ const nice = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { day:
 const share = ([n, moved]) => (n ? moved / n : null);
 const pct = (v) => (v === null ? 'None yet' : `${Math.round(v * 100)}%`);
 
+// The web address of a test's SOP (standard operating procedure). Empty when it is not one we can open.
+function linkOf(text) {
+  const typed = String(text || '').trim();
+  if (!typed) return '';
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(typed) ? typed : `https://${typed}`);
+    return ['https:', 'http:'].includes(url.protocol) && url.hostname.includes('.') ? url.href : '';
+  } catch { return ''; }
+}
+
 // Whatever was saved, in the shape the page expects.
 function clean(t) {
   const pair = (p) => { const n = Math.max(0, Math.floor(Number(p?.[0]) || 0)); return [n, Math.min(n, Math.max(0, Math.floor(Number(p?.[1]) || 0)))]; };
-  return { name: String(t.name || 'Untitled test'), stage: FROM.includes(newName(t.stage)) ? newName(t.stage) : FROM[0], owner: String(t.owner || ''), start: isDay(t.start) ? t.start : TODAY_ISO, end: isDay(t.end) ? t.end : '', before: pair(t.before), after: pair(t.after), learned: String(t.learned || '') };
+  return { name: String(t.name || 'Untitled test'), stage: FROM.includes(newName(t.stage)) ? newName(t.stage) : FROM[0], owner: GTM_LEADS.includes(t.owner) ? performerOf(t.owner) : String(t.owner || ''), start: isDay(t.start) ? t.start : TODAY_ISO, end: isDay(t.end) ? t.end : '', before: pair(t.before), after: pair(t.after), learned: String(t.learned || ''), sop: linkOf(t.sop) };
 }
 
 // A test only counts as working, or as making it worse, when a difference this big would happen by luck
@@ -84,28 +95,30 @@ function draw() {
     ${message ? `<p class="section-desc" role="status">${message}</p>` : ''}
     <div class="table-wrap">
       <table class="data tl-table">
-        <thead><tr><th>What we tested</th><th>To move more deals from</th><th>Dates</th><th class="r">Without it</th><th class="r">With it</th><th class="r">Change</th><th>Result</th><th>What we learned</th><th><span class="sr">Edit</span></th></tr></thead>
+        <thead><tr><th>What we tested</th><th>To move more deals from</th><th>Dates</th><th class="r">Without it</th><th class="r">With it</th><th class="r">Change</th><th>Result</th><th>What we learned</th><th>Link to SOP</th><th><span class="sr">Edit</span></th></tr></thead>
         <tbody>${list.map((t) => { const [label, cls] = RESULTS[resultOf(t)]; return `
           <tr><td><b class="tl-name">${esc(t.name)}</b><span class="tl-sub">${esc(t.owner) || 'No owner'}</span></td><td>${step(t.stage)}</td>
             <td class="tl-dates">${nice(t.start)}<span class="tl-sub">${t.end ? `to ${nice(t.end)}` : 'No end date yet'}</span></td>
             <td class="r">${side(t.before)}</td><td class="r">${side(t.after)}</td><td class="r">${change(t)}</td>
             <td><span class="chip tiny nowrap ${cls}">${label}</span></td><td class="tl-learned">${esc(t.learned) || '<span class="dash">None yet</span>'}</td>
-            <td><button class="btn mini" type="button" data-edit="${esc(t.id)}" aria-label="Edit ${esc(t.name)}" ${can ? '' : 'disabled'}>Edit</button></td></tr>`; }).join('') || '<tr><td colspan="9" class="empty-row">None yet</td></tr>'}
+            <td class="tl-sop">${t.sop ? `<a href="${esc(t.sop)}" target="_blank" rel="noopener noreferrer" aria-label="Open the SOP for ${esc(t.name)}">Open SOP ↗</a>` : `<button class="link-btn" type="button" data-sop="${esc(t.id)}" aria-label="Add a link to the SOP for ${esc(t.name)}" ${can ? '' : 'disabled'}>Add link</button>`}</td>
+            <td><button class="btn mini" type="button" data-edit="${esc(t.id)}" aria-label="Edit ${esc(t.name)}" ${can ? '' : 'disabled'}>Edit</button></td></tr>`; }).join('') || '<tr><td colspan="10" class="empty-row">None yet</td></tr>'}
         </tbody>
       </table>
     </div>`;
   host.querySelector('[data-add]').addEventListener('click', () => openTest());
   host.querySelectorAll('[data-edit]').forEach((b) => b.addEventListener('click', () => openTest(tests().find((t) => t.id === b.dataset.edit))));
+  host.querySelectorAll('[data-sop]').forEach((b) => b.addEventListener('click', () => openTest(tests().find((t) => t.id === b.dataset.sop), 'sop')));
   host.querySelector('[data-csv]').addEventListener('click', () => downloadCsv(`tests-${TODAY_ISO}.csv`,
-    ['Test', 'Stages', 'Owner', 'Start', 'End', 'Companies without it', 'Moved on without it', 'Companies with it', 'Moved on with it', 'Result', 'What we learned'],
-    tests().map((t) => [t.name, step(t.stage), t.owner, t.start, t.end || 'Still running', ...t.before, ...t.after, RESULTS[resultOf(t)][0], t.learned])));
+    ['Test', 'Stages', 'Owner', 'Start', 'End', 'Companies without it', 'Moved on without it', 'Companies with it', 'Moved on with it', 'Result', 'What we learned', 'Link to SOP'],
+    tests().map((t) => [t.name, step(t.stage), t.owner, t.start, t.end || 'Still running', ...t.before, ...t.after, RESULTS[resultOf(t)][0], t.learned, t.sop])));
 }
 
-// The pop-up for adding a test, or for editing or removing one.
-function openTest(t) {
-  const v = t || { name: '', stage: 'SQL', owner: REPS[0], start: TODAY_ISO, end: '', before: ['', ''], after: ['', ''], learned: '' };
+// The pop-up for adding a test, or for editing or removing one. focus is the box to start in.
+function openTest(t, focus) {
+  const v = t || { name: '', stage: 'SQL', owner: PERFORMERS[0], start: TODAY_ISO, end: '', before: ['', ''], after: ['', ''], learned: '', sop: '' };
   const options = (list, on, label = (x) => x) => list.map((x) => `<option value="${esc(x)}" ${x === on ? 'selected' : ''}>${esc(label(x))}</option>`).join('');
-  const owners = v.owner && !REPS.includes(v.owner) ? [v.owner, ...REPS] : REPS;
+  const owners = v.owner && !PERFORMERS.includes(v.owner) ? [v.owner, ...PERFORMERS] : PERFORMERS;
   const pair = (key, title, p) => `
     <fieldset><legend>${title}</legend>
       <label>Companies<input class="q-input" type="number" min="0" step="1" name="${key}N" value="${p[0]}" /></label>
@@ -126,6 +139,7 @@ function openTest(t) {
       ${pair('before', 'Without the change', v.before)}
       ${pair('after', 'With the change', v.after)}
       <label>What we learned<textarea class="q-input" name="learned" rows="3" maxlength="500">${esc(v.learned)}</textarea></label>
+      <label>Link to SOP<input class="q-input" type="text" inputmode="url" name="sop" maxlength="500" placeholder="Paste the link to the document" value="${esc(v.sop)}" /></label>
       <p class="tl-error" role="alert"></p>
       <div class="q-foot">${t ? '<button class="btn tl-remove" type="button">Remove</button>' : ''}<button class="btn" type="button" data-cancel>Cancel</button><button class="btn dark" type="submit">Save</button></div>
     </form>`;
@@ -157,11 +171,13 @@ function openTest(t) {
     const f = Object.fromEntries(new FormData(form));
     const problem = !f.name.trim() ? 'Please say what you are testing.'
       : f.end && f.end < f.start ? 'The end date is before the start date.'
-      : Number(f.beforeX) > Number(f.beforeN) || Number(f.afterX) > Number(f.afterN) ? 'More companies moved on than there were. Please check the numbers.' : '';
+      : Number(f.beforeX) > Number(f.beforeN) || Number(f.afterX) > Number(f.afterN) ? 'More companies moved on than there were. Please check the numbers.'
+      : f.sop.trim() && !linkOf(f.sop) ? 'The link to the SOP does not look right. Please paste the full web address.' : '';
     error.textContent = problem;
     if (!problem) save(clean({ ...f, name: f.name.trim(), learned: f.learned.trim(), before: [f.beforeN, f.beforeX], after: [f.afterN, f.afterX] }));
   });
   dlg.showModal();
+  if (focus) form.elements[focus].focus();
 }
 
 // Puts the log in this element, and keeps it up to date with what the team saves.

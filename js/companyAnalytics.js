@@ -29,14 +29,13 @@ const WORDS = [
   ['group', 'funding', /\b(company|funding) stages?\b|\bstages? of (the )?compan(y|ies)\b|\bfund(ing|ed)\b/],
   ['group', 'volume', /\b(number of )?pages?( (a|per|each) month)?\b|\b(document |page )?volumes?\b/],
   ['group', 'setup', /\b(current )?set-?ups?\b|\bhow they do it( today)?\b|\bcurrent (tools?|process)\b/],
-  ['group', 'useCase', /\buse cases?\b/],
+  ['group', 'useCase', /\buse cases?\b|\bgoals?\b|\bneeds?\b/],
   ['metric', 'employees', /\b(number of )?(employees?|head ?count|staff|people)\b|\bcompany sizes?\b|\bsizes?\b/],
   ['metric', 'revenue', /\b(estimated |yearly |annual )?revenues?\b/],
   ['group', 'source', /\b(lead |marketing )?sources?\b|\bwhere (they|leads?) came from\b|\boutbound\b|\bchannels?\b/],
   ['group', 'month', /\bmonths?( of (the )?buying signals?)?\b|\bbuying signals?\b|\bover time\b|\btrends?\b/],
   ['group', 'offering', /\b(best[- ]fit )?offerings?\b|\b(pricing )?plans?\b|\bfit\b/],
   ['group', 'use', /\btasks?\b|\buses?\b/],
-  ['group', 'goal', /\bgoals?\b|\bneeds?\b/],
   ['group', 'docType', /\b(main )?(document |doc )types?\b/],
   ['group', 'stage', /\b(sales |pipeline )?stages?\b|\bhow far along\b/],
   ['group', 'area', /\bindustr(y|ies)\b|\bsectors?\b|\bverticals?\b/],
@@ -52,7 +51,7 @@ const EXAMPLES = [
   'How many companies are in each state?',
 ];
 
-const HELP = 'Try comparing number of companies, headcount, or estimated revenue with each other, or with goal, task, use case, document type, pages a month, how they do it today, best-fit plan, stage, lead source, month of buying signal, industry, engineering team size, company stage, or state.';
+const HELP = 'Try comparing number of companies, headcount, or estimated revenue with each other, or with use case, task, document type, pages a month, how they do it today, best-fit plan, stage, lead source, month of buying signal, industry, engineering team size, company stage, or state.';
 const sorry = (why) => ({ html: `<p>${why} ${HELP}</p>` });
 const lower = (name) => name[0].toLowerCase() + name.slice(1);
 const overall = (m, list) => (m.all ? m.all(list) : sum(list, m.of) / list.length);
@@ -113,7 +112,7 @@ function groupByGroup(x, y) {
   const [a, b] = [DIMENSIONS[x], DIMENSIONS[y]];
   const records = companies();
   const v = cramersV(records, x, y);
-  const tied = (x === 'use' && y === 'goal') || (x === 'goal' && y === 'use');
+  const tied = (x === 'use' && y === 'useCase') || (x === 'useCase' && y === 'use');
   const name = strengthOf(v);
   const list = records.filter((c) => a.order.includes(c[x]) && b.order.includes(c[y]));
   const rows = groupsOf(list, x).map(([label, l]) => {
@@ -123,7 +122,7 @@ function groupByGroup(x, y) {
   const part = shown(x === 'month' ? rows : rows.sort((p, q) => q.value - p.value), x);
   return result({
     title: `${a.label} and ${b.label.toLowerCase()}`,
-    text: tied ? 'These two are linked by definition, since each task belongs to one goal.'
+    text: tied ? 'These two are linked by definition, since each task belongs to one use case.'
       : `${name === 'none' ? 'There is no clear link' : `There is a ${name} link`} between the two (${(v || 0).toFixed(2)} on a scale from 0 to 1).`,
     first: a.label, second: 'Companies', third: `Most common ${b.label.toLowerCase()}`,
     rows: part.rows, show: whole, from: from(list.length, part.more),

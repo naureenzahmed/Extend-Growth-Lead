@@ -31,3 +31,8 @@ export const GTM_LEADS = ['GTM Associate 1', 'GTM Associate 2', 'GTM Associate 3
 export const ACCOUNT_EXECUTIVES = ['Maya', 'Jordan', 'Priya', 'Ken'];
 export const aeOf = (associate) => ACCOUNT_EXECUTIVES[GTM_LEADS.indexOf(associate) % ACCOUNT_EXECUTIVES.length];
 export const associateOf = (ae) => GTM_LEADS[ACCOUNT_EXECUTIVES.indexOf(ae)];
+
+// The people on the Performance page: the owners in Mission Control, and Rohan. Each has the accounts of one or two GTM associates.
+// They are the same owners as in Mission Control, except that Rohan has the accounts of the fifth, whose deals Maya owns there.
+export const PERFORMERS = [...ACCOUNT_EXECUTIVES, 'Rohan'];
+export const performerOf = (associate) => (GTM_LEADS.indexOf(associate) === 4 ? 'Rohan' : aeOf(associate));

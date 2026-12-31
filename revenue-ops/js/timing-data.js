@@ -274,10 +274,12 @@ function place(account, tab) {
   return a;
 }
 
-// Companies added on the Pricing Calculator. We only know their names, so nothing about them is made up.
+// Companies added on the Pricing Calculator, and the ones pulled on Enrichment (pullCompanies.js). For the first we only know their
+// names, so nothing about them is made up. The others have what was pulled: their industry, size, website and maybe a person.
 const typed = new Map();
 const addedAccounts = () => (load().addedCompanies || []).map((name, i) => {
-  if (!typed.has(name)) typed.set(name, finish({ name, stage: 'Target', owner: '', points: 0, hot: false, drop: 0, industry: 'Industry not known', size: 0, signals: [], added: true }, 'target'));
+  const pulled = load().pulled?.[name];
+  if (!typed.has(name)) typed.set(name, finish({ name, stage: 'Target', owner: '', points: 0, hot: false, drop: 0, industry: pulled?.area || 'Industry not known', size: pulled?.employees || 0, signals: [], added: true, pulled }, 'target'));
   typed.get(name).slug ||= `added-${i + 1}`; // a name without any letters from a to z
   return typed.get(name);
 });

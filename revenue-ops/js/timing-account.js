@@ -67,7 +67,7 @@ ${usageSections(usage)}
   bindAccount(el, {
     mem, name: a.name, watching, noteGoes: 'Notes', toast, redraw,
     pager: [
-      ['Company', a.added ? 'Added by you, so we only know its name' : `${a.industry}, ${a.size} employees`], ['Owner', a.team || 'Unassigned'], ['Stage', a.customer ? 'Customer' : a.stage], ['Testing score', String(a.points)],
+      ['Company', a.added && !a.pulled ? 'Added by you, so we only know its name' : `${a.industry}, ${a.size} employees`], ['Owner', a.team || 'Unassigned'], ['Stage', a.customer ? 'Customer' : a.stage], ['Testing score', String(a.points)],
       ['Why now', main ? `${main.what}, ${main.detail} (${day(dateOf(main.h))})` : 'Nothing in the last 14 days'],
       ...(brief ? [['Score', scoreOf(a.signup, mem)], ['Use case', a.signup.uses.map(cap).join(', ') || 'Not answered'], ['Cares about', a.signup.cares.map(cap).join(', ') || 'Not answered'], ['Situation', brief.summary], ['Next step', brief.next]] : []),
       ['Open deals', deals.map((d) => `${dealTitle(d)}, ${money(d.acv)}, closes ${day(d.close)}`).join('; ') || 'None'],

@@ -4,6 +4,7 @@ import { STAGE_RANK, activityText, downloadCsv } from './shared.js';
 import { renderSequencing } from './sequencing.js';
 import { whyHtml } from './why.js';
 import { companyLink } from './companyPanel.js';
+import { renderPull } from './pullCompanies.js';
 
 const TABS = {
   linked: {
@@ -18,7 +19,7 @@ const TABS = {
     desc: 'On the target list with nobody mapped. These take the most work to fill, so they come last.',
   },
 };
-const ui = { tab: 'linked', limit: 50, open: { enrichment: false, sequencing: true } };
+const ui = { tab: 'linked', limit: 50, open: { enrichment: true, sequencing: true } };
 
 const STAGE_PTS = { Hot: 40, Engaged: 30, Aware: 20, Unaware: 0 };
 const priority = (a) => STAGE_PTS[a.stage] + SIZES.indexOf(a.size) * 5 + (a.activity ? 20 : 0);
@@ -39,7 +40,9 @@ function rowsFor(tab, mem, search) {
       .map((r) => ({ ...r, p: priority(r.a) }))
       .sort((x, y) => y.p - x.p || STAGE_RANK[x.a.stage] - STAGE_RANK[y.a.stage]);
   }
-  return NO_CONTACT.filter((a) => hit(a.name, a.domain))
+  // The ones pulled at the top of the page are here too, unless a person came with them.
+  const pulled = Object.entries(mem.pulled || {}).filter(([, p]) => !p.person).map(([name, p]) => ({ ...p, name, offering: 'brand', owner: 'Not assigned' }));
+  return [...pulled, ...NO_CONTACT].filter((a) => hit(a.name, a.domain))
     .sort((x, y) => SIZES.indexOf(y.size) - SIZES.indexOf(x.size));
 }
 
@@ -56,7 +59,10 @@ export function renderEnrichment(el, { search, toast }) {
     ${section('enrichment', 'Enrichment')}
     ${section('sequencing', 'Sequencing')}`;
   const body = (key) => el.querySelector(`[data-sec="${key}"] .sec-body`);
-  drawEnrichment(body('enrichment'), { search, toast });
+  body('enrichment').innerHTML = '<div data-part="pull"></div><div data-part="gaps"></div>';
+  const [pull, gaps] = body('enrichment').children;
+  renderPull(pull, { toast, onAdd: () => drawEnrichment(gaps, { search, toast }) });
+  drawEnrichment(gaps, { search, toast });
   renderSequencing(body('sequencing'), { toast });
   // Remember only what was clicked; a search opens Enrichment just for as long as it lasts.
   el.querySelectorAll('[data-sec] > summary').forEach((s) => s.addEventListener('click', () => {
@@ -71,6 +77,7 @@ function drawEnrichment(el, { search, toast }) {
   const rows = rowsFor(ui.tab, mem, search);
 
   el.innerHTML = `
+    <h3 class="h2 pl-gaps" data-toc="Fill in what is missing">Fill in what is missing</h3>
     <div class="stat-row three" role="tablist" aria-label="What is missing">
       ${Object.entries(TABS).map(([k, t]) => `
         <button class="stat stat-tab ${k === ui.tab ? 'on' : ''}" type="button" role="tab" aria-selected="${k === ui.tab}" data-tab="${k}">

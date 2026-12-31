@@ -70,6 +70,7 @@ const WHY = {
   enrichment: {
     goal: 'Reach more people with less manual work.',
     points: [
+      ['Companies pulled by industry, size, stage, and hiring', 'New leads without leaving the page'],
       ['All our contact information in one place', 'Less time spent searching'],
       ['Mass enrollment by email and LinkedIn', 'More outreach, faster'],
       ['The capacity of each sending account', 'The largest outreach we can run'],
@@ -80,6 +81,7 @@ const WHY = {
     goal: 'Know if our strategy is working.',
     points: [
       ['Every stage from MQL to expected revenue', 'We see where deals stall'],
+      ['What each MQL interacted with, and every small step for an SQL', 'We know what brings in leads and where they stall'],
       ['The percentage of deals that move from each stage to the next', 'We fix the biggest drop first'],
       ['A log of tests and results', 'We keep what works and stop what does not'],
       ['GTM activity and who we are meeting', 'We do more of what works'],
