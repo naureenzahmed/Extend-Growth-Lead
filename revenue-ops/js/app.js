@@ -66,7 +66,7 @@ export function renderRevenue(root, page, { toast, menu }) {
   if (page === 'forecasting') { bindForecasting(root, (snap) => { drawPlanLines(root, snap); updateCustomers(snap.now); updatePlanForecast(root); }); bindPlanForecast(root); bindCustomerAnalytics(root); bindCustomers(root); }
   if (page === 'activity') bindActivity(root);
   if (page === 'users') bindUsers(root);
-  if (page === 'bandwidth') bindTeam(root);
+  if (page === 'bandwidth') bindTeam(root, toast);
 
   wireMenu(root);
 }

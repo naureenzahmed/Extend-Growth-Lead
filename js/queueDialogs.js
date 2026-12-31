@@ -1,3 +1,4 @@
+import { aeOf } from './team.js';
 import { ME, slotById, fmtDate } from './data.js';
 import { rng } from './rng.js';
 import { SCORING, pointsFor } from './points.js';
@@ -64,7 +65,7 @@ function campaignsFor(a, p, channel) {
     quiet: { name: 'Went Quiet Reengagement', why: 'They showed intent before and have gone quiet' },
     cold: { name: 'First Touch', why: 'Nobody has worked this account yet' },
   }[a.kind];
-  const suffix = channel === 'email' ? 'Automated Sequence' : `- ${a.owner || ME}`;
+  const suffix = channel === 'email' ? 'Automated Sequence' : `- ${aeOf(a.owner || ME)}`;
   return [
     { name: channel === 'email' ? slot.email : slot.linkedin, why: `Matches their role: ${slot.label.toLowerCase()}` },
     { name: `${situation.name} ${suffix}`, why: situation.why },
@@ -190,7 +191,7 @@ function writeEmail(a, p, sources, notes, feedback, kind) {
   if (!body.length) body.push(why);
   const sign = style.tone === 'formal' ? 'Best regards,' : style.tone === 'friendly' ? 'Thanks,' : 'Best,';
   // LinkedIn already shows who sent it, so an InMail or a request has no sign-off.
-  const end = kind === 'email' ? [`${sign}\n${a.owner || ME}`] : [];
+  const end = kind === 'email' ? [`${sign}\n${aeOf(a.owner || ME)}`] : [];
   // An InMail has a subject line, as the first line of the box.
   const subject = kind === 'inmail' ? [`Subject: ${a.name}’s hardest documents`] : [];
   // A request keeps to one paragraph so it fits.

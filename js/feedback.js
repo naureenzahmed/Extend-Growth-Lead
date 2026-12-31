@@ -34,7 +34,7 @@ function samples() {
   for (const a of [...dealAccounts(), ...timingAccounts().customers]) {
     if (inbox.has(a.name)) continue;
     const r = rng(`feedback-${a.name}`);
-    const n = r() < (a.customer ? 0.6 : 0.3) ? 1 + Math.floor(r() * 2) : a.name === 'Meridale Insurance' ? 1 : 0;
+    const n = r() < (a.customer ? 0.6 : 0.3) ? 1 + Math.floor(r() * 2) : a.name === 'Customer 12' ? 1 : 0;
     const said = new Set();
     while (said.size < n) said.add(r() < 0.6 ? `${REQUEST}|${pick(r, BANK[REQUEST])}` : `${DEFECT}|${pick(r, BANK[DEFECT])}`);
     [...said].forEach((s, i) => add(a.name, ...s.split('|'), 90, i));

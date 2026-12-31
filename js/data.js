@@ -1,6 +1,6 @@
 // Sample data, anonymized: software, finance, insurance, logistics and healthcare companies in the United States, named Company N, with made-up people. The GTM associates are in team.js. Replace with HubSpot data once connected.
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
-import { GTM_LEADS, associateOf } from './team.js';
+import { GTM_LEADS, aeOf, associateOf } from './team.js';
 import { NEW_BUSINESS } from './missionData.js';
 import { rng } from './rng.js';
 import { anonName } from './names.js';
@@ -46,13 +46,11 @@ const WHY = {
   growth: 'They have their own engineering team and enough documents to pay less for each credit.',
   enterprise: 'They are a large company, so they would need single sign-on, custom terms, and the lowest price per credit.',
   agency: 'They process documents for clients of their own, so each client would be a workspace.',
-  big: 'Their contract would be large enough for custom terms and the lowest price per credit.',
   partner: 'They are small and have no engineering team, so one of our partners could run it for them on its own plan.',
 };
 export const PLAN_OPTIONS = Object.entries(PLAN_NAMES);
 export const PLAN_LIST = Object.values(PLAN_NAMES);
 export function fitOf(a) {
-  if (a.contract) return { key: a.contract, name: PLAN_NAMES[a.contract], why: WHY.big }; // a deal written by hand
   const key = a.offering === 'brand' ? PLAN_BY_SIZE[a.size] : 'enterprise';
   return { key, name: PLAN_NAMES[key], why: WHY[a.offering === 'brand' ? key : a.offering] };
 }
@@ -90,7 +88,7 @@ export const ME = 'GTM Associate 2'; // who is signed in
 // Each slot's LinkedIn sequence is owned by one GTM associate.
 SLOTS.forEach((s, i) => {
   const role = { dm: 'DM', buyer: 'Buyer', inf: 'Influencer' }[s.id.split('-')[1]];
-  s.linkedin = `ABM ${OFFERINGS[s.line].short} ${role} - ${REPS[i % REPS.length]}`;
+  s.linkedin = `ABM ${OFFERINGS[s.line].short} ${role} - ${aeOf(REPS[i % REPS.length])}`;
 });
 
 // Small seeded random so the sample data is the same on every load.
@@ -372,7 +370,7 @@ NEW_BUSINESS.forEach((d, k) => {
     owner: associateOf(d.owner), kind: 'intent', stage, points: d.points, people, unsequenced: people.filter((c) => !c.sequenced).length,
     visits: d.visits, lastVisit: daysAgo(d.seen || 2 + Math.floor(r() * 9)), highIntent: Math.min(2, d.visits - 1), delta: 0, domain: `${slug}.example`,
     activity: { what: 'Replied to an email', daysAgo: Math.min(29, Math.max(1, d.stale)) },
-    status: d.status, acv: d.acv, contract: d.contract, stale: d.stale, apiKey: d.apiKey,
+    status: d.status, stale: d.stale, apiKey: d.apiKey,
   };
   ACCOUNTS.push(account);
   ACCOUNT_BY_ID.set(id, account);
@@ -383,7 +381,7 @@ NEW_BUSINESS.forEach((d, k) => {
 // SAMPLE DATA: which of the companies showing intent did, and how many days ago. Every page reads it from here.
 export const API_KEY = 'API key created';
 ACCOUNTS.forEach((a) => {
-  if (a.acv || a.kind !== 'intent' || a.points < 12) return;
+  if (a.status || a.kind !== 'intent' || a.points < 12) return;
   const r = rng(`api-key-${a.name}`);
   if (r() > 0.45) return;
   a.apiKey = 1 + Math.floor(r() * (a.delta ? 14 : 28));

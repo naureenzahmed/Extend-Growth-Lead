@@ -10,12 +10,11 @@ import { openDeals } from '../../js/openDeals.js';
 import { companies, roundOf } from '../../js/salesPivot.js';
 import { ACCOUNTS, NO_CONTACT, fitOf } from '../../js/data.js';
 import { allDeals } from '../../js/deals.js';
-import { ACCOUNT_EXECUTIVES as PEOPLE, aeOf } from '../../js/team.js';
+import { ACCOUNT_EXECUTIVES as PEOPLE, GROWTH, aeOf } from '../../js/team.js';
 import { CUSTOMERS } from './customer-list.js';
 import { load } from '../../js/store.js';
 
-export { PEOPLE };
-export const GROWTH = { Maya: 'Theo', Jordan: 'Sam', Priya: 'Ken', Ken: 'Priya', Rohan: 'Theo' }; // who works with each owner
+export { PEOPLE, GROWTH };
 
 // The signals you can filter by, and what each one means.
 export const SIGNALS = {
@@ -40,7 +39,7 @@ export const TABS = {
   target: { name: 'Target', stages: ['Target'], signals: [VISIT, HIRING, FUNDING] },
   nurture: { name: 'Nurture', stages: ['Nurture'], signals: [VISIT, HIRING, FUNDING, DROP] },
   plg: { name: 'PLG', with: 1210, most: 9, stages: [SIGNED_UP], signals: [DROP, SPIKE, VISIT, API_KEY, EVALS, USERS, BACK] },
-  customers: { name: 'Customers', with: 188, most: 9, stages: ['Customer'], signals: [DROP, SPIKE, EVALS, USERS, BACK, VISIT] },
+  customers: { name: 'Customers', with: CUSTOMERS.length, most: 9, stages: ['Customer'], signals: [DROP, SPIKE, EVALS, USERS, BACK, VISIT] },
   yc: { name: 'YC', with: 72, most: 12, stages: [OUTREACH], signals: [VISIT, API_KEY, EVALS, HIRING, USERS, SPIKE] },
 };
 
@@ -63,28 +62,29 @@ const BY_HAND = {
     row('Halden Bank', '', '', 1, 0, true, HIRING, '3 open roles in ops', '', 0),
     row('Osprey Claims', '', '', 4, 0, false, RETURNED, 'first visit in 60 days', '', 0),
   ],
+  // What some of our customers did. Their industry, size and owner come from the customer list.
   customers: [
-    row('Juniper Claims', 'Customer', 'Maya', 1, 31, true, SPIKE, 'new team onboarded', 'Insurance', 210, { color: '#2c8073' }),
-    row('Wexcombe Insurance', 'Customer', 'Jordan', 1, 27, true, USERS, '6 users this week', 'Insurance', 340),
-    row('Selwick Logistics', 'Customer', 'Priya', 2, 20, false, DROP, 'down 25% this week', 'Logistics', 480, { drop: 25 }),
-    row('Fairmont Mutual', 'Customer', 'Priya', 2, 18, true, VISIT, 'docs + pricing, 5 visits', 'Insurance', 650, { color: '#2a9a90' }),
-    row('Ottermere Labs', 'Customer', 'Ken', 3, 17, true, EVALS, 'testing a new form type', 'Software', 90),
-    row('Kepler Logistics', 'Customer', 'Jordan', 3, 16, true, FUNDING, 'Series B announced', 'Logistics', 240, { color: '#dd7430' }),
-    row('Meridale Insurance', 'Customer', 'Maya', 2, 15, false, DROP, 'down 40% this week', 'Insurance', 320, { color: '#2c8073',
+    row('Customer 32', 'Customer', '', 1, 31, true, SPIKE, 'new team onboarded', 'Insurance', 210, { color: '#2c8073' }),
+    row('Customer 17', 'Customer', '', 1, 27, true, USERS, '6 users this week', 'Insurance', 340),
+    row('Customer 2', 'Customer', '', 2, 20, false, DROP, 'down 25% this week', 'Logistics', 480, { drop: 25 }),
+    row('Customer 31', 'Customer', '', 2, 18, true, VISIT, 'docs + pricing, 5 visits', 'Insurance', 650, { color: '#2a9a90' }),
+    row('Customer 3', 'Customer', '', 3, 17, true, EVALS, 'testing a new form type', 'Software', 90),
+    row('Customer 30', 'Customer', '', 3, 16, true, FUNDING, 'Series B announced', 'Logistics', 240, { color: '#dd7430' }),
+    row('Customer 12', 'Customer', '', 2, 15, false, DROP, 'down 40% this week', 'Insurance', 320, { color: '#2c8073',
       drop: 40,
       others: [{ what: USERS, detail: '5 users ran workflows', h: 7 * DAY, strength: 54 }, { what: EVALS, detail: '25 multi-policy PDFs', h: 11 * DAY, strength: 47 }],
       calls: [
         [6, 'Customer Deal', 'Check-in on claims intake: volume dipped while their team rebuilt the upload flow', 'stalled'],
         [21, 'Technical', 'Walked through splitting multi-policy PDFs before extraction; asked for an eval set', 'positive advancing'],
-        [39, 'Pricing', 'Discussed moving from pay as you go to an annual plan for the expansion', 'positive advancing'],
+        [39, 'Pricing', 'Discussed the price of adding four more workspaces', 'positive advancing'],
         [60, 'Customer Deal', 'Kickoff with the claims operations team and two engineers', 'positive advancing'],
       ],
-      slack: "Usage dropped about 40% this week. Maya confirmed it's tied to their upload flow rebuild, not churn risk. Theo is sending the splitter guide so they can restart on the new flow.",
+      slack: "Usage dropped about 40% this week. Priya confirmed it's tied to their upload flow rebuild, not churn risk. Sam is sending the splitter guide so they can restart on the new flow.",
     }),
-    row('Dapplewood Studio', 'Customer', 'Maya', 4, 12, false, BACK, 'back after 21 quiet days', 'Design', 24),
-    row('Penhallow Ledger', 'Customer', 'Jordan', 2, 10, true, SPIKE, 'credits up 2.1x', 'Fintech', 48),
-    row('Vantage Mortgage', 'Customer', 'Ken', 5, 10, false, HIRING, '1 open role', 'Lending', 260, { color: '#6a6de0' }),
-    row('Redfern Health', 'Customer', 'Maya', 6, 7, false, VISIT, 'blog, 2 visits', 'Healthcare', 380, { color: '#d96c8c' }),
+    row('Customer 22', 'Customer', '', 4, 12, false, BACK, 'back after 21 quiet days', 'Design', 24),
+    row('Customer 7', 'Customer', '', 2, 10, true, SPIKE, 'credits up 2.1x', 'Fintech', 48),
+    row('Customer 28', 'Customer', '', 5, 10, false, HIRING, '1 open role', 'Lending', 260, { color: '#6a6de0' }),
+    row('Customer 16', 'Customer', '', 6, 7, false, VISIT, 'blog, 2 visits', 'Healthcare', 380, { color: '#d96c8c' }),
   ],
 };
 
@@ -144,7 +144,7 @@ function finish(a, tab) {
       return { what, detail: detailOf(what, r, docsOf(a.industry)).detail.replace('in a week', 'ran workflows'), h: a.main.h + DAY * (1 + Math.floor(r() * 8)) };
     });
     a.signals = [{ ...a.main, watch: a.main.what === DROP }, ...others].map((s) => ({ strength: STRENGTH[s.what] + Math.floor(r() * 7) - 3, ...s })).sort((x, y) => x.h - y.h);
-    if (a.slug === 'meridale-insurance') a.signals[0].strength = 68;
+    if (a.slug === 'customer-12') a.signals[0].strength = 68;
   }
   // SAMPLE DATA: what happened in the last day, down to 5 minutes ago. API keys and visits that data.js gives a date keep it.
   if (!a.signup) {
@@ -230,7 +230,7 @@ function others() {
       if (!used.has(name)) { used.add(name); return [name, industry]; }
     }
   };
-  const first = { customers: () => [...BY_HAND.customers, ...CUSTOMERS.map(fromClient)], plg: () => SIGNUPS.filter((s) => s.signals.length).map(fromInbox), yc: () => [] };
+  const first = { customers: () => CUSTOMERS.map(fromClient), plg: () => SIGNUPS.filter((s) => s.signals.length).map(fromInbox), yc: () => [] };
   made = Object.fromEntries(Object.entries(first).map(([tab, known]) => {
     const start = known();
     const rest = Array.from({ length: TABS[tab].with - start.length }, () => generate(...newName(), tab));
@@ -243,7 +243,7 @@ function others() {
 const CLIENT_SIZE = { Enterprise: 400, 'Mid-market': 120, Startup: 30 };
 const fromClient = (client) => {
   const rep = client.associate;
-  return { ...generate(client.company, client.industry, 'customers'), size: CLIENT_SIZE[client.size], client, rep, owner: client.owner };
+  return { ...generate(client.company, client.industry, 'customers'), ...BY_HAND.customers.find((a) => a.name === client.company), industry: client.industry, size: CLIENT_SIZE[client.size], client, rep, owner: client.owner };
 };
 
 // Every company on the target list without an open deal, in the tab its status and history there put it in: Customers once it signed,

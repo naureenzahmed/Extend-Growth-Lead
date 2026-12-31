@@ -86,7 +86,7 @@ const low = (page) => (page.startsWith('Ext') ? page : page[0].toLowerCase() + p
 function activitiesOf(lead, a, visits, mem) {
   const out = [];
   const add = (type, date, note) => out.push({ type, date, note });
-  const say = (type, date, who) => add(type, date, activityText(type, { name: lead.name, lead: lead.owner || 'We', who }));
+  const say = (type, date, who) => add(type, date, activityText(type, { name: lead.name, lead: aeOf(lead.owner) || 'We', who }));
   const main = bestContact(lead)?.name;
   const { signup } = lead;
   if (signup) {
@@ -132,7 +132,7 @@ export function companyFacts(name, changed) {
 // Everyone we know, with their job title and company, in every company on the list.
 export const everyPerson = () => everyAccount().flatMap((a) => leadFor(a).people.map((p) => ({ name: p.name, title: p.title, company: a.name })));
 
-// Someone picked another GTM associate for a company, so its owner changes on every page. True when there was one to change.
+// Someone picked another owner for a company, so it changes on every page. True when there was one to change.
 export function setOwner(name, associate) {
   const ae = aeOf(associate);
   if (!ae) return false;

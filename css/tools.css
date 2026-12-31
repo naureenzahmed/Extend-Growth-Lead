@@ -169,3 +169,13 @@
 .cf { margin: 22px 0 0; }
 .cf .mc-filters { margin-bottom: 8px; }
 .cf p { margin: 0; font-size: 15px; color: var(--muted); }
+
+/* Deal Process */
+.pr-reps { margin: 22px 0 26px; }
+.pr-reps .section-desc { margin: 8px 0 0; }
+table.data td.pr-text { min-width: 210px; max-width: 340px; white-space: normal; line-height: 1.45; }
+.pr-gates .wp-bar-col { width: 14%; }
+.pr-pick { cursor: pointer; font: inherit; font-size: 13px; border: 0; min-width: 38px; }
+.pr-pick:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pr-hand { color: var(--muted); }
+.pr-seg { margin: 0 0 12px; flex-wrap: wrap; }

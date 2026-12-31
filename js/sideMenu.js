@@ -7,7 +7,7 @@ export const markIcon = (name) => `<span class="mark" aria-hidden="true"><svg vi
 
 // The Extend logo for the top left corner of every page. It always leads to the home page.
 export function siteLogo() {
-  return `<a class="site-logo" href="#home"><img src="img/extend-logo.png" width="379" height="84" alt="Extend home" /></a>`;
+  return `<a class="site-logo" href="#home"><img src="img/extend-logo.png" width="849" height="158" alt="Extend home" /></a>`;
 }
 
 const HOME = { label: 'Home', icon: '<path d="M3 10.5 11 3.5l8 7"/><path d="M5 9v9.5h12V9M9 18.5V13h4v5.5"/>' };

@@ -10,6 +10,9 @@ import { billedThisYear } from './workspaces-data.js';
 import { PRICE_TEXT } from './assumptions.js';
 import { thisYear } from './forecasting.js';
 import { rng } from '../../js/rng.js';
+import { allDeals } from '../../js/deals.js';
+import { WON } from '../../js/accountStatus.js';
+import { load } from '../../js/store.js';
 import { companyLink } from '../../js/companyPanel.js';
 
 export { CUSTOMERS };
@@ -166,12 +169,13 @@ function menuHtml({ key, label, type, money: isMoney }) {
 export function customersView() {
   open = null;
   matchGraph();
+  const signed = allDeals(load()).filter((d) => WON.includes(d.status)).length; // on Mission Control, not billed yet
   return `
     <section class="card cust-card">
       <div class="card-head">
         <div>
           <h2>Customers</h2>
-          <p class="sub">The relationship owner, workspaces, growth, revenue, and champion for each customer, with each pricing plan added up separately at the top. Current revenue is this year so far, and expected revenue is the full-year forecast, so both totals match the graph above. Customers pay ${PRICE_TEXT}.</p>
+          <p class="sub">The relationship owner, workspaces, growth, revenue, and champion for each customer, with each pricing plan added up separately at the top. Current revenue is this year so far, and expected revenue is the full-year forecast, so both totals match the graph above. Customers pay ${PRICE_TEXT}.${signed ? ` ${signed} more ${signed === 1 ? 'client has' : 'clients have'} signed and will show here once ${signed === 1 ? 'it starts' : 'they start'} paying.` : ''}</p>
         </div>
         <button type="button" class="btn btn-small" data-clear-all ${COLUMNS.some(isOn) ? '' : 'hidden'}>Clear all filters</button>
       </div>

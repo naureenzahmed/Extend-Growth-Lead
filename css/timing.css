@@ -88,3 +88,12 @@
   .tm-usage li { font-size: 11px; }
   .tm-usage li:nth-child(even) span { visibility: hidden; }
 }
+
+/* SLAs (js/sla.js) */
+.plg-chip.sla-late { background: var(--bad-bg); color: var(--bad-fg); }
+.plg-chip.sla-waiting { background: var(--aware-bg); color: var(--aware-fg); }
+.plg-chip:is(.sla-met, .sla-missed) { background: var(--line-soft); color: var(--muted); }
+.sla-what { max-width: 420px; }
+.sla-what small { display: block; font-size: 13px; color: var(--muted); }
+.sla-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 0 20px; align-items: start; }
+@media (max-width: 1100px) { .sla-two { grid-template-columns: minmax(0, 1fr); } }

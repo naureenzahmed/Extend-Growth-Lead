@@ -66,8 +66,8 @@ export const VOLUME_NAMES = VOLUMES.map(([v]) => v);
 export const profileOf = (a, employees) => ({ state: placeOf(a.name), funding: fundingOf(a.name, employees), volume: band(pagesOf(a.name, employees), VOLUMES), setup: setupOf(a.name, engineers(a, employees)) });
 
 // What a company would pay us in its first year: the monthly price on the home page for each workspace it starts
-// with. The price is the one of the plan that fits it. A deal written by hand (missionData.js) has its own. A company that comes through a partner is on the partner's Enterprise plan.
-export const yearlyPrice = (account, company) => account.acv ?? firstWorkspaces(company.employees) * priceOf(fitOf(account).key) * 12;
+// with. The price is the one of the plan that fits it. A company that comes through a partner is on the partner's Enterprise plan.
+export const yearlyPrice = (account, company) => firstWorkspaces(company.employees) * priceOf(fitOf(account).key) * 12;
 // The same as the ACV on Mission Control, for one month.
 const SPEND = [['Under $1,000', 999], ['$1,000 to $1,999', 1999], ['$2,000 to $4,999', 4999], ['$5,000 to $9,999', 9999], ['$10,000 or more', Infinity]];
 

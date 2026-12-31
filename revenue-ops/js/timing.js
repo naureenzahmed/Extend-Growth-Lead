@@ -8,6 +8,7 @@ import { localIso } from '../../js/queueDialogs.js';
 import { dropdown, wireDropdowns } from '../../js/dropdown.js';
 import { companyIn } from '../../js/toc.js';
 import { whyHtml } from '../../js/why.js';
+import { REPLY_STATES, replyChip, replyTo, slaHtml } from '../../js/sla.js';
 import { renderTimingAccount } from './timing-account.js';
 
 // The Timing Engine: every account that gave us a signal, with who to contact first at the top.
@@ -32,7 +33,7 @@ const WITHIN = [
   ...Array.from({ length: 11 }, (_, i) => [String(55 - i * 5), `Last ${55 - i * 5} minutes`]),
 ];
 
-const ui = { tab: 'sales', sort: 'score', signal: '', within: '', owner: '', stage: '', q: '', limit: PAGE, picked: new Set() };
+const ui = { tab: 'sales', sort: 'score', signal: '', within: '', owner: '', stage: '', reply: '', q: '', limit: PAGE, picked: new Set() };
 let backTo = ''; // the account to return to when leaving its page
 
 const today = () => localIso(new Date());
@@ -50,7 +51,7 @@ function rowHtml({ a, signal }, mem) {
       <span class="tm-trend" role="img" aria-label="${TREND[a.trend][1]}" title="${TREND[a.trend][1]}">${TREND[a.trend][0]}</span>
       <span class="plg-chip upper tm-temp">${a.hot ? 'Hot' : 'Cold'}</span>
       <div class="tm-who">
-        <p><a class="tm-name" href="#sales-timing-${a.slug}">${a.name}</a>${stageChip(a.stage)}${a.signals.some((s) => s.what === API_KEY) ? '<span class="plg-chip key">API key</span>' : ''}${done ? '<span class="plg-chip done">Contacted today</span>' : ''}</p>
+        <p><a class="tm-name" href="#sales-timing-${a.slug}">${a.name}</a>${stageChip(a.stage)}${a.signals.some((s) => s.what === API_KEY) ? '<span class="plg-chip key">API key</span>' : ''}${done ? '<span class="plg-chip done">Contacted today</span>' : ''}${done ? '' : replyChip(replyTo(a.name, signal, mem))}</p>
         <p>${signal.what} <span>— ${signal.detail}</span></p>
       </div>
       <p class="tm-owner">${a.owner ? `Owner: <b>${a.owner}</b>` : '<span class="plg-none">Unassigned</span>'}</p>
@@ -78,7 +79,7 @@ export function renderTiming(el, { search, toast }) {
   // With a signal picked, each row shows that signal, even if a newer one came after it.
   const rows = all
     .map((a) => ({ a, signal: ui.signal ? a.signals.find((s) => s.what === ui.signal) : a.signals[0] }))
-    .filter(({ a, signal }) => signal && (!ui.within || minutesAgo(signal.h) <= Number(ui.within)) && (!ui.owner || a.owner === (ui.owner === NONE ? '' : ui.owner)) && (!ui.stage || a.stage === ui.stage) && [q, search].every((x) => !x || a.name.toLowerCase().includes(x)))
+    .filter(({ a, signal }) => signal && (!ui.within || minutesAgo(signal.h) <= Number(ui.within)) && (!ui.owner || a.owner === (ui.owner === NONE ? '' : ui.owner)) && (!ui.stage || a.stage === ui.stage) && (!ui.reply || replyTo(a.name, signal, mem)?.state === ui.reply) && [q, search].every((x) => !x || a.name.toLowerCase().includes(x)))
     .map((x) => ({ ...x, score: priority(x.a, x.signal) }))
     .sort(SORTS[ui.sort][2]);
   const picked = all.filter((a) => ui.picked.has(a.slug));
@@ -90,6 +91,7 @@ export function renderTiming(el, { search, toast }) {
       <h1>Timing Engine</h1>
       <p class="lede">Who to contact right now, and why. As soon as a lead interacts with our website, ads, social media or anything else of ours, the SDR and the team are pinged on Slack and this page is updated, so they can reach out immediately, while interest is still strong and active. Pick a signal, an owner or how recent it was for a short list, then click a company for its full page.</p>
       ${whyHtml('timing')}
+      ${slaHtml(mem)}
       <h2 class="h2 pg-h">Filters</h2>
       <div class="tm-tabs" role="group" aria-label="Which accounts">
         ${Object.entries(TABS).map(([k, { name }]) => { const t = countsOf(k, every[k], list); return button('data-tab', k, `${name} <span>${t.with}/${t.all}</span>`, ui.tab === k, `title="${t.with.toLocaleString('en-US')} of ${t.all.toLocaleString('en-US')} accounts gave us a signal"`); }).join('')}
@@ -99,6 +101,7 @@ export function renderTiming(el, { search, toast }) {
         ${menu('within', 'Recent interaction', [['', 'Recent interaction'], ...WITHIN])}
         ${menu('owner', 'Owner', [['', 'All owners'], ...PEOPLE.map((p) => [p, p]), ...(ui.tab === 'plg' ? [[NONE, 'Unassigned']] : [])])}
         ${menu('stage', 'Stage', [['', 'All stages'], ...stages.map((s) => [s, s])])}
+        ${menu('reply', 'Reply status', [['', 'Any reply status'], ...Object.entries(REPLY_STATES)])}
       </div>
       <div class="tm-signals" role="group" aria-label="Signal">
         ${Object.entries(SIGNALS).map(([s, title]) => button('data-signal', s, s, ui.signal === s, `title="${title}"`)).join('')}

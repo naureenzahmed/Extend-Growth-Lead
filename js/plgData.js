@@ -1,11 +1,13 @@
 // SAMPLE DATA for the PLG Inbox: made-up companies that signed up by themselves. Replace with PostHog and HubSpot data once connected.
 // Everything on the inbox and on the account page is worked out from what is here, so the two always agree.
 import { rng } from './rng.js';
+import { load } from './store.js';
+import { ACCOUNT_EXECUTIVES, GROWTH } from './team.js';
 import { anonName } from './names.js';
 import { DAY, dateOf } from './accountPage.js';
 
 export const SCORES = ['High', 'Medium', 'Check', 'Low', 'Not a fit'];
-export const OWNERS = ['Maya + Theo', 'Jordan + Sam', 'Priya + Ken']; // the account executive, then the growth person
+export const OWNERS = ACCOUNT_EXECUTIVES.map((ae) => `${ae} + ${GROWTH[ae]}`); // the account executive, then who works with them in GTM enablement
 
 // What each use case is called in a sentence, and the documents each industry works with.
 const DOING = { extract: 'extracting data from', parse: 'parsing', classify: 'classifying', split: 'splitting', verify: 'verifying' };
@@ -135,7 +137,7 @@ function batch(counts, names, from, to, key) {
   let high = 0;
   return scores.map(({ score }, i) => {
     const lastH = from + ((to - from) * (i + r() * 0.8)) / scores.length;
-    const owner = score === 'High' ? OWNERS[[0, 1, 0, 2, 0, 1, 0, 2][high++ % 8]] : score === 'Medium' && r() < 0.35 ? OWNERS[Math.floor(r() * 3)] : undefined;
+    const owner = score === 'High' ? OWNERS[[0, 1, 4, 2, 3, 1, 0, 2][high++ % 8]] : score === 'Medium' && r() < 0.35 ? OWNERS[Math.floor(r() * OWNERS.length)] : undefined;
     return generate(names[i], score, lastH, owner);
   });
 }
@@ -144,6 +146,8 @@ const recent = batch({ High: 8, Medium: 45, Check: 22, Low: 40, 'Not a fit': 19 
 const older = batch({ High: 14, Medium: 62, Check: 40, Low: 78, 'Not a fit': 37 }, NAMES.slice(recent.length), 30 * DAY + 1, 90 * DAY, 'older');
 
 export const SIGNUPS = [...FIRST, ...recent, ...older];
+// The ones given an owner under Routing on Team Bandwidth Management, in this browser.
+for (const [name, ae] of Object.entries(load().routed || {})) { const s = SIGNUPS.find((x) => x.name === name); if (s && GROWTH[ae]) s.owner = `${ae} + ${GROWTH[ae]}`; }
 export const SIGNUP_BY_SLUG = new Map(SIGNUPS.map((a) => [a.slug, a]));
 
 // Reactivation: the 18 that tested the most, then went quiet for over 30 days.

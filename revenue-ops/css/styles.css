@@ -812,3 +812,38 @@ body .rev-top h2 { font-size: 22px; letter-spacing: -0.01em; }
 .col.on :is(.pg-at, .pg-dot) { visibility: visible; }
 .pg-wrap .tip { top: 0; transform: none; }
 .pg-wrap[data-growth] { margin: 0 0 14px; }
+
+/* Team Bandwidth Management: Routing, Territories, Quotas and pay, and the Hiring plan (js/team-plan.js) */
+.tp-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.tp-table :is(th, td) { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; line-height: 1.4; }
+.tp-table thead th { font-weight: 500; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.tp-table tbody th { font-weight: 500; white-space: nowrap; }
+.tp-table td { min-width: 64px; }
+.tp-table td:not(.num):not(:last-child) { max-width: 360px; }
+.tp-table :is(th, td).num { text-align: right; white-space: nowrap; }
+.tp-table :is(th, td).num + :is(th, td):not(.num) { padding-left: 14px; }
+.tp-table :is(th, td):last-child { padding-right: 0; }
+.tp-table tbody tr:last-child > * { border-bottom: 0; }
+.tp-table small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+.tp-table small.tp-gap { color: #a8321f; }
+.tp-table .tp-line > * { border-top: 1px solid var(--ink); }
+.tp-table .btn { white-space: nowrap; }
+.tp-bar { display: block; height: 10px; min-width: 2px; background: var(--icon); border-radius: 0 4px 4px 0; }
+.tp-table td:has(> .tp-bar), .tp-table td:has(> .tp-meter) { min-width: 120px; }
+.tp-meter { display: block; height: 8px; border-radius: 4px; background: #e9e7e5; overflow: hidden; }
+.tp-meter i { display: block; height: 100%; background: var(--icon); }
+.tp-num { width: 76px; font: inherit; font-weight: 500; text-align: right; color: var(--text); background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; }
+.tp-num:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+.tp-h { margin: 26px 0 0; font-size: 16px; font-weight: 500; }
+.tp-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.tp-rules { margin: 18px 0 0; padding: 0; list-style: none; counter-reset: rule; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.tp-rules li { counter-increment: rule; border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; font-size: 14px; color: var(--muted); }
+.tp-rules b { display: block; font-weight: 500; font-size: 15px; color: var(--text); margin-bottom: 4px; }
+.tp-rules b::before { content: counter(rule) '. '; }
+.tp-try, .tp-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; margin-top: 12px; align-items: end; }
+.tp-answer { margin: 14px 0 0; padding: 14px 16px; border-radius: 8px; background: var(--bw-room); font-size: 14px; }
+.tp-answer b { display: block; font-size: 17px; font-weight: 500; margin-bottom: 2px; }
+.tp-list { margin: 18px 0 0; padding-left: 18px; font-size: 14px; color: var(--muted); }
+.tp-more { margin-top: 12px; }
+.tp-side { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+@media (max-width: 600px) { .tp-side, .tp-side .f-field { width: 100%; } }

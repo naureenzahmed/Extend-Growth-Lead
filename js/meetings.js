@@ -21,14 +21,16 @@ const LAST = dayNumber(isoDate(TODAY));
 const SCORED_FROM = LAST - 68; // nothing could be judged before this
 
 // SAMPLE DATA: the days between stages, what earned them, and where the account stood. day is when the
-// company reached its furthest stage, and each stage before that was a few days to two weeks earlier.
+// company reached its furthest stage, and each stage before that was a few days to three weeks earlier. TOOK is the fewest and most days
+// a deal takes at each stage before it moves on. Deal Process shows the usual time.
+const TOOK = [[3, 13], [2, 9], [5, 20], [4, 15], [2, 11], [3, 10]];
 export function pathOf(stage, day, company) {
   const r = rng(`meetings-${company}`);
   let x = r() * ALL_EARNED;
   const source = EARNED_BY.find((s) => (x -= EARNED[s] || 1) < 0) || EARNED_BY[0];
   const origin = r();
   const days = [day];
-  for (let i = STATUSES.indexOf(stage); i > 0; i--) days.unshift(days[0] - 3 - Math.floor(r() * 11));
+  for (let i = STATUSES.indexOf(stage); i > 0; i--) { const [low, high] = TOOK[i - 1]; days.unshift(days[0] - low - Math.floor(r() * (high - low + 1))); }
   const si = days[0] < SCORED_FROM || origin > 0.5 ? 2 : origin < 0.22 ? 0 : 1; // signal-led, cold, not scored yet
   return { r, source, si, days, dayOf: (s) => days[STATUSES.indexOf(s)] };
 }

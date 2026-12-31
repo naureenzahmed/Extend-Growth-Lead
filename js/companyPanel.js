@@ -1,4 +1,5 @@
 import { REPS, TODAY, fmtDate } from './data.js';
+import { ACCOUNT_EXECUTIVES, aeOf, associateOf } from './team.js';
 import { rng } from './rng.js';
 import { FIRST_NAMES, INITIALS } from './names.js';
 import { isShared, openStore, savedAbouts } from './companyStore.js';
@@ -53,7 +54,7 @@ function sampleContacts(name) {
   });
 }
 
-// who is the person at the company, lead the GTM associate.
+// who is the person at the company, lead the owner.
 const ACTIVITIES = {
   emailed: { label: 'Emailed', text: ({ who, lead }) => `${lead} sent ${who} an email.` },
   liked: { label: 'Liked a post on LinkedIn', text: ({ who }) => `${who} liked one of our posts on LinkedIn.` },
@@ -115,7 +116,7 @@ export function companySample(name) {
     const d = new Date(TODAY);
     d.setDate(d.getDate() - Math.floor(r() * 180));
     const type = pick(SAMPLE_TYPES);
-    return { id: `s${i}`, type, date: iso(d), note: ACTIVITIES[type].text({ name, lead: about.lead, who: pick(contacts).name }) };
+    return { id: `s${i}`, type, date: iso(d), note: ACTIVITIES[type].text({ name, lead: aeOf(about.lead) || about.lead, who: pick(contacts).name }) };
   });
   return { about, contacts, activities };
 }
@@ -198,8 +199,8 @@ function makePanel(panel, inline = false) {
           ${field('phone', 'Phone number', 'type="tel"')}
           ${field('email', 'Email', 'type="email"')}
           ${field('place', 'State', `list="ci-places${on}"`)}
-          <label class="ci-field"><span>Assigned GTM associate</span>
-            <select name="lead">${about.lead ? '' : '<option value="">Not assigned</option>'}${REPS.map((x) => `<option ${x === about.lead ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+          <label class="ci-field"><span>Owner</span>
+            <select name="lead">${about.lead ? '' : '<option value="">Not assigned</option>'}${ACCOUNT_EXECUTIVES.map((x) => { const on = x === aeOf(about.lead); return `<option value="${on ? about.lead : associateOf(x)}" ${on ? 'selected' : ''}>${x}</option>`; }).join('')}</select></label>
           ${options(`ci-competitors${on}`, COMPETITORS)}${options(`ci-territories${on}`, TERRITORIES)}${options(`ci-places${on}`, PLACES.map((p) => p.place))}
         </form>
       </section>

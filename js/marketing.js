@@ -1,3 +1,4 @@
+import { renderGuests } from './eventGuests.js';
 import { ACCOUNTS, TODAY, fmtDate, isoDate } from './data.js';
 import { FIRST, LAST, history } from './history.js';
 import { allDeals } from './deals.js';
@@ -272,7 +273,7 @@ export function renderAds(el) {
       ['Cost per meeting', each(all), all.booked ? 'Spend divided by discovery meetings' : 'No meetings in this period'],
     ])}
     <div class="sq-head"><h2 class="h2">Campaigns</h2><button class="btn" type="button" data-csv>Export CSV</button></div>
-    <p class="section-desc">Where and when each campaign runs, who it targets, what it costs, and the meetings it brings in.</p>
+    <p class="section-desc">Where and when each campaign runs, who it targets, what it costs, and the meetings it brings in. This page is for future use, so every campaign, its dates, and its spend are examples of what it will show.</p>
     ${table('Campaign', [...rows, all], [
       ['Platform', (c) => c.platform || '', 'text'],
       ['Time period', (c) => (c.runs ? `<span class="mk-list">${datesOf(startOf(c), endOf(c))}</span><br><span class="chip ${AD_CHIP[statusOf(c)]} tiny">${statusOf(c)}</span>` : ''), 'text'],
@@ -698,7 +699,7 @@ function eventTable(events, conferences = false) {
   ], `No ${conferences ? 'conferences' : 'events'} match these filters.`);
 }
 
-export function renderEvents(el) {
+export function renderEvents(el, { toast }) {
   const range = EVENT_DATES[ui.when];
   const list = allEvents().filter((e) => (!range || (e.day >= LAST_DAY + range[0] && e.day <= LAST_DAY + range[1])) && (!ui.status || e.past === (ui.status === 'Already happened')) && (!ui.goal || e.goal === ui.goal));
   const past = list.filter((e) => e.past).sort((a, b) => b.day - a.day);
@@ -718,6 +719,7 @@ export function renderEvents(el) {
     <h2 class="h2 q-h${i ? ' mk-second' : ''}">${name}</h2>
     ${eventStats(mine, host)}
     <div class="mk-events">${eventTable(mine, host === 'Conferences')}</div>${host === 'Conferences' ? '<p class="mx-foot">Dates, places and booth prices come from each conference’s website or sponsor brochure, for a small booth. The year next to a price is the year it was published for, and estimate means they do not publish one. The budget is the booth plus tickets and travel. Cost per potential customer is the budget divided by the 50 companies we want to meet.</p>' : ''}`; }).join('')}
+    <div data-guests></div>
     <h2 class="h2 q-h mk-second">Companies we met</h2>
     <p class="section-desc">The ones nobody has followed up with yet come first.</p>
     <div class="q-filters">
@@ -733,8 +735,9 @@ export function renderEvents(el) {
     ], 'No companies yet for these filters.')}
     ${shown.length > PAGE ? `<p class="mx-foot">Showing ${PAGE} of ${int(shown.length)}. Export the CSV for all of them.</p>` : ''}
     <p class="mx-foot">The conferences are real. Our commitment, who is going, the attendance costs, and all external and internal events are sample data. Followed up means we called, emailed, or messaged the company on LinkedIn after the event, from the same activity as on Performance. The estimates for external and internal events coming up use the companies we expect, and how often we followed up after past events with the same goal. For recruiting events, the companies are the ones people work at. ROI compares what we spent with the first-year value of deals that started after we met the company, from Mission Control. Those deals may still be open.</p>`;
-  el.querySelectorAll('[data-pick]').forEach((box) => box.addEventListener('change', () => { ui[box.dataset.pick] = box.value; renderEvents(el); el.querySelector(`[data-pick="${box.dataset.pick}"]`).focus({ preventScroll: true }); }));
-  el.querySelector('[data-event]').addEventListener('change', (e) => { ui.event = e.target.value; renderEvents(el); el.querySelector('[data-event]').focus({ preventScroll: true }); });
+  el.querySelectorAll('[data-pick]').forEach((box) => box.addEventListener('change', () => { ui[box.dataset.pick] = box.value; renderEvents(el, { toast }); el.querySelector(`[data-pick="${box.dataset.pick}"]`).focus({ preventScroll: true }); }));
+  renderGuests(el.querySelector('[data-guests]'), list, toast);
+  el.querySelector('[data-event]').addEventListener('change', (e) => { ui.event = e.target.value; renderEvents(el, { toast }); el.querySelector('[data-event]').focus({ preventScroll: true }); });
   el.querySelector('[data-csv]').addEventListener('click', () => downloadCsv(`companies-met-${isoDate(TODAY)}.csv`, ['Company', 'Met at', 'Date', 'Stage', 'Followed up', 'Owner'],
     shown.map((m) => [m.account.name, m.event.title, isoDate(dateOf(m.event.day)), m.account.stage, m.followed ? 'Yes' : 'Not yet', ownerOf(m.account.name, m.account.owner)])));
 }

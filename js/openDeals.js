@@ -6,6 +6,8 @@ import { pipelineOf } from './pipelineStatus.js';
 import { EXPANSION, NEW_BUSINESS, PERSONAS, RENEWALS, RENEWAL_ODDS, testingOf } from './missionData.js';
 import { aeOf } from './team.js';
 import { rng } from './rng.js';
+import { CUSTOMERS } from '../revenue-ops/js/customers.js';
+import { priceOf } from '../revenue-ops/js/assumptions.js';
 
 // Every open deal, in the three tabs of Mission Control. New business is every company with an open status on Mission Control,
 // so a status changed on Mission Control changes it here and in the Timing Engine too.
@@ -38,6 +40,8 @@ function madeUp(a, status, days) {
 }
 
 export function openDeals(mem) {
+  // A renewal is for every workspace the customer has today, at the price of its plan.
+  RENEWALS.forEach((d) => { d.acv ||= CUSTOMERS.find((c) => c.company === d.company).open * priceOf(d.contract) * 12; });
   const sales = allDeals(mem).filter((d) => d.open).map(({ a, status, from, days, value, expected, risks, picked }) => {
     const d = { ...madeUp(a, status, days), ...BY_HAND.get(a.name) };
     bestContact(a).title = d.persona; // the person we talk to there, on every page

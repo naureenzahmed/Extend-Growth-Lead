@@ -82,7 +82,7 @@ export function startPager({ company, person, workspaces, credits, plan, picked,
 }
 
 /* ---------- Save as PDF: prints only the pages, each filling its own sheet ---------- */
-function printPages(html, size, title) {
+export function printPages(html, size, title) {
   const box = document.createElement('div');
   box.id = 'cb-print';
   box.innerHTML = html;

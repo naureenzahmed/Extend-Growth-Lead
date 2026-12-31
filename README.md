@@ -10,6 +10,10 @@ Where to change things:
 - Customers, and the type and pricing plan of each one: `revenue-ops/js/customer-list.js`.
 - The deals: the named ones in `js/missionData.js`. `js/openDeals.js` puts every open deal together for Mission Control and the Timing Engine, from the companies in `js/data.js`. The stages of a deal are in `js/accountStatus.js`.
 - Marketing Performance: `js/marketingPerformance.js`. Its sample numbers follow today's date.
-- The team: `js/team.js`, and `revenue-ops/js/team.js` for Team Bandwidth Management.
+- The team: `js/team.js`. Everyone's hours for Team Bandwidth Management are in `revenue-ops/js/team.js`.
+- The goal for new customers each quarter, and what one person can do: `js/gtmPlan.js`. Territories and routing rules: `js/routes.js`. Pay and the rest of the hiring plan: `revenue-ops/js/team-plan.js`.
+- SLAs: the time limits are at the top of `js/sla.js`.
+- Guest ranking: who each event is for, the seats, and the score weights are at the top of `js/eventGuests.js`. An event needs a line there to be ranked.
+- Deal Process: the targets, policies, and steps are at the top of `js/process.js`.
 - The Extend look (fonts, colors, buttons, panels): `css/extend.css`.
 - Logo: `img/extend-logo.png`, and `img/extend-mark.png` for the browser tab.

@@ -36,7 +36,7 @@ export const actionsBar = (back) => `
         <button class="btn" type="button" data-app="PostHog">PostHog ↗</button>
       </div>`;
 
-// chips go after Watching. owner is 'Maya + Theo', the account executive and then the growth person, or empty.
+// chips go after Watching. owner is 'Maya + Theo', the account executive and then who works with them in GTM enablement, or empty.
 export const titleBar = ({ name, color, watching, chips, industry, size, kind, owner }) => `
       <div class="plg-title">
         <span class="plg-face big" style="background:${color}" aria-hidden="true">${name[0]}</span>
@@ -46,7 +46,7 @@ export const titleBar = ({ name, color, watching, chips, industry, size, kind, o
       </div>
       <p class="plg-tags">
         <span class="plg-tag blue">${industry}</span>${size ? `<span class="plg-tag">${size} emp</span>` : ''}<span class="plg-tag">${kind}</span>
-        ${owner ? `<span class="plg-tag green">AE ${owner.split(' + ')[0]}</span><span class="plg-tag green">Growth ${owner.split(' + ')[1]}</span>` : '<span class="plg-tag amber">Unassigned</span>'}
+        ${owner ? `<span class="plg-tag green">AE ${owner.split(' + ')[0]}</span><span class="plg-tag green">Enablement ${owner.split(' + ')[1]}</span>` : '<span class="plg-tag amber">Unassigned</span>'}
       </p>`;
 
 // h is hours ago. watch marks something to keep an eye on, instead of the week it happened in.

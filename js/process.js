@@ -1,0 +1,231 @@
+import { ACCOUNT_EXECUTIVES, MANAGER_OF } from './team.js';
+import { COMMITMENT, MEETING, ONBOARDING, OUTREACH, PRICING as PRICE_STAGE, REPLY, SIGNED, STATUSES, WON, statusOf } from './accountStatus.js';
+import { OPEN_STATUSES, STALE_DAYS, STUCK_DAYS, allDeals } from './deals.js';
+import { openDeals } from './openDeals.js';
+import { lostAt, pathOf } from './meetings.js';
+import { ACCOUNTS, TODAY, isoDate } from './data.js';
+import { LAST_DAY } from './demand.js';
+import { dayNumber } from './period.js';
+import { load, save } from './store.js';
+import { rng } from './rng.js';
+import { companyLink } from './companyPanel.js';
+import { whyHtml } from './why.js';
+import { CUSTOMERS } from '../revenue-ops/js/customers.js';
+import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
+import { PRICING, commitmentOf } from '../revenue-ops/js/assumptions.js';
+
+// Deal Process: how long each stage takes and where deals stall, the policies every rep follows, and the steps from a quote to a signed
+// contract, with the longer ones for enterprise deals. The deals, stages and days are the ones on Mission Control.
+
+// ASSUMPTIONS: how many days a deal should stay at each stage, and what to do when it stays longer. Edit them here.
+const GATES = {
+  [OUTREACH]: [14, 'Try another channel or another person on the Buying Committee, then move it to nurture.'],
+  [REPLY]: [7, 'Offer two meeting times and results on one of their own documents.'],
+  [MEETING]: [14, 'Agree on the accuracy that counts as a success, and book the pricing call before the demo ends.'],
+  [PRICE_STAGE]: [14, 'Bring in the decision maker, and a manager if the price is what holds it up.'],
+  [COMMITMENT]: [7, 'Ask legal for one list of open points, and agree on a signing date.'],
+};
+
+// ASSUMPTIONS: the policies. broken is how a deal breaks one. The last two are checked by a person, since no deal has the data for them.
+const ofMax = (plan) => `${PRICING[plan].most}% on ${PLAN_NAMES[plan]}`;
+const midnight = () => new Date().setHours(0, 0, 0, 0);
+const POLICIES = [
+  { key: 'stale', name: `Something happens on every open deal at least every ${STALE_DAYS} days`, short: 'No recent activity', who: 'Account executive', missed: 'The rep contacts them that day, or closes the deal', broken: (d) => d.stale >= STALE_DAYS },
+  { key: 'stuck', name: `No deal stays at one stage for more than ${STUCK_DAYS} days`, short: 'Stuck at a stage', who: 'Account executive', missed: 'The rep and their manager agree on a plan with a date', broken: (d) => d.days > STUCK_DAYS },
+  { key: 'late', name: 'Every close date is in the future', short: 'Past close date', who: 'Account executive', missed: 'The rep sets a new date and writes down why it moved', broken: (d) => d.close < midnight() },
+  { key: 'dm', name: 'We know the decision maker before we discuss the price', short: 'No decision maker', who: 'Account executive', missed: 'No quote goes out until we know who decides', broken: (d) => d.risks.includes('No decision maker') },
+  { key: 'discount', name: `No discount is over ${ofMax('growth')} or ${ofMax('enterprise')}, and a manager approves anything over half of that`, who: 'GTM manager', missed: 'The quote is withdrawn and sent again' },
+  { key: 'quote', name: 'A quote goes out the same day as the pricing call', who: 'Account executive', missed: 'The manager asks what held it up at the next one-on-one' },
+];
+const CHECKED = POLICIES.filter((p) => p.broken);
+
+// ASSUMPTIONS: the steps, who does each one, and how many days it should take. link is the page that helps with it.
+const FLOWS = {
+  quote: {
+    first: { [PRICE_STAGE]: [0, 2], [COMMITMENT]: [3, 4] },
+    steps: [
+      { name: 'Quote sent', who: 'Account executive', what: 'The plan, workspaces, price per credit, and minimum commitment', days: 1, link: ['#sales-calculator', 'Pricing Calculator'] },
+      { name: 'Discount approved', who: 'GTM manager', what: 'Only when the discount is over half of the maximum for the plan', days: 1 },
+      { name: 'Contract sent', who: 'Account executive', what: 'Our standard contract, with the One Pager so they can share it', days: 2, link: ['#collateral-pager', 'One Pager'] },
+      { name: 'Contract reviewed', who: 'Their legal team and ours', what: 'All changes in one round, on one list', days: 5 },
+      { name: 'Contract signed', who: 'Their decision maker', what: 'Signed online, and the deal moves to Closed won deal', days: 3 },
+      { name: 'Handed to onboarding', who: 'Account executive and GTM enablement', what: 'What they bought, their goal for accuracy, who to talk to, and their dates', days: 2, link: ['#revenue-bandwidth', 'Team Bandwidth Management'] },
+    ],
+    has: (d) => [PRICE_STAGE, COMMITMENT].includes(d.status),
+    none: 'No open deals at Pricing discussions and negotiations or Commitment to purchase.',
+  },
+  enterprise: {
+    first: { [MEETING]: [0, 1], [PRICE_STAGE]: [2, 4], [COMMITMENT]: [4, 5] },
+    steps: [
+      { name: 'Accuracy proven', who: 'Account executive with their engineering team', what: 'Results on their own documents reach the accuracy we agreed on', days: 14 },
+      { name: 'Security review', who: 'GTM enablement with their security team', what: 'Their security questions answered, and whether it runs in our cloud or theirs', days: 10 },
+      { name: 'Data and privacy terms', who: 'Legal, theirs and ours', what: 'How long we keep their data, the data processing agreement (DPA), and a BAA for health data', days: 5 },
+      { name: 'Legal review', who: 'Legal, theirs and ours', what: 'The main agreement (MSA) and service levels (SLA)', days: 7 },
+      { name: 'Procurement', who: 'Account executive with their procurement team', what: 'We are set up as a vendor, with the purchase order and payment terms agreed', days: 7 },
+      { name: 'Executive sign-off', who: 'Their executive and our GTM manager', what: 'The person with the budget says yes, and a signing date is set', days: 3 },
+    ],
+    // Large companies we expect on Enterprise. A small one that comes through a partner is on the partner's contract, so it skips this.
+    has: (d) => d.contract === 'enterprise' && d.account.size === '201+' && STATUSES.indexOf(d.status) >= STATUSES.indexOf(MEETING),
+    none: 'No open enterprise deals with a large company at First meeting and demo booked or later.',
+  },
+};
+
+const PAGE = 10;
+const ui = { rep: '', policy: 'late', limit: PAGE };
+
+const money = (v) => (v >= 999500 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v / 1000)}K`);
+const sum = (list, of) => list.reduce((n, x) => n + of(x), 0);
+const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+const median = (list) => { const s = [...list].sort((a, b) => a - b), m = s.length >> 1; return s.length ? Math.round(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
+const NONE = '<span class="dash">N/A</span>';
+
+/* ---------- Time at each stage ---------- */
+// How long every deal on record took at each stage it finished, and from the first outreach to a signed contract.
+// They are the same days as in Meetings booked on SQL and MQL Performance.
+function finished(mem) {
+  const gaps = OPEN_STATUSES.map(() => []), whole = [];
+  const add = (stage, day, company) => {
+    const { days, dayOf } = pathOf(stage, day, company);
+    gaps.forEach((list, i) => { if (days[i + 1] !== undefined) list.push(days[i + 1] - days[i]); });
+    if (WON.includes(stage)) whole.push(dayOf(SIGNED) - days[0]);
+  };
+  allDeals(mem).filter((d) => d.status).forEach((d) => add(d.status, LAST_DAY - d.days, d.a.name));
+  ACCOUNTS.forEach((a) => { const past = a.history && !statusOf(a, mem) && lostAt(a); if (past) add(past.stage, past.day, a.name); });
+  CUSTOMERS.forEach((c) => add(ONBOARDING, dayNumber(c.startDate) - 14, c.company));
+  return { usual: gaps.map(median), whole: median(whole), signed: whole.length };
+}
+
+function gatesHtml(deals, mem) {
+  const { usual, whole, signed } = finished(mem);
+  const rows = OPEN_STATUSES.map((stage, i) => {
+    const here = deals.filter((d) => d.status === stage), [target, fix] = GATES[stage];
+    const over = here.filter((d) => d.days > target);
+    return { stage, here, over, target, fix, usual: usual[i], wait: here.length ? sum(here, (d) => d.days) / here.length : null };
+  });
+  const over = rows.flatMap((r) => r.over);
+  const worst = rows.filter((r) => r.over.length).sort((a, b) => b.wait / b.target - a.wait / a.target)[0];
+  const top = Math.max(1, ...rows.map((r) => r.wait || 0));
+  const stat = (label, value, note) => `<div class="stat"><span>${label}</span><b>${value}</b><small>${note}</small></div>`;
+  return `
+    <div class="stat-row fn-stats">
+      ${stat('Where deals stall the most', worst ? worst.stage : 'Nowhere', worst ? `Waiting ${plural(Math.round(worst.wait), 'day')} on average, and the target is ${worst.target}` : 'Every deal is within its target')}
+      ${stat('Over the target', `${over.length} of ${deals.length}`, `open ${deals.length === 1 ? 'deal has' : 'deals have'} been at a stage too long`)}
+      ${stat('Value held up', money(sum(over, (d) => d.acv)), 'First-year value of those deals')}
+      ${stat('First outreach to signed', whole === null ? 'N/A' : plural(whole, 'day'), `The usual time, for all ${plural(signed, 'signed client')}`)}
+    </div>
+    <div class="table-wrap"><table class="data fn-table pr-gates">
+      <thead><tr><th>Stage</th><th class="r">Target</th><th class="r">Usual time when it moves on</th><th class="r">Open deals here</th><th class="r">Waiting so far, on average</th><th class="wp-bar-col"><span class="sr">Chart</span></th><th class="r">Over the target</th><th class="r">Value held up</th><th>What to do about it</th></tr></thead>
+      <tbody>${rows.map((r) => `
+        <tr class="${r === worst ? 'fn-low' : ''}"><td>${r.stage}${r === worst ? ' <span class="chip bad tiny">Stalls the most</span>' : ''}</td><td class="r">${plural(r.target, 'day')}</td><td class="r">${r.usual === null ? NONE : plural(r.usual, 'day')}</td>
+          <td class="r">${r.here.length}</td><td class="r">${r.wait === null ? NONE : `<b>${plural(Math.round(r.wait), 'day')}</b>`}</td>
+          <td class="wp-bar-col"><i class="wp-bar" style="width:${((r.wait || 0) / top) * 100}%"></i></td>
+          <td class="r">${r.over.length}</td><td class="r">${r.over.length ? money(sum(r.over, (d) => d.acv)) : NONE}</td><td class="pr-text">${r.over.length ? r.fix : 'Nothing, every deal is within the target.'}</td></tr>`).join('')}
+      </tbody></table></div>
+    <p class="mx-foot">Sample data. The open deals and how long they have been at their stage are the ones on Mission Control. The usual time is the middle one of all the deals that finished the stage, won or lost, for the whole team. The targets are a starting point.</p>`;
+}
+
+/* ---------- Policies ---------- */
+function policiesHtml(deals, everyone) {
+  const share = (list) => (list.length ? `${Math.round((list.filter((d) => !CHECKED.some((p) => p.broken(d))).length / list.length) * 100)}%` : 'N/A');
+  const picked = CHECKED.find((p) => p.key === ui.policy);
+  const list = deals.filter(picked.broken).sort((a, b) => b.acv - a.acv);
+  return `
+    <div class="table-wrap"><table class="data pr-policies">
+      <thead><tr><th>Policy</th><th>Who is accountable</th><th>When it is missed</th><th class="r">Deals breaking it now</th></tr></thead>
+      <tbody>${POLICIES.map((p) => {
+        const n = p.broken && deals.filter(p.broken).length;
+        return `<tr><td class="pr-text"><b>${p.name}</b></td><td>${p.who}</td><td class="pr-text">${p.missed}</td>
+          <td class="r">${p.broken ? `<button type="button" class="chip ${n ? 'bad' : 'teal'} pr-pick" data-policy="${p.key}" aria-pressed="${p.key === ui.policy}" aria-label="${plural(n, 'deal')} breaking it. Show them below">${n}</button>` : '<span class="pr-hand">Checked by the manager</span>'}</td></tr>`;
+      }).join('')}</tbody></table></div>
+    <h3 class="h2 q-h">By rep</h3>
+    <p class="section-desc">How many of each rep’s open deals follow every policy we can check, and what to go over at their next one-on-one.</p>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Rep</th><th>Manager</th><th class="r">Open deals</th><th class="r">Follow every policy</th>${CHECKED.map((p) => `<th class="r">${p.short}</th>`).join('')}</tr></thead>
+      <tbody>${ACCOUNT_EXECUTIVES.filter((x) => !ui.rep || x === ui.rep).map((rep) => {
+        const own = everyone.filter((d) => d.owner === rep);
+        return `<tr><td>${rep}</td><td>${MANAGER_OF[rep]}</td><td class="r">${own.length}</td><td class="r"><b>${share(own)}</b></td>${CHECKED.map((p) => `<td class="r">${own.filter(p.broken).length}</td>`).join('')}</tr>`;
+      }).join('')}
+      ${ui.rep ? '' : `<tr class="pr-total"><td><b>Total</b></td><td></td><td class="r">${everyone.length}</td><td class="r"><b>${share(everyone)}</b></td>${CHECKED.map((p) => `<td class="r">${everyone.filter(p.broken).length}</td>`).join('')}</tr>`}</tbody></table></div>
+    <h3 class="h2 q-h">Deals to fix</h3>
+    <div class="seg small pr-seg" role="group" aria-label="Policy">${CHECKED.map((p) => `<button type="button" data-policy="${p.key}" class="${p.key === ui.policy ? 'on' : ''}" aria-pressed="${p.key === ui.policy}">${p.short} (${deals.filter(p.broken).length})</button>`).join('')}</div>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Company</th><th>Owner</th><th>Stage</th><th class="r">Days at this stage</th><th class="r">Days since anything happened</th><th class="r">Close date</th><th class="r">First-year value</th></tr></thead>
+      <tbody>${list.slice(0, ui.limit).map((d) => `<tr><td><b>${companyLink(d.company)}</b></td><td>${d.owner}</td><td>${d.status}</td><td class="r">${d.days}</td><td class="r">${d.stale}</td><td class="r">${d.close.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td><td class="r">${money(d.acv)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty-row">No deals are breaking this policy.</td></tr>'}</tbody></table></div>
+    ${list.length > ui.limit ? `<button class="btn" type="button" data-more>Show all ${list.length}</button>` : ''}
+    <p class="mx-foot">The policies are a starting point, so change them to match how the team works. The deals are the open ones on Mission Control.</p>`;
+}
+
+/* ---------- The steps of a deal ---------- */
+// The step a deal is at and how many days it has been there. SAMPLE DATA until someone picks one, which is kept in this browser.
+function stepOf(kind, d, mem) {
+  const saved = mem.process?.[`${kind}-${d.account.id}`];
+  if (saved) return { at: saved.at, days: Math.max(0, LAST_DAY - dayNumber(saved.since)) };
+  const r = rng(`process-${kind}-${d.company}`), [low, high] = FLOWS[kind].first[d.status];
+  return { at: low + Math.floor(r() * (high - low + 1)), days: Math.min(d.days, Math.floor(r() * 16)) };
+}
+
+function flowHtml(kind, deals, mem) {
+  const { steps, has, none } = FLOWS[kind];
+  const rows = deals.filter(has).map((d) => ({ d, ...stepOf(kind, d, mem) })).sort((a, b) => b.d.acv - a.d.acv);
+  const at = steps.map((_, i) => rows.filter((r) => r.at === i));
+  return `
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Step</th><th>Who does it</th><th>What has to happen</th><th class="r">Target</th><th class="r">Deals here</th><th class="r">Waiting so far, on average</th><th class="r">Over the target</th></tr></thead>
+      <tbody>${steps.map((s, i) => { const late = at[i].filter((r) => r.days > s.days).length; return `
+        <tr><td><b>${i + 1}. ${s.name}</b></td><td class="pr-text">${s.who}</td><td class="pr-text">${s.what}${s.link ? `<br /><a href="${s.link[0]}">${s.link[1]}</a>` : ''}</td><td class="r">${plural(s.days, 'day')}</td>
+          <td class="r">${at[i].length}</td><td class="r">${at[i].length ? plural(Math.round(sum(at[i], (r) => r.days) / at[i].length), 'day') : NONE}</td><td class="r">${late ? `<span class="chip bad tiny">${late}</span>` : '0'}</td></tr>`; }).join('')}
+      </tbody></table></div>
+    <h3 class="h2 q-h">Where each deal is</h3>
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Company</th><th>Owner</th><th>Stage</th><th class="r">First-year value</th><th>Now at</th><th class="r">Days at this step</th><th>Status</th><th>Next</th></tr></thead>
+      <tbody>${rows.map(({ d, at: i, days }) => { const s = steps[i], late = s && days > s.days; return `
+        <tr><td><b>${companyLink(d.company)}</b></td><td>${d.owner}</td><td>${d.status}</td><td class="r">${money(d.acv)}</td>
+          <td><select class="select mini" data-step="${d.account.id}" data-kind="${kind}" aria-label="Step ${d.company} is at">${[...steps.map((x) => x.name), 'All done'].map((name, k) => `<option value="${k}" ${k === i ? 'selected' : ''}>${name}</option>`).join('')}</select></td>
+          <td class="r">${s ? days : NONE}</td><td><span class="chip ${!s ? 'teal' : late ? 'bad' : 'grey'} tiny nowrap">${!s ? 'Done' : late ? `${plural(days - s.days, 'day')} over` : 'On track'}</span></td>
+          <td>${s ? steps[i + 1]?.name || 'All done' : NONE}</td></tr>`; }).join('') || `<tr><td colspan="8" class="empty-row">${none}</td></tr>`}</tbody></table></div>`;
+}
+
+export function renderProcess(el, { search, toast }) {
+  const mem = load();
+  const everyone = openDeals(mem).sales.filter((d) => !search || d.company.toLowerCase().includes(search));
+  const deals = everyone.filter((d) => !ui.rep || d.owner === ui.rep);
+  el.innerHTML = `
+    <h1>Deal Process</h1>
+    ${whyHtml('process')}
+    <div class="pr-reps"><div class="seg small" role="group" aria-label="Rep">${['', ...ACCOUNT_EXECUTIVES].map((x) => `<button type="button" data-rep="${x}" class="${x === ui.rep ? 'on' : ''}" aria-pressed="${x === ui.rep}">${x || 'Everyone'}</button>`).join('')}</div>
+      <p class="section-desc">The rep applies to everything on this page.</p></div>
+
+    <h2 class="h2">Time at each stage</h2>
+    <p class="section-desc">How long deals wait at each stage compared to the target, and what to do where they stall.</p>
+    ${gatesHtml(deals, mem)}
+
+    <h2 class="h2 q-h">Sales policies</h2>
+    <p class="section-desc">The rules every deal follows, who answers for each one, and which deals are breaking it today. Click a number to see the deals.</p>
+    ${policiesHtml(deals, everyone)}
+
+    <h2 class="h2 q-h">Quote to close</h2>
+    <p class="section-desc">Every step from the quote to the handoff, for the deals at Pricing discussions and negotiations or Commitment to purchase.</p>
+    ${flowHtml('quote', deals, mem)}
+    <p class="mx-foot">Sample data, until you pick a step. Your changes are saved in this browser only. The minimum commitment is ${['growth', 'enterprise'].map((k) => `${commitmentOf(k)} on ${PLAN_NAMES[k]}`).join(', and ')}.</p>
+
+    <h2 class="h2 q-h">Enterprise process</h2>
+    <p class="section-desc">The extra steps a large company needs before it can sign. Some can run at the same time, so start the security review before the price is agreed.</p>
+    ${flowHtml('enterprise', deals, mem)}
+    <p class="mx-foot">Sample data, until you pick a step. These are the open deals with companies of 201 or more people that we expect on Enterprise, from First meeting and demo booked on. Small companies that come through a partner are on the partner’s contract, so they skip these steps.</p>`;
+
+  const redraw = (focus) => { renderProcess(el, { search, toast }); el.querySelector(focus)?.focus({ preventScroll: true }); };
+  el.querySelectorAll('[data-rep]').forEach((b) => b.addEventListener('click', () => { Object.assign(ui, { rep: b.dataset.rep, limit: PAGE }); redraw(`[data-rep="${ui.rep}"]`); }));
+  el.querySelectorAll('[data-policy]').forEach((b) => b.addEventListener('click', () => {
+    Object.assign(ui, { policy: b.dataset.policy, limit: PAGE });
+    redraw(`.pr-seg [data-policy="${ui.policy}"]`);
+    if (b.classList.contains('pr-pick')) el.querySelector('.pr-seg').scrollIntoView({ block: 'center' });
+  }));
+  el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit = Infinity; redraw(`.pr-seg [data-policy="${ui.policy}"]`); });
+  el.querySelectorAll('[data-step]').forEach((s) => s.addEventListener('change', () => {
+    const now = load(), { step: id, kind } = s.dataset;
+    now.process = { ...now.process, [`${kind}-${id}`]: { at: Number(s.value), since: isoDate(TODAY) } };
+    save(now);
+    toast(`${deals.find((d) => d.account.id === id).company} moved to ${s.selectedOptions[0].text}`);
+    redraw(`[data-step="${id}"][data-kind="${kind}"]`);
+  }));
+}

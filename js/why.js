@@ -20,6 +20,7 @@ const WHY = {
       ['Each company’s lead profile, with email and LinkedIn sequences', 'We reach out without leaving the deal'],
       ['Filters by pipeline status, owner, stage, contract type, and more', 'Each person sees what is theirs'],
       ['Every company, from no outreach to closed or lost', 'We know who to call next'],
+      ['A weekly review, with a slide for the Monday meeting', 'The team decides what to do next'],
     ],
   },
   plg: {
@@ -41,6 +42,7 @@ const WHY = {
       ['Companies creating an API key', 'We reach the most ready buyers first'],
       ['Companies hiring for document AI roles', 'We know who has the need and the budget'],
       ['Accounts coming back after weeks of inactivity', 'We get a second chance at the deal'],
+      ['SLAs: a time limit for each signal, and what happens if we miss it', 'No lead waits for a reply'],
       ['Filters by signal, by owner and by how recent the interaction was', 'A short list for each rep'],
     ],
   },
@@ -59,13 +61,22 @@ const WHY = {
       ['A quote, a one pager, and an email', 'The follow-up goes out the same day'],
     ],
   },
+  process: {
+    goal: 'Run every deal the same way, and know exactly where it gets stuck.',
+    points: [
+      ['How long deals wait at each stage, compared to a target', 'We see where deals stall and what to do about it'],
+      ['Clear policies, with a name next to each one', 'Every rep knows the rules and is held to them'],
+      ['Every step from a quote to a signed contract', 'No deal waits because nobody knew what came next'],
+      ['The extra steps for enterprise deals: security, legal, and procurement', 'We start the slow ones early'],
+    ],
+  },
   matrix: {
     goal: 'Know which companies to go after next.',
     points: [
       ['Heat map of our territories', 'We find new leads faster'],
       ['Pull analytics, filters, correlations, and qualification', 'Higher hit rates'],
       ['Filters by use case, engineering team size, company stage, and current setup', 'We find companies like our best ones'],
-      ['Results by stage, GTM associate, and industry', 'We fill the gaps in our coverage'],
+      ['Results by stage, rep, and industry', 'We fill the gaps in our coverage'],
     ],
   },
   enrichment: {
@@ -148,6 +159,7 @@ const WHY = {
       ['External events', 'Held by others, where we are a host through a partnership or as a co-host'],
       ['Internal events', 'Hosted by us for our ideal customers, for recruiting, or for our users'],
       ['Spend, cost per potential customer, and ROI', 'We return to the events worth it'],
+      ['Who each event is for, and a ranking of everyone who signed up', 'The right people get the seats'],
     ],
   },
 
@@ -218,6 +230,9 @@ const WHY = {
       ['Obstacles flagged in someone’s process', 'We remove what slows them down'],
       ['Bandwidth adjusted to each person and role', 'Fair, personalized workloads'],
       ['Inefficiencies across the team', 'Everyone gets the support they need'],
+      ['Routing and territories', 'Every lead has one owner, split fairly'],
+      ['Quotas and pay', 'Everyone knows their target and what they earn for it'],
+      ['A hiring plan based on the customers we want', 'We hire in time, before we need them'],
     ],
   },
 };

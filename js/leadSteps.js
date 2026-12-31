@@ -12,7 +12,7 @@ const INTERACTIONS = [
   { key: 'social', name: 'Social media interactions', desc: 'Liked, commented on, or shared one of our posts', chance: 0.6, most: 4 },
   { key: 'events', name: 'Event interactions', desc: 'Came to a conference, dinner, or webinar', chance: 0.18, most: 2 },
   { key: 'cases', name: 'Case study interactions', desc: 'Read or downloaded a customer story', chance: 0.34, most: 3 },
-  { key: 'ads', name: 'Ad interactions', desc: 'Clicked one of our Google or LinkedIn ads', chance: 0.29, most: 4 },
+  { key: 'ads', name: 'Ad interactions', desc: 'Clicked one of our ads', chance: 0.29, most: 4 },
 ];
 
 // The companies that got further showed these more often: chance is for one that is only an MQL, then one without a first meeting yet, then one that had it.

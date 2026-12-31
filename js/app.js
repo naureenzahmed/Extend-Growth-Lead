@@ -1,6 +1,7 @@
 import { ME } from './data.js';
 import { aeOf } from './team.js';
 import { renderMission } from './mission.js';
+import { renderProcess } from './process.js';
 import { renderCalculator } from './calculator.js';
 import { renderDeck, renderPager } from './collateral.js';
 import { renderDefect, renderRequest } from './feedback.js';
@@ -54,6 +55,10 @@ const VIEWS = {
   calculator: {
     label: 'Pricing Calculator', render: renderCalculator,
     icon: '<rect x="4" y="2.5" width="14" height="17" rx="2"/><path d="M7.5 6.5h7M7.5 11h.1M11 11h.1M14.5 11h.1M7.5 15h.1M11 15h.1M14.5 15h.1"/>',
+  },
+  process: {
+    label: 'Deal Process', render: renderProcess,
+    icon: '<circle cx="4.5" cy="5" r="2"/><circle cx="4.5" cy="17" r="2"/><path d="M9.5 5h9M9.5 17h9M4.5 7v8"/><path d="m10 11 2 2 4-4"/>',
   },
   matrix: {
     label: 'Activity Mapping', render: renderMatrix,

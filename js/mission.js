@@ -1,7 +1,7 @@
 import { ACCOUNT_EXECUTIVES } from './team.js';
 import { SIZES, STAGES, TODAY, bestContact, fmtDate, isoDate } from './data.js';
 import { COMMITMENT, MEETING, ONBOARDING, PRICING, STATUSES, WON } from './accountStatus.js';
-import { OPEN_STATUSES, STUCK_DAYS, WEEK, daysBack, moveOf, movedThisWeek } from './deals.js';
+import { OPEN_STATUSES, STALE_DAYS, STUCK_DAYS, WEEK, daysBack, moveOf, movedThisWeek } from './deals.js';
 import { SALES_STEPS, movesText, stageTable } from './stageTable.js';
 import { ACV_SIZES, PERSONAS, RENEWAL_ODDS, acvSize, dealTitle, opened } from './missionData.js';
 import { openDeals, otherCompanies } from './openDeals.js';
@@ -22,6 +22,7 @@ import { actionsHtml, bindActions, isSnoozed } from './leadActions.js';
 import { fromIso } from './queueDialogs.js';
 import { analyticsBox, bindAnalytics } from './analytics.js';
 import { leadFor } from './companies.js';
+import { bindWeekly, weeklyButton, weeklyHtml } from './weekly.js';
 import { LAST_DAY, between, demand, ours, quarterStart } from './demand.js';
 
 // Mission Control: every open deal, in three tabs. Clicking a column heading sorts by it, and clicking it
@@ -29,7 +30,6 @@ import { LAST_DAY, between, demand, ours, quarterStart } from './demand.js';
 // resting the mouse on its name opens the company panel (companyPanel.js).
 const TABS = { sales: 'Sales', expansion: 'Expansion', renewals: 'Renewals' };
 const NONE = 'none'; // the filter for deals where something is not filled in yet
-const STALE_DAYS = 14; // two weeks without anything moving, and the deal is flagged
 const PAGE = 25;
 const TESTED = 25; // from here on, the testing score is highlighted
 
@@ -55,7 +55,6 @@ const COLUMNS = {
   // The rest are about the company. Interest is how warm it is, as Stage is the one of the deal.
   area: ['Industry', (d) => d.lead.area || null, false],
   people: ['Company size', (d) => SIZES.indexOf(d.lead.size), true],
-  rep: ['GTM associate', (d) => d.lead.owner || null, false],
   interest: ['Interest', (d) => d.lead.points, true],
   why: ['Why now', (d) => d.lead.apiKey ?? d.lead.activity?.daysAgo ?? null, false],
   contact: ['Best contact', (d) => bestContact(d.lead)?.name || null, false],
@@ -146,7 +145,6 @@ function rowHtml(d, mem) {
       <td class="mc-stale ${isStale(d) ? 'old' : ''}" ${d.stale === null ? `>${dash}` : `aria-label="${d.stale} days since anything moved">-${d.stale}d`}</td>
       <td>${lead.area || dash}</td>
       <td>${lead.size} people</td>
-      <td>${lead.owner || dash}</td>
       <td>${stageHtml(lead)}</td>
       <td class="mc-why">${whyNow(lead)}</td>
       <td>${p ? `<span class="co"><b>${p.name}</b><span>${p.title}${p.fallback ? ' <span class="role fallback">Fallback</span>' : ''}</span></span>` : dash}</td>
@@ -232,6 +230,7 @@ export function renderMission(el, { search, toast }) {
     shows: (status) => is('stage', status) && inGroup(status),
   };
   const moved = [...openRows.filter(hasMoved), ...movedThisWeek(closed)];
+  const late = openRows.filter(isLate);
   const risky = openRows.filter((d) => d.risks.length).length;
   const how = sales ? movesText(moved) : '';
   const pipelineNote = `${openRows.length} open ${openRows.length === 1 ? 'deal' : 'deals'}<br />${moved.length} moved this week${how ? `: ${how}` : ''}<br />${risky} ${risky === 1 ? 'deal' : 'deals'} at risk`;
@@ -245,17 +244,18 @@ export function renderMission(el, { search, toast }) {
 
   el.innerHTML = `
     <div class="plg mc">
-      <h1>Mission Control</h1>
+      <div class="wr-top"><h1>Mission Control</h1>${weeklyButton}</div>
       <p class="mc-count" role="status">${ui.pipeline ? `${nounFor(rows.length)} · ${PIPELINE[ui.pipeline]}` : `${rows.length} active ${noun(rows.length)}`}</p>
       ${whyHtml('mission')}
       <div class="mc-cards">
         ${card('Open pipeline', money(sum(openRows, (d) => d.acv)), pipelineNote)}
         ${card('Weighted', money(sum(openRows, (d) => Math.round(d.acv * d.odds))), 'ACV × chance of signing', 'main-one')}
         ${card('Enterprise', money(sum(openRows.filter((d) => d.contract === 'enterprise'), (d) => d.acv)), `${openRows.filter((d) => d.contract === 'enterprise').length} expected contracts`)}
-        ${card('Closing this quarter', money(sum(openRows.filter(thisQuarter), (d) => d.acv)), 'by close date')}
+        ${card('Closing this quarter', money(sum(openRows.filter((d) => thisQuarter(d) && !isLate(d)), (d) => d.acv)), `by close date${late.length ? `<br />${late.length} more, worth ${money(sum(late, (d) => d.acv))}, past ${late.length === 1 ? 'its' : 'their'} close date` : ''}`)}
         ${card('API keys created', keys.length.toLocaleString('en-US'), `this quarter<br />${ours(keys).length} from marketing`)}
         ${card('Inbound demo requests', demos.length.toLocaleString('en-US'), `this quarter<br />${ours(demos).length} from marketing`)}
       </div>
+      ${weeklyHtml(mem)}
       ${period.view()}
       <section class="mc-stages">
         <h2 class="h2">Value by Stage</h2>
@@ -322,10 +322,10 @@ export function renderMission(el, { search, toast }) {
     redraw(`[data-stage="${d.lead.id}"]`);
   }));
   on('data-export', () => downloadCsv(`mission-control-${ui.tab}.csv`,
-    ['Deal', 'Company', 'Domain', 'Pipeline status', 'Owner', 'GTM associate', 'Industry', 'Company size', 'ACV', 'Current plan', 'Forecast', 'ACV size', 'Close', 'Stage', 'Persona', 'Use case', 'Testing', 'Days stale', 'Risks', 'Interest', 'Points', 'Why now', 'Best contact', 'Title', 'Buying Committee roles filled', 'History'],
+    ['Deal', 'Company', 'Domain', 'Pipeline status', 'Owner', 'Industry', 'Company size', 'ACV', 'Current plan', 'Forecast', 'ACV size', 'Close', 'Stage', 'Persona', 'Use case', 'Testing', 'Days stale', 'Risks', 'Interest', 'Points', 'Why now', 'Best contact', 'Title', 'Buying Committee roles filled', 'History'],
     rows.map((d) => {
       const { lead } = d, p = bestContact(lead);
-      return [dealTitle(d), d.company, lead.domain, sales ? PIPELINE[d.pipeline || (isLateStage(d.stage) ? 'late' : 'early')] : '', d.owner, lead.owner, lead.area, lead.size, d.acv, PLAN_NAMES[d.plan] || 'None yet', PLAN_NAMES[d.contract], acvSize(d.acv), d.close ? isoDate(d.close) : '', d.stage, d.persona, d.use, d.testing, d.stale, d.risks.join(', '),
+      return [dealTitle(d), d.company, lead.domain, sales ? PIPELINE[d.pipeline || (isLateStage(d.stage) ? 'late' : 'early')] : '', d.owner, lead.area, lead.size, d.acv, PLAN_NAMES[d.plan] || 'None yet', PLAN_NAMES[d.contract], acvSize(d.acv), d.close ? isoDate(d.close) : '', d.stage, d.persona, d.use, d.testing, d.stale, d.risks.join(', '),
         lead.stage, lead.points, whyNow(lead), p?.name, p?.title, `${coverage(lead)} of 3`, lead.history ? `${historyShort(lead.history)}, ${lead.history.furthest}` : ''];
     })));
   // Enrich works on the companies in the table, as filtered.
@@ -354,6 +354,7 @@ export function renderMission(el, { search, toast }) {
     return row && e.clientX < row.cells[0].getBoundingClientRect().right ? row.dataset.co : '';
   });
   el.querySelectorAll('a[data-open]').forEach((a) => a.addEventListener('click', () => { opened.slug = a.dataset.open; }));
+  bindWeekly(el, mem);
   period.bind(el, () => set({}, '.pd [data-preset].dark, .pd [data-open="from"]'));
   wireDropdowns(el, (key, value) => set({ [key]: value, ...(key === 'pipeline' && { stage: '' }), ...(key === 'stage' && { pipeline: '' }) }, // a stage is in only one pipeline status
     `[data-menu="${key}"]`));

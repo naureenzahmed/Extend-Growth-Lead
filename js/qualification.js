@@ -1,4 +1,5 @@
-import { ACCOUNTS, DEALS, BANT, DEAL_STAGES, REPS, ME, ROLES, SIZES, committee } from './data.js';
+import { ACCOUNTS, DEALS, BANT, DEAL_STAGES, ME, ROLES, SIZES, committee } from './data.js';
+import { ACCOUNT_EXECUTIVES, aeOf } from './team.js';
 import { blue } from './blues.js';
 import { shownCompanies } from './salesPivot.js';
 
@@ -12,7 +13,7 @@ const ui = { ...START }, byIndustry = { ...START, show: 'qualification', size: '
 // companies has the ones that fit the filters at the top of the page, by name.
 function deals(search, companies, ui) {
   return DEALS.filter((d) => companies.has(d.name) && (ui.pipeline === 'all' || d.pipeline === ui.pipeline)
-    && (ui.book === 'everyone' || d.rep === ME)
+    && (ui.book === 'everyone' || aeOf(d.rep) === aeOf(ME))
     && (!ui.reached || DEAL_STAGES.indexOf(d.reached) >= DEAL_STAGES.indexOf(ui.reached))
     && (!search || d.name.toLowerCase().includes(search) || d.rep.toLowerCase().includes(search)));
 }
@@ -120,7 +121,7 @@ export function renderQualification(el, { search }) {
   const answered = list.filter(isAnswered);
   const tallies = BANT.map((b) => ({ el: b, ...tally(answered, b) }));
 
-  const reps = REPS.map((r) => ({ r, d: answered.filter((x) => x.rep === r) })).filter((x) => x.d.length);
+  const reps = ACCOUNT_EXECUTIVES.map((r) => ({ r, d: answered.filter((x) => aeOf(x.rep) === r) })).filter((x) => x.d.length);
   el.innerHTML = `
     <div class="section-head"><h2>Qualification</h2></div>
     <div class="q-filters">

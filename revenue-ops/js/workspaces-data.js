@@ -5,7 +5,6 @@
 // They are opened month by month so that the open workspaces times their monthly price are always exactly the
 // revenue in the graph (forecasting.js), and they come out the same on every load that day.
 
-import { GTM_LEADS, TEAM } from '../../js/team.js';
 import { rng } from '../../js/rng.js';
 import { monthlyRevenue } from './forecasting.js';
 import { PLANS, priceOf } from './assumptions.js';
@@ -67,7 +66,7 @@ export const RENEWALS = ['Under 30 days', '1–3 months', '3–6 months', '6–1
 const renewalIn = (days) => RENEWALS[days < 30 ? 0 : days < 91 ? 1 : days < 182 ? 2 : 3];
 
 // The people on Enrichment and Sequencing who aren't owners, with how often each one gets a workspace.
-const LEADS = TEAM.filter((t) => !GTM_LEADS.includes(t.name)).map((t, i) => [t.name, 12 - ((i * 4) % 7)]);
+const LEADS = Array.from({ length: 8 }, (_, i) => [`Customer Success Lead ${i + 1}`, 12 - ((i * 4) % 7)]);
 
 // Each lead runs a team of customer success managers, with enough of them that nobody has more open
 // workspaces than this. ASSUMPTION: change the limit here.

@@ -1,3 +1,4 @@
+import { targetNow } from './gtmPlan.js';
 import { dropdown, wireDropdowns } from './dropdown.js';
 import { whyHtml } from './why.js';
 import { HEARD, LAST_DAY, between, demand, monthTotal, ours, quarterStart } from './demand.js';
@@ -12,7 +13,7 @@ import { everyAccount } from '../revenue-ops/js/timing-data.js';
 // Marketing Performance: how marketing is doing against the quarter's goals, month by month, the funnel, and where signups come from.
 // Every number is counted from the records of Sales Operations (demand.js), so the pages always match. SAMPLE DATA.
 // ASSUMPTION: the goals of a quarter. Edit them here.
-const GOALS = { customers: 8, pipeline: 3000000 };
+const GOALS = { get customers() { return targetNow(); }, pipeline: 1200000 }; // the new customers are the goal in the Hiring plan (gtmPlan.js)
 
 const STEPS = 6; // how many months the charts of the goals show, with this one last
 
