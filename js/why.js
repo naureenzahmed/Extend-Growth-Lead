@@ -208,14 +208,6 @@ const WHY = {
       ['Analytics for each type of user', 'Better services'],
     ],
   },
-  'revenue-referrals': {
-    goal: 'Know what happens to every client a partner refers to us.',
-    points: [
-      ['Clients sent, accepted, and signed', 'We see where referrals are lost'],
-      ['Results by partner and by industry', 'We know which partnerships to grow'],
-      ['What went live, and who runs it', 'Partners know what to expect'],
-    ],
-  },
   'revenue-bandwidth': {
     goal: 'Help everyone do their best work, adjusted to their role and responsibilities.',
     points: [

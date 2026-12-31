@@ -1,9 +1,9 @@
 import { forecastingView, bindForecasting } from './forecasting.js';
 import { customersView, bindCustomers, updateCustomers, CUSTOMERS } from './customers.js';
-import { planForecastView, updatePlanForecast } from './plan-forecast.js';
+import { bindPlanForecast, planForecastView, updatePlanForecast } from './plan-forecast.js';
+import { drawPlanLines, planLinesHtml } from './plan-growth.js';
 import { goalsOf, workspacesOf } from './customer-workspaces.js';
 import { titlesOf } from './company-users.js';
-import { referralsView, bindReferrals } from './referrals.js';
 import { customerAnalyticsView, bindCustomerAnalytics } from './customer-analytics.js';
 import { activityView, bindActivity } from './activity.js';
 import { usersView, bindUsers } from './users.js';
@@ -34,10 +34,6 @@ export const PAGES = {
     label: 'Incoming Users',
     icon: '<circle cx="8" cy="8" r="3"/><path d="M3 18c.5-3 2.5-5 5-5s4.5 2 5 5"/><path d="M17 7v6M14 10h6"/>',
   },
-  referrals: {
-    label: 'Referral Tracking',
-    icon: '<path d="M3 7h13M12.5 3.5 16 7l-3.5 3.5"/><path d="M19 15H6M9.5 11.5 6 15l3.5 3.5"/>',
-  },
   bandwidth: {
     label: 'Team Bandwidth Management',
     icon: '<path d="M3 16a8 8 0 0 1 16 0"/><path d="M11 16l4-5"/><circle cx="11" cy="16" r="1.2"/>',
@@ -60,18 +56,16 @@ export function renderRevenue(root, page, { toast, menu }) {
           <h1>${PAGES[page].label}</h1>
         </div>
         ${whyHtml(`revenue-${page}`)}
-        ${page === 'forecasting' ? forecastingView() + planForecastView() + customerAnalyticsView() + customersView()
+        ${page === 'forecasting' ? forecastingView(planLinesHtml) + planForecastView() + customerAnalyticsView() + customersView()
           : page === 'activity' ? activityView()
           : page === 'users' ? usersView()
-          : page === 'referrals' ? referralsView()
           : teamView()}
       </main>
     </div>`;
 
-  if (page === 'forecasting') { bindForecasting(root, (now) => { updateCustomers(now); updatePlanForecast(root); }); bindCustomerAnalytics(root); bindCustomers(root); }
+  if (page === 'forecasting') { bindForecasting(root, (snap) => { drawPlanLines(root, snap); updateCustomers(snap.now); updatePlanForecast(root); }); bindPlanForecast(root); bindCustomerAnalytics(root); bindCustomers(root); }
   if (page === 'activity') bindActivity(root);
   if (page === 'users') bindUsers(root);
-  if (page === 'referrals') bindReferrals(root);
   if (page === 'bandwidth') bindTeam(root);
 
   wireMenu(root);

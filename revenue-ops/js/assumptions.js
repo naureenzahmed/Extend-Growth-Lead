@@ -51,11 +51,6 @@ export const creditText = (plan) => `$${Number(creditPriceOf(plan).toPrecision(3
 export const EMPLOYEES_PER_WORKSPACE = 50;
 export const firstWorkspaces = (employees) => Math.max(1, Math.round(employees / EMPLOYEES_PER_WORKSPACE));
 
-// Partner referrals: a partner brings us one of its clients. Either the partner runs the client on its own plan,
-// or the client signs up for Growth with us and the partner gets a part of what it pays in the first year.
-// PLACEHOLDER: the percentage is made up.
-export const REFERRAL = { commission: 0.2 };
-
 // Software currently in the GTM stack, by type, and what each is for. The Admin page lists it too.
 // Last is who owns our enterprise account: Eli, Jordan, or Darren. PLACEHOLDER: who owns which is made up.
 export const STACK = {
@@ -163,12 +158,6 @@ const stackBox = (n) => box(n, 'Software stack', `
 const salesBox = (n) => box(n, 'Our sales process', `
       <ol class="as-stack as-steps">${STATUSES.map((s) => `<li><b>${s}</b>${STAGE_MEANS[s]}</li>`).join('')}</ol>
       <p class="as-flag">If there is a faster path to a signed client, take it. A prospect can skip any step they don’t need.</p>`);
-
-// The two ways a partner can bring us a client, also shown on Referral Tracking.
-export const REFERRAL_ROWS = [
-  { key: 'managed', name: 'The partner runs it', partner: 'Bills its client itself', pays: priceOf('enterprise'), what: `The client gets a workspace on the partner’s Enterprise plan, at ${money(priceOf('enterprise'))} a month. The partner bills the client itself.` },
-  { key: 'direct', name: 'The client signs with us', partner: `${REFERRAL.commission * 100}% of the first year`, pays: priceOf('growth'), what: `The client signs up for the Growth plan, at ${money(priceOf('growth'))} a month for each workspace. The partner gets ${REFERRAL.commission * 100}% of the first year.` },
-];
 
 const ASSUMPTIONS = [basisBox, pricingBox, stackBox, salesBox];
 

@@ -60,7 +60,7 @@ function dayShare(year, month, day) {
 }
 
 // Actual and forecast revenue between two days, and revenue on the same days a year earlier.
-function revenueBetween([from, to], now) {
+export function revenueBetween([from, to], now) {
   const today = isoLocal(now);
   const out = { actual: 0, forecast: 0, lastYear: 0 };
   for (let n = dayNumber(from); n <= dayNumber(to); n++) {
@@ -119,15 +119,15 @@ function snapshot(now = new Date()) {
   return { per, cols, now };
 }
 
-const money = (v) => v === 0 ? '$0' : '$' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v < 1e4 ? Number((v / 1000).toFixed(1)) + 'k' : Math.round(v / 1000) + 'k');
+export const money = (v) => v === 0 ? '$0' : '$' + (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v < 1e4 ? Number((v / 1000).toFixed(1)) + 'k' : Math.round(v / 1000) + 'k');
 const moneyFull = (v) => '$' + v.toLocaleString('en-US');
 
 const dayText = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-const rangeText = ([from, to]) => (from === to ? dayText(from) : `${dayText(from)} to ${dayText(to)}`);
+export const rangeText = ([from, to]) => (from === to ? dayText(from) : `${dayText(from)} to ${dayText(to)}`);
 
 const isWholeMonth = ([from, to]) => from.endsWith('-01') && new Date(Date.parse(`${to}T00:00:00Z`) + 86400000).getUTCDate() === 1;
 
-function niceMax(v) {
+export function niceMax(v) {
   const mag = 10 ** Math.floor(Math.log10(v));
   const nice = [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10].find((n) => n * mag >= v);
   return nice * mag;
@@ -244,7 +244,8 @@ function bodyHtml(snap) {
       <p class="note">Sample data.${cols.some((d) => d.current) ? ' Today is still filling in.' : ''} Updated ${updated}</p>`;
 }
 
-export function forecastingView() {
+// extra goes under the graph.
+export function forecastingView(extra = '') {
   const now = new Date();
   period = createPeriod({ storeKey: 'gtm-ops-forecasting-period', today: isoLocal(now), first: `${now.getFullYear() - 2}-01-01`, start: 'ytd', allYears: true });
   return `
@@ -253,7 +254,7 @@ export function forecastingView() {
         <h2>Revenue</h2>
         ${period.view()}
       </div>
-      <div class="rev-body">${bodyHtml(snapshot(now))}</div>
+      <div class="rev-body">${bodyHtml(snapshot(now))}</div>${extra}
     </section>`;
 }
 
@@ -312,7 +313,7 @@ function bindChart(card, snap) {
   resizeObs.observe(wrap);
 }
 
-// onDraw is called with the time each time the revenue is drawn again.
+// onDraw is called with what the graph shows, and the time, each time the revenue is drawn again.
 export function bindForecasting(root, onDraw = () => {}) {
   const card = root.querySelector('.rev-card');
   clearInterval(timer);
@@ -322,13 +323,13 @@ export function bindForecasting(root, onDraw = () => {}) {
     const snap = snapshot();
     body.innerHTML = bodyHtml(snap);
     bindChart(body, snap);
-    onDraw(snap.now);
+    onDraw(snap);
   };
   draw();
   period.bind(card, draw);
 
   timer = setInterval(() => {
     if (!card.isConnected) { clearInterval(timer); resizeObs?.disconnect(); return; } // left the page
-    if (card.querySelector('.tip').hidden) draw();           // don't redraw under a hover
+    if ([...card.querySelectorAll('.tip')].every((t) => t.hidden)) draw();           // don't redraw under a hover
   }, REFRESH_MS);
 }
