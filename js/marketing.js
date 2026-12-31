@@ -66,7 +66,7 @@ function chart(list, label, split, tools = '') {
   const slot = (W - L * 2) / cols.length;
   const width = Math.min(72, slot * 0.6);
   return `
-    <div class="mk-chart" data-toc="${label} by ${per.toLowerCase()}">${split ? `<div class="mk-chart-head"><h3>${label} by ${per.toLowerCase()}</h3>${tools}</div><div class="mk-legend">${names.map((n) => `<span>${swatch(n)}${n}</span>`).join('')}</div><div class="mk-plot">` : `<h3>${label} by ${per.toLowerCase()}</h3>`}
+    <div class="mk-chart" data-toc="${label} by ${per.toLowerCase()}">${split ? `<div class="mk-chart-head"><h3>${label} by ${per.toLowerCase()}</h3>${tools}</div><div class="mk-legend">${names.map((n) => `<span>${swatch(n)}${n}${soonChip(n)}</span>`).join('')}</div><div class="mk-plot">` : `<h3>${label} by ${per.toLowerCase()}</h3>`}
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label} by ${per.toLowerCase()}: ${cols.map((c, i) => `${c.label} ${values[i]}${split ? ` (${partsOf(i).map(([n, v]) => `${n} ${v}`).join(', ')})` : ''}`).join(', ')}">
         <line x1="${L}" x2="${W - L}" y1="${H - B}" y2="${H - B}" class="pf-grid-line"/>
         ${cols.map((c, i) => {
@@ -132,7 +132,9 @@ const companyCsv = (name, rows, what) => () => [`${name}-${period.range().join('
 
 /* ---------- Online Engagement: socials ---------- */
 
-const PLATFORMS = [['LinkedIn', 60], ['X', 26], ['YouTube', 14]];
+const PLATFORMS = [['LinkedIn', 70], ['X', 30], ['YouTube', 0]]; // nothing on YouTube until we are on it
+// The platforms we are not on yet, which are marked wherever they are named.
+const soonChip = (name) => (name === 'YouTube' ? ' <span class="chip grey tiny">Coming soon</span>' : '');
 // Told apart by colour-blind readers too.
 const PLATFORM_COLORS = { LinkedIn: '#2a78d6', X: '#d9711e', YouTube: '#7b3fa0' };
 const POSTS = [['Case studies', 32], ['Product demos', 22], ['Document processing tips', 24], ['Webinar clips', 13], ['Team and company news', 9]];
@@ -189,7 +191,7 @@ function socialsPart() {
   ${chart(list.filter((e) => !ui.post || e.post === ui.post), 'Interactions', { of: (e) => e.platform, colors: PLATFORM_COLORS }, `<label class="q-filter"><span>Type of post</span><select class="select small-sq" data-post><option value="">All types</option>${POSTS.map(([n]) => `<option ${n === ui.post ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`)}
   <h2 class="h2 q-h">By platform</h2>
   <p class="section-desc">Where companies interact with us, and what they do there.</p>
-  ${table('Platform', group(list, 'platform', PLATFORMS.map(([n]) => n)), columns)}
+  ${table('Platform', group(list, 'platform', PLATFORMS.map(([n]) => n)).map((g) => ({ ...g, name: g.name + soonChip(g.name) })), columns)}
   <h2 class="h2 q-h">By type of post</h2>
   <p class="section-desc">What we post about, by how much companies interact with it.</p>
   ${table('Type of post', group(list, 'post', POSTS.map(([n]) => n)), columns)}

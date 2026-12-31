@@ -104,7 +104,7 @@ const WHY = {
     goal: 'See everything marketing has planned in one place.',
     points: [
       ['Posts, emails, webinars, launches, and events', 'Nothing lands on the same day by accident'],
-      ['Extend socials, Koshal’s posts, employee content, and our blog side by side', 'Our accounts and our team back each other up'],
+      ['Extend socials, Kushal’s posts, employee content, and our blog side by side', 'Our accounts and our team back each other up'],
       ['An owner and a status on every item', 'We know who is doing what'],
       ['The months ahead', 'Sales knows what is coming'],
     ],

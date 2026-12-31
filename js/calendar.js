@@ -10,11 +10,12 @@ import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 // The marketing Calendar: everything we plan to send, post, launch or attend, by month, week or day.
 // Conferences and events are the ones on Conferences & External Events. What is added or changed here is kept in
 // this browser, by id, in mem.calendar; a deleted item is kept as null so its sample does not come back.
-const TYPES = { social: 'Extend socials', koshal: 'Koshal’s posts', employee: 'Employee content', blog: 'Company operations blog', email: 'Email', webinar: 'Webinar', launch: 'Product launch', event: 'Event' };
+// Kushal’s posts keep the key koshal, because items already saved in a browser use it.
+const TYPES = { social: 'Extend socials', koshal: 'Kushal’s posts', employee: 'Employee content', blog: 'Company operations blog', email: 'Email', webinar: 'Webinar', launch: 'Product launch', event: 'Event' };
 // The posts. Each kind has its own section under the calendar: its title, what it is, and who it lists.
 const POSTS = {
   social: { title: 'Extend socials', desc: 'Case studies, product demos, and more from our own accounts.', who: 'Owner', none: 'No posts from our accounts' },
-  koshal: { title: 'Koshal’s posts', desc: 'X and LinkedIn posts from Koshal. The owner gets each one ready.', who: 'Owner', none: 'No posts from Koshal' },
+  koshal: { title: 'Kushal’s posts', desc: 'X and LinkedIn posts from <a href="https://www.linkedin.com/in/kushal-byatnal-92a33085/" target="_blank" rel="noopener">Kushal</a>. The owner gets each one ready.', who: 'Owner', none: 'No posts from Kushal' },
   employee: { title: 'Employee-generated content', desc: 'Posts our team shares from their own profiles.', who: 'Who is posting', none: 'No posts from the team' },
   blog: { title: 'Company operations blog', desc: 'Articles on our own site about how we run the company.', who: 'Owner', none: 'No blog posts' },
 };
@@ -28,7 +29,9 @@ const PRODUCTS = {
 };
 const FORMATS = ['Text post', 'Video'];
 const PLATFORMS = ['LinkedIn', 'X', 'YouTube'];
-const PEOPLE = ['Maya', 'Jordan', 'Priya', 'Ken', 'Theo', 'Sam'];
+const TEAM = ['Maya', 'Jordan', 'Priya', 'Ken', 'Theo', 'Sam']; // who posts from their own profile
+const MARKETING_OWNER = 'Bo'; // owns everything else on the calendar
+const PEOPLE = [MARKETING_OWNER, ...TEAM];
 const STATUSES = ['Idea', 'Draft', 'Scheduled', 'Done'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const VIEWS = { month: 'Month', week: 'Week', day: 'Day' };
@@ -48,7 +51,7 @@ const TOPICS = {
   'Webinar clip': ['Handling scans', 'Building an evaluation set'],
   'Team news': ['New teammates', 'Where to meet us next'],
 };
-const KOSHAL = ['Why documents are still hard for AI', 'What we shipped this month', 'What customers teach us', 'How we think about accuracy'];
+const KUSHAL = ['Why documents are still hard for AI', 'What we shipped this month', 'What customers teach us', 'How we think about accuracy'];
 const BLOGS = ['How we plan our week', 'How we run customer onboarding', 'How we hire', 'How we review accuracy as a team'];
 const THEIRS = ['What I learned from a customer call', 'How we test accuracy', 'Behind a new feature', 'A customer win', 'A day on the team'];
 const EMAILS = ['Newsletter', 'New customer story', 'Tips for testing accuracy'];
@@ -65,9 +68,10 @@ function samples(year, month) {
   let studies = at * 4, demos = at * 3, posts = at * 7, blogs = at * 2;
   const next = (l, n) => l[n % l.length];
   const add = (d, type, title, time, more = {}) => {
+    const poster = pick(TEAM);
     const date = localIso(d);
     const days = (d - fromIso(today())) / 864e5;
-    const x = { id: `s-${date}-${type}`, date, time, length: type === 'webinar' ? 60 : 30, type, title, platform: '', owner: pick(PEOPLE), status: days < 0 ? 'Done' : days < 10 ? 'Scheduled' : days < 40 ? 'Draft' : 'Idea', notes: '', ...more };
+    const x = { id: `s-${date}-${type}`, date, time, length: type === 'webinar' ? 60 : 30, type, title, platform: '', owner: type === 'employee' ? poster : MARKETING_OWNER, status: days < 0 ? 'Done' : days < 10 ? 'Scheduled' : days < 40 ? 'Draft' : 'Idea', notes: '', ...more };
     list.push({ ...x, title: titleFor(x) });
   };
   for (let n = 1; n <= new Date(year, month + 1, 0).getDate(); n++) {
@@ -76,7 +80,7 @@ function samples(year, month) {
       const [kind, format] = PLAN[day][week - 1];
       add(d, 'social', TOPICS[kind] ? `${kind}: ${pick(TOPICS[kind])}` : '', day === 2 ? '09:00' : '11:00', { platform: day === 2 ? 'LinkedIn' : 'X', kind, format, ...(kind === 'Case study' ? { company: next(CUSTOMERS, studies++).company } : kind === 'Product demo' ? { product: next(Object.keys(PRODUCTS), demos++) } : {}) });
     }
-    if (day === 3 || (day === 5 && week % 2 === 0)) add(d, 'koshal', next(KOSHAL, posts++), day === 3 ? '12:00' : '09:30', { platform: day === 3 ? 'X' : 'LinkedIn', format: day === 5 && week === 4 ? 'Video' : 'Text post' });
+    if (day === 3 || (day === 5 && week % 2 === 0)) add(d, 'koshal', next(KUSHAL, posts++), day === 3 ? '12:00' : '09:30', { platform: day === 3 ? 'X' : 'LinkedIn', format: day === 5 && week === 4 ? 'Video' : 'Text post' });
     if (day === 1 || day === 5) add(d, 'employee', pick(THEIRS), day === 1 ? '08:30' : '12:00', { platform: day === 5 && week % 2 ? 'X' : 'LinkedIn', format: day === 5 && week % 2 ? 'Video' : 'Text post' });
     if (day === 1 && (week === 1 || week === 3)) add(d, 'blog', next(BLOGS, blogs++), '14:00');
     if (day === 3 && week % 2) add(d, 'email', pick(EMAILS), '10:00');
@@ -121,10 +125,10 @@ const minutes = (time) => { const [h, m] = time.split(':').map(Number); return h
 const clock = (m) => `${Math.floor(m / 60) % 12 || 12}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''} ${m % 1440 < 720 ? 'AM' : 'PM'}`;
 const timeOf = (x) => (x.time ? clock(minutes(x.time)) : 'All day');
 // The type of post, whether it is text or a video, and where it goes. Posts saved before these were kept get them from their title.
-const kindOf = (x) => (x.type === 'social' ? x.kind || KINDS.find((k) => x.title.startsWith(k)) || 'Other' : x.type === 'koshal' ? `${x.platform} post from Koshal` : x.type === 'employee' ? 'Employee post' : TYPES[x.type]);
+const kindOf = (x) => (x.type === 'social' ? x.kind || KINDS.find((k) => x.title.startsWith(k)) || 'Other' : x.type === 'koshal' ? `${x.platform} post from Kushal` : x.type === 'employee' ? 'Employee post' : TYPES[x.type]);
 const formatOf = (x) => (x.type === 'blog' ? 'Article' : POSTS[x.type] ? x.format || FORMATS[0] : '');
 const whereOf = (x) => (x.type === 'blog' ? 'Our blog' : x.platform);
-const about = (x) => (x.type === 'employee' ? `${esc(x.owner)} on ${x.platform}` : x.type === 'koshal' ? `Koshal on ${x.platform}` : POSTS[x.type] ? `${whereOf(x)} · by ${esc(x.owner)}` : TYPES[x.type]);
+const about = (x) => (x.type === 'employee' ? `${esc(x.owner)} on ${x.platform}` : x.type === 'koshal' ? `Kushal on ${x.platform}` : POSTS[x.type] ? `${whereOf(x)} · by ${esc(x.owner)}` : TYPES[x.type]);
 const formatHtml = (x) => (formatOf(x) ? `<em class="cal-format ${x.type !== 'blog' && x.format === 'Video' ? 'video' : ''}">${formatOf(x)}</em>` : '');
 const itemHtml = (x, style = '') => `<button type="button" class="cal-item ${x.type} ${x.status.toLowerCase()}" data-item="${x.id}" ${x.fixed ? '' : 'draggable="true"'} style="${style}" title="${esc(x.title)} · ${timeOf(x)}${formatOf(x) ? ` · ${formatOf(x)}` : ''} · ${x.status}">
   <span>${esc(x.title)}</span><small>${x.time ? `${timeOf(x)} · ` : ''}${about(x)}</small>${formatOf(x) || x.status !== 'Done' ? `<div class="cal-tags">${formatHtml(x)}${x.status === 'Done' ? '' : `<em class="cal-format">${x.status}</em>`}</div>` : ''}</button>`;
@@ -134,7 +138,7 @@ const LOOK = { Scheduled: 'week', Draft: 'wait', Done: 'done' };
 const postsHtml = (type, items) => `
   <section class="cal-posts ${type}">
     <div class="plg-sec"><h2 class="h2">${POSTS[type].title}</h2><span>(${items.length})</span><button type="button" class="btn" data-post="${type}">Add post</button></div>
-    <p class="cal-desc"><i></i>${POSTS[type].desc}</p>
+    <p class="cal-desc"><i></i><span>${POSTS[type].desc}</span></p>
     <div class="table-wrap"><table class="data cal-table">
       <thead><tr><th>Date</th><th>Type of post</th><th>Post</th><th>Text or video</th><th>${POSTS[type].who}</th><th>Status</th></tr></thead>
       <tbody>${items.map((x) => `
@@ -157,7 +161,7 @@ function detailsHtml(x) {
       [POSTS[x.type] ? 'Type of post' : 'Type', kindOf(x)],
       ['Text or video', formatHtml(x)],
       ['Where', POSTS[x.type] ? whereOf(x) : ''],
-      ['Posted by', x.type === 'koshal' ? 'Koshal' : ''],
+      ['Posted by', x.type === 'koshal' ? 'Kushal' : ''],
       [x.fixed ? 'Going' : POSTS[x.type]?.who || 'Owner', esc(x.owner)],
       ['When', `${long(x.date)}, ${x.time ? timeOf(x) : 'all day'}`],
       ['Status', `<span class="plg-chip upper ${LOOK[x.status] || ''}">${x.status}</span>`],
@@ -262,7 +266,7 @@ export function renderCalendar(el, { toast }) {
           <label>Date<input class="q-input" type="date" name="date" value="${f.date}" /></label>
           <label>Time (empty for all day)<input class="q-input" type="time" name="time" value="${f.time || ''}" /></label>
           <label>Length<select class="select" name="length">${options(LENGTHS.map((n) => [String(n), n < 60 ? `${n} minutes` : `${n / 60} ${n === 60 ? 'hour' : 'hours'}`]), String(f.length || 30))}</select></label>
-          <label data-platform>Platform<select class="select" name="platform">${options(PLATFORMS.map((n) => [n, n]), f.platform)}</select></label>
+          <label data-platform>Platform<select class="select" name="platform">${options(PLATFORMS.map((n) => [n, n === 'YouTube' ? 'YouTube (coming soon)' : n]), f.platform)}</select></label>
           <label><span data-who>Owner</span><select class="select" name="owner">${options(PEOPLE.map((n) => [n, n]), f.owner)}</select></label>
           <label>Status<select class="select" name="status">${options(STATUSES.map((n) => [n, n]), f.status)}</select></label>
         </div>
@@ -301,7 +305,7 @@ export function renderCalendar(el, { toast }) {
     check();
     dlg.querySelector(dlg.querySelector('[data-title]').hidden ? '[name=type]' : '[name=title]').focus();
   }
-  const add = (date, type = ui.type || 'social', time = '09:00') => edit({ id: `m-${Date.now()}`, date, time, length: 30, type, title: '', platform: PLATFORMS[0], owner: PEOPLE[0], status: 'Draft', notes: '' }, true);
+  const add = (date, type = ui.type || 'social', time = '09:00') => edit({ id: `m-${Date.now()}`, date, time, length: 30, type, title: '', platform: PLATFORMS[0], owner: MARKETING_OWNER, status: 'Draft', notes: '' }, true);
 
   const go = (date, focus) => { ui.date = date; redraw(focus); };
   on('data-by', (n) => {
@@ -359,7 +363,7 @@ export function renderCalendar(el, { toast }) {
   }
   on('data-item', (id) => {
     const x = all.find((i) => i.id === id);
-    const { dlg, ready } = openDialog({ title: `${esc(x.title)}${POSTS[x.type] ? `, by ${x.type === 'koshal' ? 'Koshal' : esc(x.owner)}` : ''}`, who: `${TYPES[x.type]} · ${long(x.date)}`, body: detailsHtml(x), go: 'Change', onContinue: x.fixed ? null : () => edit(x, false) });
+    const { dlg, ready } = openDialog({ title: `${esc(x.title)}${POSTS[x.type] ? `, by ${x.type === 'koshal' ? 'Kushal' : esc(x.owner)}` : ''}`, who: `${TYPES[x.type]} · ${long(x.date)}`, body: detailsHtml(x), go: 'Change', onContinue: x.fixed ? null : () => edit(x, false) });
     if (x.fixed) return;
     ready(true);
     dlg.querySelector('[data-cancel]').textContent = 'Close';
