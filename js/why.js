@@ -124,7 +124,7 @@ const WHY = {
       ['Growth on X and LinkedIn', 'We see early if our posts are gaining or losing attention'],
       ['Interactions each week, by platform and type of post', 'We make more of what works'],
       ['How well each company fits our ICP', 'Sales starts with the best ones'],
-      ['Visits to each page and each product, and who stays over 10 seconds', 'We fix the pages people leave'],
+      ['Visits to each section and page, and who stays over 10 seconds', 'We fix the pages people leave'],
       ['Sessions to watch in PostHog', 'We see where people get stuck'],
       ['The most engaged companies and high-intent views', 'Sales reaches the most interested first'],
     ],
