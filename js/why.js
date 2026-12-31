@@ -141,8 +141,9 @@ const WHY = {
   'marketing-events': {
     goal: 'Make every event worth the trip.',
     points: [
-      ['What is coming up and who is going', 'The team arrives prepared'],
-      ['The companies we met at each event', 'Nobody is forgotten afterwards'],
+      ['Conferences', 'With our ICP and customer base, where we plan on attending, will be attending, or are exploring it'],
+      ['External events', 'Held by others, where we are a host through a partnership or as a co-host'],
+      ['Internal events', 'Hosted by us for our ideal customers, for recruiting, or for our users'],
       ['Spend, cost per company, and ROI', 'We return to the events worth it'],
     ],
   },

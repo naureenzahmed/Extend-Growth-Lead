@@ -417,27 +417,28 @@ export function renderOnline(el) {
 
 /* ---------- Conferences & Events ---------- */
 
-// SAMPLE EVENTS: add real ones here. Conferences come first. The other external events are held by others too, and internal ones by us. All are split by their goal.
-// in is days from today, below zero for events that have happened. expect is how many companies we plan to meet, and met how many we did.
-// A conference has two costs: attend is for the people going, such as tickets and travel, and fee is for the conference itself, such as a booth.
-// list is the link to its target conversation list, which is HubSpot itself until there is one.
+// THE CONFERENCES ARE REAL, from their own websites and sponsor brochures in December 2026: names, dates, places and, where price says
+// so, the booth price. from and to are the first and last day. A conference has two costs: attend is for the people going, such as
+// tickets and travel, and fee is a small booth, with price saying which year's price it is, or that it is our estimate because they do
+// not publish one. expect is how many companies the conference draws, with roughly when that is our estimate, and target is how many of
+// them we want to meet. SAMPLE DATA: our commitment, who is going, the attendance cost and the goal. Once a conference has happened, add
+// met: how many companies we met. list is the link to its target conversation list, which is HubSpot itself until there is one.
+// SAMPLE EVENTS: every external and internal event is made up. in is days from today, below zero for events that have happened.
+// expect is how many companies we plan to meet, and met how many we did.
 const EVENTS = {
   Conferences: {
+    'ICP engagement': [
+      { name: 'DeveloperWeek and AI DevWorld', site: 'https://www.developerweek.com/', commitment: 'Exploring', place: 'Santa Clara, California', from: '2027-02-09', to: '2027-02-11', attend: 2400, fee: 15000, price: 'estimate', going: 3, expect: 2000, target: 50 },
+      { name: 'AI Engineer World’s Fair', site: 'https://ai.engineer/worldsfair/2027', commitment: 'Exploring', place: 'San Francisco, California', from: '2027-06-29', to: '2027-07-01', attend: 2400, fee: 30000, price: 'estimate', going: 4, expect: 2500, roughly: true, target: 50 },
+      { name: 'Ai4', site: 'https://ai4.com/', commitment: 'Exploring', place: 'Las Vegas, Nevada', from: '2027-08-02', to: '2027-08-05', attend: 7200, fee: 9500, price: '2025 price', going: 3, expect: 3000, roughly: true, target: 50 },
+      { name: 'WeAreDevelopers World Congress North America', site: 'https://www.wearedevelopers.com/world-congress-north-america', commitment: 'Exploring', place: 'San Jose, California', from: '2027-09-28', to: '2027-09-30', attend: 2400, fee: 32000, price: '2026 price', going: 3, expect: 5000, target: 50 },
+    ],
     'Customer': [
-      { name: 'Insurance operations conference', commitment: 'Booth', place: 'Dallas, Texas', in: -160, attend: 5500, fee: 9000, going: 3, expect: 30, met: 26 },
-      { name: 'Healthcare operations conference', commitment: 'Booth and talk', place: 'Nashville, Tennessee', in: 13, attend: 5000, fee: 6000, going: 3, expect: 22 },
-      { name: 'Real estate technology conference', commitment: 'Attending', place: 'Phoenix, Arizona', in: 34, attend: 4200, fee: 0, going: 2, expect: 16 },
-      { name: 'Supply chain and logistics conference', commitment: 'Booth', place: 'Atlanta, Georgia', in: 54, attend: 5500, fee: 8000, going: 3, expect: 24 },
+      { name: 'All Things AI', site: 'https://events.allthingsai.org/events/all-things-ai-2027', commitment: 'Exploring', place: 'Raleigh, North Carolina', from: '2027-04-18', to: '2027-04-20', attend: 4400, fee: 10000, price: 'estimate', going: 2, expect: 1208, target: 50 },
     ],
     'Recruiting': [
-      { name: 'Developer conference', commitment: 'Booth and talk', place: 'Chicago, Illinois', in: 83, attend: 4000, fee: 8500, going: 2, expect: 20 },
-    ],
-    'ICP engagement': [
-      { name: 'Healthcare technology conference', commitment: 'Sponsor', place: 'Atlanta, Georgia', in: -72, attend: 3800, fee: 6000, going: 2, expect: 15, met: 17 },
-      { name: 'Document AI conference', commitment: 'Booth and talk', place: 'Las Vegas, Nevada', in: -34, attend: 7200, fee: 11000, going: 4, expect: 35, met: 31 },
-      { name: 'Fintech conference', commitment: 'Booth', place: 'Miami, Florida', in: 41, attend: 6000, fee: 10000, going: 3, expect: 28 },
-      { name: 'Insurance technology conference', commitment: 'Sponsor', place: 'Boston, Massachusetts', in: 68, attend: 5500, fee: 9500, going: 3, expect: 26 },
-      { name: 'AI engineering conference', commitment: 'Booth and talk', place: 'San Francisco, California', in: 89, attend: 7500, fee: 10000, going: 4, expect: 32 },
+      { name: 'PyTorch Conference North America', site: 'https://pytorch.org/event/pytorch-conference-2027/', commitment: 'Exploring', place: 'San Jose, California', from: '2027-10-06', to: '2027-10-07', attend: 1600, fee: 25000, price: '2027 price', going: 2, expect: 1026, target: 50 },
+      { name: 'KubeCon + CloudNativeCon North America', site: 'https://events.linuxfoundation.org/kubecon-cloudnativecon-north-america/', commitment: 'Exploring', place: 'New Orleans, Louisiana', from: '2027-11-08', to: '2027-11-11', attend: 7200, fee: 35400, price: '2027 price', going: 3, expect: 2100, target: 50 },
     ],
   },
   External: {
@@ -447,10 +448,6 @@ const EVENTS = {
     ],
     'Recruiting': [
       { name: 'Engineering career fair', kind: 'Career fair', place: 'Boston, Massachusetts', in: -93, cost: 4200, going: 2, expect: 12, met: 10 },
-      { name: 'Hardware day', kind: 'Hardware day', place: 'San Francisco, California', in: 26, cost: 2800, going: 2, expect: 14 },
-    ],
-    'ICP engagement': [
-      { name: 'Lectures at the bar', kind: 'Lecture', place: 'New York, New York', in: 21, cost: 1200, going: 2, expect: 10 },
     ],
   },
   Internal: {
@@ -460,12 +457,14 @@ const EVENTS = {
       { name: 'Evaluation set workshop', kind: 'Workshop', place: 'Online', in: 48, cost: 800, going: 2, expect: 15 },
     ],
     'Recruiting': [
+      { name: 'Hardware day', kind: 'Hardware day', place: 'San Francisco, California', in: 26, cost: 2800, going: 2, expect: 14 },
       { name: 'Engineering open house', kind: 'Open house', place: 'San Francisco, California', in: -43, cost: 2400, going: 2, expect: 12, met: 8 },
       { name: 'Document processing hack night', kind: 'Hack night', place: 'San Francisco, California', in: 47, cost: 3000, going: 3, expect: 15 },
     ],
     'ICP engagement': [
       { name: 'Operations leaders dinner', kind: 'Dinner', place: 'Houston, Texas', in: -118, cost: 3200, going: 2, expect: 10, met: 9 },
       { name: 'Engineering leaders evening', kind: 'Networking', place: 'Los Angeles, California', in: -51, cost: 1500, going: 1, expect: 10, met: 12 },
+      { name: 'Lectures at the bar', kind: 'Lecture', place: 'New York, New York', in: 21, cost: 1200, going: 2, expect: 10 },
       { name: 'Engineering leaders breakfast', kind: 'Networking', place: 'San Francisco, California', in: 19, cost: 1800, going: 2, expect: 12 },
       { name: 'Operations leaders dinner', kind: 'Dinner', place: 'New York, New York', in: 27, cost: 3600, going: 2, expect: 10 },
       { name: 'Startup founders evening', kind: 'Networking', place: 'New York, New York', in: 57, cost: 1600, going: 1, expect: 12 },
@@ -474,18 +473,21 @@ const EVENTS = {
     ],
   },
 };
-const HOSTS = {
-  Conferences: 'Industry conferences, and how we take part in each one.',
-  External: 'Events held by others, outside of conferences.',
-  Internal: 'Events we host ourselves.',
-};
+const HOSTS = { Conferences: 'Conferences', External: 'External events', Internal: 'Internal events' };
 const GOALS = ['Customer', 'Recruiting', 'ICP engagement'];
 // The choices of the Date filter: the first and last day it covers, counted from today.
-const EVENT_DATES = { 'Next 30 days': [0, 30], 'Next 90 days': [0, 90], 'Past 90 days': [-90, -1], 'Past 6 months': [-182, -1] };
+const EVENT_DATES = { 'Next 30 days': [0, 30], 'Next 90 days': [0, 90], 'Next 6 months': [0, 182], 'Next 12 months': [0, 365], 'Past 90 days': [-90, -1], 'Past 6 months': [-182, -1] };
 
 // The deals on Mission Control, with the day each one started and what earned it.
 const dealsNow = () => allDeals(load()).filter((d) => d.status).map((d) => { const { source, days } = pathOf(d.status, LAST_DAY - d.days, d.a.name); return { account: d.a, value: d.value, source, day: days[0] }; });
 
+// Jan 7, 2027, or Feb 9–11, 2027 for more than one day.
+function datesOf(from, to) {
+  if (from === to) return fmtDate(dateOf(from));
+  const [a, b] = [dateOf(from), dateOf(to)];
+  const short = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return a.getMonth() === b.getMonth() ? `${short(a)}–${b.getDate()}, ${b.getFullYear()}` : `${short(a)} – ${fmtDate(b)}`;
+}
 const OUTREACH = new Set(['dials', 'emails', 'linkedin']);
 let events;
 export function allEvents() {
@@ -493,20 +495,20 @@ export function allEvents() {
   const seen = new Map(history().map((h) => [h.account, h.events]));
   const all = Object.entries(EVENTS).flatMap(([host, by]) => Object.entries(by).flatMap(([goal, list]) => list.map((e) => (host === 'Conferences' ? { list: HUBSPOT, ...e, kind: 'Conference', cost: e.attend + e.fee, host, goal } : { ...e, host, goal }))));
   // A company whose deal was earned by an event was met at the last one before the deal started.
-  const before = (day) => all.filter((e) => e.in < 0 && LAST_DAY + e.in <= day).sort((a, b) => b.in - a.in)[0];
+  const before = (day) => all.filter((e) => e.met && LAST_DAY + e.in <= day).sort((a, b) => b.in - a.in)[0];
   const earned = dealsNow().filter((d) => d.source === 'Events').map((d) => ({ account: d.account, at: before(d.day) }));
   events = all.map((e, i) => {
     const r = rng(`event-${e.name}-${e.place}`);
-    const weekday = dateOf(LAST_DAY + e.in).getDay();
+    const weekday = e.from ? 0 : dateOf(LAST_DAY + e.in).getDay();
     // What is coming up never lands on a weekend: it moves to the Monday after.
-    const day = LAST_DAY + e.in + (e.in > 0 ? { 6: 2, 0: 1 }[weekday] || 0 : 0);
+    const day = e.from ? dayNumber(e.from) : LAST_DAY + e.in + (e.in > 0 ? { 6: 2, 0: 1 }[weekday] || 0 : 0);
     const start = Math.floor(r() * ACCOUNT_EXECUTIVES.length);
     const team = Array.from({ length: e.going }, (_, k) => ACCOUNT_EXECUTIVES[(start + k) % ACCOUNT_EXECUTIVES.length]);
     const companies = new Set(earned.filter((d) => d.at === e).map((d) => d.account));
     while (companies.size < (e.met || 0)) companies.add(ACCOUNTS[Math.floor(r() * ACCOUNTS.length)]);
     // Followed up means any call, email or LinkedIn sequence since, from history.js.
     const met = [...companies].map((account) => ({ account, followed: seen.get(account).some((x) => OUTREACH.has(x.what) && x.day > day) }));
-    return { ...e, id: String(i), day, team, met, past: e.in < 0, title: `${e.name}, ${e.place.split(',')[0]}` };
+    return { ...e, id: String(i), day, team, met, past: e.met !== undefined, dates: datesOf(day, e.to ? dayNumber(e.to) : day), title: `${e.name}, ${e.place.split(',')[0]}` };
   });
   return events;
 }
@@ -514,6 +516,8 @@ export function allEvents() {
 // The follow-up of past events with the same goal, which is the estimate for the ones coming up.
 const followedShare = (met) => pct(met.filter((m) => m.followed).length, met.length);
 const usualShare = (goals) => followedShare(allEvents().filter((e) => goals.includes(e.goal)).flatMap((e) => e.met));
+// How many companies we want to meet at an event that is coming up.
+const wanted = (e) => e.target || e.expect;
 const estimate = (value) => `${value} <span class="mk-est">estimate</span>`;
 
 // The first-year value of the deals each event led to: the ones that started after we met the company. A deal counts once, for the
@@ -527,8 +531,8 @@ function valueByEvent() {
   return won;
 }
 
-// The numbers on top, for the events the filters show. When none of them has happened yet, they are the plan and estimates.
-function eventStats(list) {
+// The numbers on top of the page, or of one section, for the events the filters show. When none of them has happened yet, they are the plan and estimates.
+function eventStats(list, host) {
   const past = list.filter((e) => e.past), next = list.filter((e) => !e.past);
   const met = past.flatMap((e) => e.met);
   const spent = total(past, (e) => e.cost), planned = total(next, (e) => e.cost);
@@ -537,35 +541,36 @@ function eventStats(list) {
   const value = total(past, (e) => by.get(e.id) || 0);
   const roi = spent ? Math.round(((value - spent) / spent) * 100) : 0;
   const hosts = Object.keys(HOSTS).map((h) => [h, list.filter((e) => e.host === h).length]).map(([h, n]) => (h === 'Conferences' ? plural(n, 'conference') : `${n} ${h.toLowerCase()}`));
+  const others = next.filter((e) => e.host !== 'Conferences'); // nobody at a conference that is coming up has been followed up with yet
   const none = !past.length;
   return `<div class="mk-overall">${stats([
-    ['Events', int(list.length), hosts.join(', ')],
+    [host === 'Conferences' ? 'Conferences' : 'Events', int(list.length), host ? `${next.length} coming up, ${past.length} already happened` : hosts.join(', ')],
     none ? ['Spend', money(planned), 'Planned, nothing spent yet'] : ['Spend', money(spent), next.length ? `${money(planned)} more planned` : `At ${plural(past.length, 'event')}`],
-    none ? ['Cost per company', next.length ? money(planned / total(next, (e) => e.expect)) : 'N/A', 'Estimate, from the companies we expect'] : ['Cost per company', money(spent / companies), `${plural(companies, 'company', 'companies')} met so far`],
+    none ? ['Cost per company', next.length ? money(planned / total(next, wanted)) : 'N/A', 'Estimate, from the companies we want to meet'] : ['Cost per company', money(spent / companies), `${plural(companies, 'company', 'companies')} met so far`],
     none ? ['ROI', 'N/A', 'Known once an event has happened'] : ['ROI', `${roi > 0 ? '+' : roi < 0 ? '−' : ''}${int(Math.abs(roi))}%`, `${money(value)} in deals from companies we met`],
-    none ? ['Followed up', next.length ? usualShare(next.map((e) => e.goal)) : 'N/A', 'Estimate, from past events with these goals'] : ['Followed up', followedShare(met), `${int(met.filter((m) => !m.followed).length)} still waiting to hear from us`],
+    none ? others.length ? ['Followed up', usualShare(others.map((e) => e.goal)), 'Estimate, from past events with these goals'] : ['Followed up', next.length ? '0%' : 'N/A', 'None have happened yet'] : ['Followed up', followedShare(met), `${int(met.filter((m) => !m.followed).length)} still waiting to hear from us`],
   ])}</div>`;
 }
 
-// What is coming up, the soonest first, then what has happened, the latest first. The cost per company of what is coming up
-// comes from the companies we expect. Conferences show what each one costs us instead, with our commitment and a list to work from.
+// What is coming up, the soonest first, then what has happened, the latest first. The cost per company of what is coming up comes from
+// the companies we want to meet. Conferences also show our commitment, both costs, and a list to work from.
 function eventTable(events, conferences = false) {
   const list = [...events].sort((a, b) => a.past - b.past || (a.past ? b.day - a.day : a.day - b.day));
-  return table(conferences ? 'Conference' : 'Event', list, [
+  return table(conferences ? 'Conference' : 'Event', conferences ? list.map((e) => ({ ...e, label: e.name, name: `<a href="${e.site}" target="_blank" rel="noopener">${e.name}</a>` })) : list, [
     ...(conferences ? [['Our commitment', (e) => e.commitment, 'text']] : []),
     ['Goal', (e) => e.goal, 'text'],
     ['Status', (e) => (e.past ? '<span class="chip grey tiny">Already happened</span>' : '<span class="chip teal tiny">Coming up</span>'), 'text'],
     ...(conferences ? [] : [['Type', (e) => e.kind, 'text']]),
     ['Where', (e) => e.place, 'text'],
-    ['Date', (e) => fmtDate(dateOf(e.day)), 'text'],
+    ['Date', (e) => e.dates, 'text'],
     ['Who is going', (e) => e.team.join(', '), 'text'],
     ['Budget', (e) => money(e.cost)],
-    ...(conferences ? [['Expected attendance cost', (e) => money(e.attend)], ['Conference cost', (e) => money(e.fee)]] : []),
-    ['Companies expected', (e) => int(e.expect)],
-    ['Companies met', (e) => (e.past ? int(e.met.length) : '<span class="muted">Not yet</span>')],
-    ...(conferences ? [] : [['Cost per company', (e) => (e.past ? money(e.cost / e.met.length) : estimate(money(e.cost / e.expect)))]]),
-    ['Followed up', (e) => (e.past ? followedShare(e.met) : estimate(usualShare([e.goal])))],
-    ...(conferences ? [['Target conversations', (e) => `<a class="mk-list" href="${e.list}" target="_blank" rel="noopener" aria-label="Open the target conversation list for ${e.name}">View list ↗</a>`, 'text']] : []),
+    ...(conferences ? [['Expected attendance cost', (e) => money(e.attend)], ['Booth cost', (e) => `${money(e.fee)} <span class="mk-est">${e.price}</span>`]] : []),
+    ['Companies expected', (e) => (e.roughly ? estimate(int(e.expect)) : int(e.expect))],
+    ['Companies met', (e) => (e.past ? int(e.met.length) : e.target ? estimate(int(e.target)) : '<span class="muted">Not yet</span>')],
+    ['Cost per company', (e) => (e.past ? money(e.cost / e.met.length) : estimate(money(e.cost / wanted(e))))],
+    ['Followed up', (e) => (e.past ? followedShare(e.met) : conferences ? '0%' : estimate(usualShare([e.goal])))],
+    ...(conferences ? [['Target conversations', (e) => `<a class="mk-list" href="${e.list}" target="_blank" rel="noopener" aria-label="Open the target conversation list for ${e.label}">View list ↗</a>`, 'text']] : []),
   ], `No ${conferences ? 'conferences' : 'events'} match these filters.`);
 }
 
@@ -585,10 +590,10 @@ export function renderEvents(el) {
       ${filter('when', 'Date', 'All dates', Object.keys(EVENT_DATES))}${filter('status', 'Status', 'All statuses', ['Coming up', 'Already happened'])}${filter('goal', 'Goal', 'All goals', GOALS)}
       <span class="muted" role="status">${int(list.length)} of ${plural(allEvents().length, 'event')}</span></div>
     ${eventStats(list)}
-    ${Object.entries(HOSTS).map(([host, desc], i) => `
-    <h2 class="h2 q-h${i ? ' mk-second' : ''}">${host === 'Conferences' ? host : `${host} events`}</h2>
-    <p class="section-desc">${desc}</p>
-    <div class="mk-events">${eventTable(list.filter((e) => e.host === host), host === 'Conferences')}</div>${host === 'Conferences' ? '<p class="mx-foot">The budget is both costs together. Expected attendance cost is tickets and travel for the people going, and conference cost is the booth or sponsorship.</p>' : ''}`).join('')}
+    ${Object.entries(HOSTS).map(([host, name], i) => { const mine = list.filter((e) => e.host === host); return `
+    <h2 class="h2 q-h${i ? ' mk-second' : ''}">${name}</h2>
+    ${eventStats(mine, host)}
+    <div class="mk-events">${eventTable(mine, host === 'Conferences')}</div>${host === 'Conferences' ? '<p class="mx-foot">Dates, places and booth prices come from each conference’s website or sponsor brochure, for a small booth. The year next to a price is the year it was published for, and estimate means they do not publish one. The budget is the booth plus tickets and travel. Cost per company is the budget divided by the 50 companies we want to meet.</p>' : ''}`; }).join('')}
     <h2 class="h2 q-h mk-second">Companies we met</h2>
     <p class="section-desc">The ones nobody has followed up with yet come first.</p>
     <div class="q-filters">
@@ -603,7 +608,7 @@ export function renderEvents(el) {
       ['Owner', (m) => ownerOf(m.account.name, m.account.owner), 'text'],
     ], 'No companies yet for these filters.')}
     ${shown.length > PAGE ? `<p class="mx-foot">Showing ${PAGE} of ${int(shown.length)}. Export the CSV for all of them.</p>` : ''}
-    <p class="mx-foot">Sample data. The events are made up. Followed up means we called, emailed, or messaged the company on LinkedIn after the event, from the same activity as on Performance. The estimates for events coming up use the companies we expect, and how often we followed up after past events with the same goal. For recruiting events, the companies are the ones people work at. ROI compares what we spent with the first-year value of deals that started after we met the company, from Mission Control. Those deals may still be open.</p>`;
+    <p class="mx-foot">The conferences are real. Our commitment, who is going, the attendance costs, and all external and internal events are sample data. Followed up means we called, emailed, or messaged the company on LinkedIn after the event, from the same activity as on Performance. The estimates for external and internal events coming up use the companies we expect, and how often we followed up after past events with the same goal. For recruiting events, the companies are the ones people work at. ROI compares what we spent with the first-year value of deals that started after we met the company, from Mission Control. Those deals may still be open.</p>`;
   el.querySelectorAll('[data-pick]').forEach((box) => box.addEventListener('change', () => { ui[box.dataset.pick] = box.value; renderEvents(el); el.querySelector(`[data-pick="${box.dataset.pick}"]`).focus({ preventScroll: true }); }));
   el.querySelector('[data-event]').addEventListener('change', (e) => { ui.event = e.target.value; renderEvents(el); el.querySelector('[data-event]').focus({ preventScroll: true }); });
   el.querySelector('[data-csv]').addEventListener('click', () => downloadCsv(`companies-met-${isoDate(TODAY)}.csv`, ['Company', 'Met at', 'Date', 'Stage', 'Followed up', 'Owner'],

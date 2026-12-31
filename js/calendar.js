@@ -116,7 +116,7 @@ function itemsOf(mem, dates) {
   return [
     ...months.flatMap(([y, m]) => samples(y, m - 1)).filter((x) => !(x.id in mine)),
     ...Object.values(mine).filter(Boolean),
-    ...allEvents().map((e) => ({ id: `e-${e.id}`, date: isoDate(dateOf(e.day)), time: '', type: 'event', kind: e.kind, title: e.title, owner: e.team.join(', '), status: e.past ? 'Done' : 'Scheduled', notes: `${e.kind} · ${e.place}`, fixed: true })),
+    ...allEvents().map((e) => ({ id: `e-${e.id}`, date: isoDate(dateOf(e.day)), time: '', type: 'event', kind: e.kind, title: e.title, owner: e.team.join(', '), status: e.past ? 'Done' : 'Scheduled', notes: `${e.kind} · ${e.place} · ${e.dates}`, fixed: true })),
   ].filter((x) => x.date >= dates[0] && x.date <= dates.at(-1)).sort((x, y) => x.date.localeCompare(y.date) || (x.time || '').localeCompare(y.time || '') || Object.keys(TYPES).indexOf(x.type) - Object.keys(TYPES).indexOf(y.type));
 }
 
