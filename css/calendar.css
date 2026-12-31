@@ -12,6 +12,8 @@
 .cal-types span { opacity: .7; }
 .cal-types i { width: 10px; height: 10px; border-radius: 3px; background: var(--c-edge); }
 .cal .social { --c-bg: #dfeafb; --c-fg: #1f4e96; --c-edge: #4f8fdb; }
+.cal .koshal { --c-bg: #fbe1ea; --c-fg: #8a2450; --c-edge: #d8608f; }
+.cal .blog { --c-bg: #ece7df; --c-fg: #56483a; --c-edge: #a08c70; }
 .cal .employee { --c-bg: #d9f0ef; --c-fg: #17605d; --c-edge: #35a39d; }
 .cal .email { --c-bg: #ebe6fb; --c-fg: #5140ab; --c-edge: #8f78e0; }
 .cal .webinar { --c-bg: #e0f0e6; --c-fg: #1d6b43; --c-edge: #45a06f; }
@@ -56,16 +58,31 @@
 .cal-now { position: absolute; z-index: 2; left: 0; right: 0; height: 2px; background: #d1432b; pointer-events: none; }
 .cal-now::before { content: ''; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: #d1432b; }
 
-/* Extend socials and Employee-generated content, side by side under the month */
+/* Text post or video, on an item, in the tables and in the details */
+.cal-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.cal-format { display: inline-block; border: 1px solid currentColor; border-radius: 4px; font-family: var(--mono); font-size: 11px; font-style: normal; text-transform: uppercase; letter-spacing: .03em; line-height: 1.4; padding: 1px 6px; white-space: nowrap; }
+.cal-format.video::before { content: '▶'; font-size: 8px; margin-right: 5px; vertical-align: 1px; }
+.cal-item .cal-format.video { background: var(--c-fg); border-color: var(--c-fg); color: #fff; }
+.cal-item > span { font-weight: 500; }
+.cal-col .cal-tags { display: none; }
+
+/* The details of an item */
+.cal-details { margin: 6px 0 18px; }
+.cal-details h3 { margin: 18px 0 4px; font-family: var(--mono); font-size: 13px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.cal-details :is(dl, p) { margin: 0; }
+.cal-details dl > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); }
+.cal-details dt { color: var(--muted); }
+.cal-details dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+
+/* Each kind of post as a table, two by two under the month */
 .cal-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; margin-bottom: 20px; }
 .cal .cal-desc { display: flex; align-items: center; gap: 9px; margin: -6px 0 14px; color: var(--muted); font-size: 16px; }
 .cal-desc i { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c-edge); }
-.cal-post { width: 100%; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.cal-post:hover { background: #f0efee; }
-.cal-post time { flex: 0 0 62px; }
-.cal-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.cal-what b { display: block; font-weight: 500; font-size: 17px; }
-.cal-what small { font-size: 14px; color: var(--muted); }
+.cal-table small { display: block; font-size: 13px; color: var(--muted); }
+.cal-table .nowrap { white-space: nowrap; }
+.cal-open { border: 0; background: none; padding: 0; color: var(--text); font: inherit; font-weight: 500; text-align: left; text-decoration: underline; text-decoration-color: #c6c3c0; text-underline-offset: 3px; cursor: pointer; }
+.cal-open:hover { text-decoration-color: currentColor; }
+.cal-posts { min-width: 0; }
 .cal-form [hidden] { display: none; }
 .cal-empty { color: var(--muted); }
 .cal-form [data-delete] { margin-top: 16px; color: var(--bad-fg); }
