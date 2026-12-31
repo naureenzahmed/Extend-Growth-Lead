@@ -9,7 +9,7 @@ import { renderMatrix } from './matrix.js';
 import { renderEnrichment } from './enrichment.js';
 import { renderPerformance } from './performance.js';
 import { renderAdmin } from './admin.js';
-import { renderSocials, renderAds, renderLanding, renderEvents } from './marketing.js';
+import { renderOnline, renderAds, renderEvents } from './marketing.js';
 import { renderCalendar } from './calendar.js';
 import { renderMarketingPerformance } from './marketingPerformance.js';
 import { markIcon, siteLogo, sideMenu, wireMenu } from './sideMenu.js';
@@ -82,17 +82,13 @@ const MARKETING = {
     label: 'Marketing Performance', render: renderMarketingPerformance,
     icon: '<path d="M3 19h16"/><path d="M5 19v-5h3v5M10 19V9h3v10M15 19V4h3v15"/>',
   },
-  socials: {
-    label: 'Socials Engagement', render: renderSocials,
+  online: {
+    label: 'Online Engagement', render: renderOnline,
     icon: '<path d="M4 4h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 18 15h-7l-4.5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 4Z"/><path d="M7 9.5h8"/>',
   },
   ads: {
     label: 'Ad Campaigns', render: renderAds,
     icon: '<path d="M3 8.5v5h3.5L16 18V4L6.5 8.5Z"/><path d="M7 13.5 8.5 19M19 9v4"/>',
-  },
-  landing: {
-    label: 'Landing Page Interactions', render: renderLanding,
-    icon: '<path d="M19 9V5.5A1.5 1.5 0 0 0 17.500 4h-13A1.5 1.500 0 0 0 3 5.500v10A1.500 1.500 0 0 0 4.500 17H9M3 8h16"/><path d="m12 11.500 7 2.700-3 1.300-1.300 3Z"/>',
   },
   events: {
     label: 'Conferences & External Events', render: renderEvents,
@@ -128,6 +124,9 @@ const state = { search: '' };
 function route() {
   // The Timing Engine moved here from Growth Operations, so its old addresses lead to the new ones.
   if (/^#\/?revenue[/-]timing/.test(location.hash)) history.replaceState(null, '', location.hash.replace(/^#\/?revenue[/-]timing/, '#sales-timing'));
+  // Socials Engagement and Landing Page Interactions are now one page. A section keeps its name, and the pages themselves open at their part.
+  const joined = location.hash.match(/^#\/?marketing[/-](socials|landing)(?:[/-](.+))?$/);
+  if (joined) history.replaceState(null, '', `#marketing-online-${joined[2] || { socials: 'socials', landing: 'landing-pages' }[joined[1]]}`);
   // Page names are plain, like #sales-mission, so links to them work on the published page too.
   // Older links looked like #/sales/mission, and before that #/gtm/mission. An address that is gone opens Mission Control.
   const [page, sub] = location.hash.replace(/^#\/?/, '').replace(/^gtm/, 'sales').split(/[/-]/);

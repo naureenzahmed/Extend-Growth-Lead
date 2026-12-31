@@ -374,3 +374,23 @@ button.stat:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
 .icp-how p { color: var(--muted); line-height: 1.5; }
 
 .mk-list { white-space: nowrap; }
+.mk-sessions { margin: 4px 0 16px; }
+.sq-head a.btn { text-decoration: none; }
+.main .mk-part { margin: 26px 0 4px; font-size: 30px; font-weight: 500; letter-spacing: -0.01em; }
+.main .mk-next { margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--line); }
+
+/* The socials chart: each bar split by platform, with the numbers of a bar on hover */
+.mk-chart-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.mk-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 6px 0 8px; font-size: 14px; }
+.mk-legend span, .mk-tip p { display: flex; align-items: center; gap: 8px; }
+.mk-legend i, .mk-tip i { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.mk-plot { position: relative; }
+.mk-hit { position: absolute; top: 0; bottom: 0; }
+.mk-hit:hover { background: rgba(28, 25, 23, .05); }
+.mk-tip { display: none; position: absolute; z-index: 2; top: 0; left: calc(100% + 6px); min-width: 150px; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); font-size: 14px; pointer-events: none; }
+.mk-hit.left .mk-tip { left: auto; right: calc(100% + 6px); }
+.mk-hit:hover .mk-tip { display: block; }
+.mk-tip strong { font-weight: 500; }
+.mk-tip p { margin: 6px 0 0; }
+.mk-tip b { margin-left: auto; font-weight: 500; }
+.mk-tip .mk-sum { padding-top: 6px; border-top: 1px solid var(--line); }

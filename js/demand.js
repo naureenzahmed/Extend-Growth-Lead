@@ -12,7 +12,7 @@ import { localIso } from './queueDialogs.js';
 import { load } from './store.js';
 
 // What marketing brings in, counted from the same records as Sales Operations, so Marketing Performance and Mission Control always agree:
-//   visits     the website visits on Landing Page Interactions and on each company's lead profile
+//   visits     the website visits on Online Engagement and on each company's lead profile
 //   signups    the companies that signed up by themselves, in the PLG Inbox and the Timing Engine
 //   keys       the API keys they created, and the ones on deals in Mission Control
 //   demos      first meetings a company asked for, instead of one we earned with our own outreach

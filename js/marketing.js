@@ -6,22 +6,22 @@ import { pointsFor } from './points.js';
 import { rng } from './rng.js';
 import { load } from './store.js';
 import { companyLink } from './companyPanel.js';
-import { HUBSPOT, downloadCsv, stageHtml } from './shared.js';
+import { HUBSPOT, POSTHOG, downloadCsv, stageHtml } from './shared.js';
 import { whyHtml } from './why.js';
 import { openIcpList } from './icp.js';
 import { ACCOUNT_EXECUTIVES, aeOf } from './team.js';
 import { everyAccount } from '../revenue-ops/js/timing-data.js';
 
-// The Marketing pages: Socials Engagement, Ad Campaigns, Landing Page Interactions, and Conferences & External Events.
+// The Marketing pages: Online Engagement (socials and landing pages), Ad Campaigns, and Conferences & External Events.
 // Post interactions and page visits are the ones in history.js, and meetings are the ones in meetings.js, so
 // they match Performance and the lead profiles.
 // SAMPLE DATA: which post, page or campaign each one belongs to, the ad spend, and every event are made up.
 
 const PAGE = 15;
 const LAST_DAY = dayNumber(LAST);
-// The first three pages share one time period, so moving between them compares the same days.
+// Online Engagement and Ad Campaigns share one time period, so moving between them compares the same days.
 const period = createPeriod({ storeKey: 'gtm-ops-marketing', today: LAST, first: FIRST, start: 'd90' });
-const ui = { event: '' };
+const ui = { event: '', session: '', post: '' };
 
 // The owner of a company, the same person as on Mission Control and in the Timing Engine.
 let owners;
@@ -53,25 +53,34 @@ function table(first, rows, columns, none) {
     </table></div>`;
 }
 
-function chart(list, label) {
+// split is { key, colors } to divide each bar, such as by platform, and tools is what goes beside the title.
+function chart(list, label, split, tools = '') {
   const { per, list: cols } = bars(period.range());
-  const values = cols.map(({ range: [from, to] }) => list.filter((e) => e.day >= dayNumber(from) && e.day <= dayNumber(to)).length);
+  const inCol = cols.map(({ range: [from, to] }) => list.filter((e) => e.day >= dayNumber(from) && e.day <= dayNumber(to)));
+  const values = inCol.map((l) => l.length);
+  const names = split ? Object.keys(split.colors) : [];
+  const partsOf = (i) => names.map((name) => [name, inCol[i].filter((e) => e[split.key] === name).length]);
+  const swatch = (name) => `<i style="background:${split.colors[name]}"></i>`;
   const W = 1600, H = 300, L = 10, T = 30, B = 32;
   const max = Math.max(1, ...values);
   const slot = (W - L * 2) / cols.length;
   const width = Math.min(72, slot * 0.6);
   return `
-    <div class="mk-chart" data-toc="${label} by ${per.toLowerCase()}"><h3>${label} by ${per.toLowerCase()}</h3>
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label} by ${per.toLowerCase()}: ${cols.map((c, i) => `${c.label} ${values[i]}`).join(', ')}">
+    <div class="mk-chart" data-toc="${label} by ${per.toLowerCase()}">${split ? `<div class="mk-chart-head"><h3>${label} by ${per.toLowerCase()}</h3>${tools}</div><div class="mk-legend">${names.map((n) => `<span>${swatch(n)}${n}</span>`).join('')}</div><div class="mk-plot">` : `<h3>${label} by ${per.toLowerCase()}</h3>`}
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label} by ${per.toLowerCase()}: ${cols.map((c, i) => `${c.label} ${values[i]}${split ? ` (${partsOf(i).map(([n, v]) => `${n} ${v}`).join(', ')})` : ''}`).join(', ')}">
         <line x1="${L}" x2="${W - L}" y1="${H - B}" y2="${H - B}" class="pf-grid-line"/>
         ${cols.map((c, i) => {
           const x = L + slot * i + slot / 2;
           const h = (values[i] / max) * (H - T - B);
-          return `<rect x="${x - width / 2}" y="${H - B - h}" width="${width}" height="${h}" rx="3" class="mk-bar"/>
+          let y = H - B;
+          // The parts sit on top of each other, with a small gap between them.
+          const bar = !split ? `<rect x="${x - width / 2}" y="${H - B - h}" width="${width}" height="${h}" rx="3" class="mk-bar"/>`
+            : partsOf(i).filter(([, v]) => v).map(([name, v]) => { const tall = (v / max) * (H - T - B); y -= tall; return `<rect x="${x - width / 2}" y="${y}" width="${width}" height="${Math.max(1, tall - 2)}" fill="${split.colors[name]}"/>`; }).join('');
+          return `${bar}
           <text x="${x}" y="${H - B - h - 7}" text-anchor="middle" class="pf-bar-val">${values[i]}</text>
           <text x="${x}" y="${H - 8}" text-anchor="middle" class="pf-axis">${c.label}</text>`;
         }).join('')}
-      </svg>
+      </svg>${split ? `${cols.map((c, i) => `<div class="mk-hit${i > cols.length / 2 ? ' left' : ''}" style="left:${((L + slot * i) / W) * 100}%;width:${(slot / W) * 100}%"><div class="mk-tip"><strong>${c.label}</strong>${partsOf(i).map(([n, v]) => `<p>${swatch(n)}${n} <b>${int(v)}</b></p>`).join('')}<p class="mk-sum">Total <b>${int(values[i])}</b></p></div></div>`).join('')}</div>` : ''}
     </div>`;
 }
 
@@ -90,8 +99,9 @@ const companyColumns = (what) => [
   ['Most recent', (f) => fmtDate(dateOf(f.last)), 'text'],
   ['Owner', (f) => ownerOf(f.account.name, f.account.owner), 'text'],
 ];
-const companiesSection = (title, desc, rows, what, extra = []) => `
-    <div class="sq-head"><h2 class="h2">${title}</h2><button class="btn" type="button" data-csv>Export CSV</button></div>
+// csv is which of the page's exports the button downloads.
+const companiesSection = (csv, title, desc, rows, what, extra = []) => `
+    <div class="sq-head"><h2 class="h2">${title}</h2><button class="btn" type="button" data-csv="${csv}">Export CSV</button></div>
     <p class="section-desc">${desc}</p>
     ${table('Company', rows.slice(0, PAGE), [...companyColumns(what).slice(0, 2), ...extra, ...companyColumns(what).slice(2)], 'No companies in this period.')}
     ${rows.length > PAGE ? `<p class="mx-foot">Showing the ${PAGE} most active of ${int(rows.length)} companies. Export the CSV for all of them.</p>` : ''}`;
@@ -103,8 +113,16 @@ function periodPage(el, label, why, body) {
   let csv, companies;
   const draw = () => { const b = body(); box.innerHTML = b.html; ({ csv, companies } = b); };
   box.addEventListener('click', (e) => {
-    if (e.target.closest('[data-csv]')) downloadCsv(...csv());
+    const save = e.target.closest('[data-csv]');
+    if (save) downloadCsv(...csv(save.dataset.csv));
     if (e.target.closest('[data-companies]')) companies();
+  });
+  box.addEventListener('change', (e) => {
+    const key = ['session', 'post'].find((k) => e.target.matches(`[data-${k}]`));
+    if (!key) return;
+    ui[key] = e.target.value;
+    draw();
+    box.querySelector(`[data-${key}]`).focus({ preventScroll: true });
   });
   period.bind(el, draw);
   draw();
@@ -112,9 +130,11 @@ function periodPage(el, label, why, body) {
 const companyCsv = (name, rows, what) => () => [`${name}-${period.range().join('-to-')}.csv`, ['Company', 'Stage', 'Points', what, 'Most recent', 'Owner'],
   rows.map((f) => [f.account.name, f.account.stage, f.account.points, f.list.length, isoDate(dateOf(f.last)), ownerOf(f.account.name, f.account.owner)])];
 
-/* ---------- Socials Engagement ---------- */
+/* ---------- Online Engagement: socials ---------- */
 
 const PLATFORMS = [['LinkedIn', 60], ['X', 26], ['YouTube', 14]];
+// Told apart by colour-blind readers too.
+const PLATFORM_COLORS = { LinkedIn: '#2a78d6', X: '#d9711e', YouTube: '#7b3fa0' };
 const POSTS = [['Case studies', 32], ['Product demos', 22], ['Document processing tips', 24], ['Webinar clips', 13], ['Team and company news', 9]];
 const REACTIONS = [['Liked', 62], ['Commented', 16], ['Shared', 9], ['Clicked the link', 13]];
 
@@ -143,41 +163,39 @@ function growthStat(platform) {
   }).join('')}</div></div>`;
 }
 
-export function renderSocials(el) {
-  periodPage(el, 'Socials Engagement', 'marketing-socials', () => {
-    const list = inPeriod(socialEvents());
-    const rows = companyRows(list);
-    const booked = meetingsFrom('Social media').length;
-    const columns = [
-      ['Interactions', (g) => int(g.list.length)],
-      ['Companies', (g) => int(companiesIn(g.list))],
-      ...REACTIONS.map(([name]) => [name, (g) => int(g.list.filter((e) => e.reaction === name).length)]),
-    ];
-    return {
-      csv: companyCsv('socials-engagement', rows, 'Interactions'),
-      companies: () => openIcpList({
-        title: 'Companies engaging', what: 'interactions', rows: rows.map((f) => ({ name: f.account.name, count: f.list.length })),
-        sub: `${plural(rows.length, 'company', 'companies')} that interacted with our posts, ${period.range().map((d) => fmtDate(dateOf(dayNumber(d)))).join(' to ')}`,
-      }),
-      html: `
-    ${stats([
-      ['Interactions with our posts', int(list.length), 'From companies in our accounts'],
-      ['Companies engaging', int(rows.length), `${pct(rows.length, ACCOUNTS.length)} of our accounts`, 'See their ICP fit'],
-      ['Discovery meetings earned', int(booked), 'Earned by social media'],
-      growthStat('X'),
-      growthStat('LinkedIn'),
-    ])}
-    ${chart(list, 'Interactions')}
-    <h2 class="h2 q-h">By platform</h2>
-    <p class="section-desc">Where companies interact with us, and what they do there.</p>
-    ${table('Platform', group(list, 'platform', PLATFORMS.map(([n]) => n)), columns)}
-    <h2 class="h2 q-h">By type of post</h2>
-    <p class="section-desc">What we post about, by how much companies interact with it.</p>
-    ${table('Type of post', group(list, 'post', POSTS.map(([n]) => n)), columns)}
-    ${companiesSection('Most engaged companies', 'Who to reach out to while our posts are fresh in their mind.', rows, 'Interactions')}
-    <p class="mx-foot">Sample data. These are the same interactions as in the Analysis Table on Performance. Growth counts interactions with our posts on that platform.</p>`,
-    };
-  });
+function socialsPart() {
+  const list = inPeriod(socialEvents());
+  const rows = companyRows(list);
+  const booked = meetingsFrom('Social media').length;
+  const columns = [
+    ['Interactions', (g) => int(g.list.length)],
+    ['Companies', (g) => int(companiesIn(g.list))],
+    ...REACTIONS.map(([name]) => [name, (g) => int(g.list.filter((e) => e.reaction === name).length)]),
+  ];
+  return {
+    csv: companyCsv('socials-engagement', rows, 'Interactions'),
+    companies: () => openIcpList({
+      title: 'Companies engaging', what: 'interactions', rows: rows.map((f) => ({ name: f.account.name, count: f.list.length })),
+      sub: `${plural(rows.length, 'company', 'companies')} that interacted with our posts, ${period.range().map((d) => fmtDate(dateOf(dayNumber(d)))).join(' to ')}`,
+    }),
+    html: `
+  ${stats([
+    ['Interactions with our posts', int(list.length), 'From companies in our accounts'],
+    ['Companies engaging', int(rows.length), `${pct(rows.length, ACCOUNTS.length)} of our accounts`, 'See their ICP fit'],
+    ['Discovery meetings earned', int(booked), 'Earned by social media'],
+    growthStat('X'),
+    growthStat('LinkedIn'),
+  ])}
+  ${chart(list.filter((e) => !ui.post || e.post === ui.post), 'Interactions', { key: 'platform', colors: PLATFORM_COLORS }, `<label class="q-filter"><span>Type of post</span><select class="select small-sq" data-post><option value="">All types</option>${POSTS.map(([n]) => `<option ${n === ui.post ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`)}
+  <h2 class="h2 q-h">By platform</h2>
+  <p class="section-desc">Where companies interact with us, and what they do there.</p>
+  ${table('Platform', group(list, 'platform', PLATFORMS.map(([n]) => n)), columns)}
+  <h2 class="h2 q-h">By type of post</h2>
+  <p class="section-desc">What we post about, by how much companies interact with it.</p>
+  ${table('Type of post', group(list, 'post', POSTS.map(([n]) => n)), columns)}
+  ${companiesSection('socials', 'Most engaged companies', 'Who to reach out to while our posts are fresh in their mind.', rows, 'Interactions')}
+  <p class="mx-foot">Sample data. These are the same interactions as in the Analysis Table on Performance. Growth counts interactions with our posts on that platform.</p>`,
+  };
 }
 
 /* ---------- Ad Campaigns ---------- */
@@ -248,7 +266,7 @@ export function renderAds(el) {
   });
 }
 
-/* ---------- Landing Page Interactions ---------- */
+/* ---------- Online Engagement: landing pages ---------- */
 
 // high marks the pages that count as a high-intent view on a company’s lead profile.
 const LANDING = [
@@ -279,33 +297,82 @@ const visitEvents = () => (visits ??= history().flatMap(({ account, events }) =>
   });
 }));
 
-export function renderLanding(el) {
-  periodPage(el, 'Landing Page Interactions', 'marketing-landing', () => {
-    const list = inPeriod(visitEvents());
-    const rows = companyRows(list);
-    const stayed = list.filter((e) => e.stayed).length;
-    const high = list.filter((e) => HIGH.has(e.page));
-    const booked = meetingsFrom('Website visit', 'Website signup page').length;
+// A recording of each visit, to watch in PostHog. SAMPLE DATA: how long it was and what they did, made to fit whether the visit
+// was over 10 seconds. 'High intent' and 'stayed' pick sessions by what they were, and any other choice is a page.
+const DID = ['Scrolled halfway', 'Scrolled to the end', 'Read the top of the page', 'Went back and forth between sections', 'Opened the menu to look around'];
+const LEFT = 'Left without scrolling';
+function sessionOf(e, i) {
+  const r = rng(`session-${e.account.name}-${e.day}-${i}`);
+  const seconds = e.stayed ? 11 + Math.floor(r() ** 2 * 400) : 2 + Math.floor(r() * 9);
+  return { ...e, seconds, did: e.stayed ? DID[Math.floor(r() * DID.length)] : LEFT };
+}
+const lasted = (s) => (s < 60 ? `${s} sec` : `${Math.floor(s / 60)} min ${s % 60} sec`);
+function sessionsSection(list) {
+  const picks = { 'High intent': (e) => HIGH.has(e.page), 'Over 10 seconds': (e) => e.stayed };
+  const fits = picks[ui.session] || ((e) => !ui.session || e.page === ui.session);
+  const sessions = list.map(sessionOf).filter(fits).sort((a, b) => b.day - a.day || b.seconds - a.seconds);
+  const option = (value, name = value) => `<option value="${value}" ${value === ui.session ? 'selected' : ''}>${name}</option>`;
+  return `
+    <div class="sq-head"><h2 class="h2">View sessions from PostHog</h2><a class="btn" href="${POSTHOG}" target="_blank" rel="noopener">Open PostHog ↗</a></div>
+    <p class="section-desc">Watch what each company did on our pages, newest first.</p>
+    <div class="q-filters mk-sessions"><label class="q-filter"><span>Show</span><select class="select small-sq" data-session>
+      ${option('', 'All sessions')}${option('High intent')}${option('Over 10 seconds')}<optgroup label="One page">${LANDING.map((p) => option(p.name)).join('')}</optgroup></select></label>
+      <span class="muted" role="status">${plural(sessions.length, 'session')}</span></div>
+    ${table('Company', sessions.slice(0, PAGE).map((s) => ({ ...s, name: companyLink(s.account.name) })), [
+      ['Page', (s) => `${s.page}${HIGH.has(s.page) ? ' <span class="chip teal tiny">High intent</span>' : ''}`, 'text'],
+      ['Date', (s) => fmtDate(dateOf(s.day)), 'text'],
+      ['Session length', (s) => lasted(s.seconds)],
+      ['What they did', (s) => s.did, 'text'],
+      ['Owner', (s) => ownerOf(s.account.name, s.account.owner), 'text'],
+      ['Session', (s) => `<a class="mk-list" href="${POSTHOG}" target="_blank" rel="noopener" aria-label="View the session of ${s.account.name} in PostHog">View session ↗</a>`, 'text'],
+    ], 'No sessions in this period.')}
+    ${sessions.length > PAGE ? `<p class="mx-foot">Showing the ${PAGE} newest of ${int(sessions.length)} sessions.</p>` : ''}`;
+}
+
+function landingPart() {
+  const list = inPeriod(visitEvents());
+  const rows = companyRows(list);
+  const stayed = list.filter((e) => e.stayed).length;
+  const high = list.filter((e) => HIGH.has(e.page));
+  const booked = meetingsFrom('Website visit', 'Website signup page').length;
+  return {
+    csv: companyCsv('landing-page-interactions', rows, 'Visits'),
+    html: `
+  ${stats([
+    ['Visits', int(list.length), `From ${plural(rows.length, 'company', 'companies')} in our accounts`],
+    ['Stayed over 10 seconds', pct(stayed, list.length), `${int(stayed)} visits, worth 3 points each`],
+    ['High-intent views', int(high.length), `Pricing and signup pages, ${plural(companiesIn(high), 'company', 'companies')}`],
+    ['Discovery meetings earned', int(booked), 'Earned by a website visit or signup'],
+  ])}
+  ${chart(list, 'Visits')}
+  <h2 class="h2 q-h">By page</h2>
+  <p class="section-desc">Which pages companies open, and which ones hold their attention.</p>
+  ${table('Page', group(list, 'page', LANDING.map((p) => p.name)).map((g) => ({ ...g, label: g.name, name: `${g.name}${HIGH.has(g.name) ? ' <span class="chip teal tiny">High intent</span>' : ''}` })), [
+    ['Visits', (g) => int(g.list.length)],
+    ['Companies', (g) => int(companiesIn(g.list))],
+    ['Over 10 seconds', (g) => int(g.list.filter((e) => e.stayed).length)],
+    ['Share that stayed', (g) => pct(g.list.filter((e) => e.stayed).length, g.list.length)],
+  ])}
+  ${sessionsSection(list)}
+  ${companiesSection('landing', 'Companies visiting most', 'Who is looking at us, so we can reach out while they are interested.', rows, 'Visits', [['High-intent views', (f) => int(f.list.filter((e) => HIGH.has(e.page)).length)]])}
+  <p class="mx-foot">Sample data. These are the same visits as on each company’s lead profile and in the Analysis Table on Performance. Session lengths and what each company did are made up until PostHog is connected, and the links open PostHog’s recordings page until then.</p>`,
+  };
+}
+
+// Both parts on one page, for the same time period.
+export function renderOnline(el) {
+  periodPage(el, 'Online Engagement', 'marketing-online', () => {
+    const parts = { socials: socialsPart(), landing: landingPart() };
     return {
-      csv: companyCsv('landing-page-interactions', rows, 'Visits'),
+      csv: (which) => parts[which].csv(),
+      companies: parts.socials.companies,
       html: `
-    ${stats([
-      ['Visits', int(list.length), `From ${plural(rows.length, 'company', 'companies')} in our accounts`],
-      ['Stayed over 10 seconds', pct(stayed, list.length), `${int(stayed)} visits, worth 3 points each`],
-      ['High-intent views', int(high.length), `Pricing and signup pages, ${plural(companiesIn(high), 'company', 'companies')}`],
-      ['Discovery meetings earned', int(booked), 'Earned by a website visit or signup'],
-    ])}
-    ${chart(list, 'Visits')}
-    <h2 class="h2 q-h">By page</h2>
-    <p class="section-desc">Which pages companies open, and which ones hold their attention.</p>
-    ${table('Page', group(list, 'page', LANDING.map((p) => p.name)).map((g) => ({ ...g, label: g.name, name: `${g.name}${HIGH.has(g.name) ? ' <span class="chip teal tiny">High intent</span>' : ''}` })), [
-      ['Visits', (g) => int(g.list.length)],
-      ['Companies', (g) => int(companiesIn(g.list))],
-      ['Over 10 seconds', (g) => int(g.list.filter((e) => e.stayed).length)],
-      ['Share that stayed', (g) => pct(g.list.filter((e) => e.stayed).length, g.list.length)],
-    ])}
-    ${companiesSection('Companies visiting most', 'Who is looking at us, so we can reach out while they are interested.', rows, 'Visits', [['High-intent views', (f) => int(f.list.filter((e) => HIGH.has(e.page)).length)]])}
-    <p class="mx-foot">Sample data. These are the same visits as on each company’s lead profile and in the Analysis Table on Performance.</p>`,
+    <h2 class="mk-part">Socials</h2>
+    <p class="section-desc">How companies in our accounts interact with our posts.</p>
+    ${parts.socials.html}
+    <h2 class="mk-part mk-next">Landing pages</h2>
+    <p class="section-desc">What companies in our accounts do on our website.</p>
+    ${parts.landing.html}`,
     };
   });
 }

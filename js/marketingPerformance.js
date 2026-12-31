@@ -26,7 +26,7 @@ const brief = (v) => (v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v 
 const ratio = (a, b) => (b ? `${((a / b) * 100).toFixed(1)}%` : 'N/A');
 
 const FUNNEL = {
-  visits: { name: 'Website visitors', note: 'Visits from companies we know, as on Landing Page Interactions' },
+  visits: { name: 'Website visitors', note: 'Visits from companies we know, as on Online Engagement' },
   signups: { name: 'Signups', note: '' },
   keys: { name: 'API keys created', note: 'From marketing' },
   demos: { name: 'Inbound demo requests', note: 'From marketing' },

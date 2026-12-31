@@ -3,6 +3,9 @@ import { companyLink } from './companyPanel.js';
 // PLACEHOLDER: opens HubSpot itself until it is connected and the addresses of our own lists are known.
 export const HUBSPOT = 'https://app.hubspot.com/';
 
+// PLACEHOLDER: opens the recordings in PostHog, until it is connected and each one has its own address.
+export const POSTHOG = 'https://app.posthog.com/replay';
+
 export const STAGE_RANK = { Hot: 0, Engaged: 1, Aware: 2, Unaware: 3 };
 
 export function stageHtml(a) {
