@@ -59,7 +59,7 @@ export function readyHtml() {
       <h2 class="h2 pg-h">Most Ready to Buy</h2>
       <p class="section-desc">The companies with the strongest buying signals, and what to do about each one.</p>
       ${rankTable(all.slice(0, SHOWN), 'Group', 'No buying signals in the last 30 days.')}
-      <p class="mx-foot">Sample data. A company’s points are added up from its signals. Showing the top ${SHOWN} of ${all.length.toLocaleString('en-US')} companies. To see the others, use the Buying signals sort or filter below. What each signal is worth is in <a href="#sales-timing-buying-signals">Buying Signals</a>, at the bottom of the page.</p>`;
+      <p class="mx-foot">Sample data. A company’s points are added up from its signals. Showing the top ${SHOWN} of ${all.length.toLocaleString('en-US')} companies. To see the others, use the Buying signals sort or filter in Who to contact. What each signal is worth is in <a href="#sales-timing-buying-signals">Buying Signals</a>, at the bottom of the page.</p>`;
 }
 export function signalsHtml() {
   const all = ranked();

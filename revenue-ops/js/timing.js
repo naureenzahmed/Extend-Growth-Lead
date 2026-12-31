@@ -103,8 +103,7 @@ export function renderTiming(el, { search, toast }) {
       <p class="lede">Who to contact right now, and why. As soon as a lead interacts with our website, ads, social media or anything else of ours, the SDR and the team are pinged on Slack and this page is updated, so they can reach out immediately, while interest is still strong and active. Pick a signal, an owner or how recent it was for a short list, then click a company for its full page.</p>
       ${whyHtml('timing')}
       ${readyHtml()}
-      ${slaHtml(mem)}
-      <h2 class="h2 pg-h">Filters</h2>
+      <h2 class="h2 pg-h">Who to contact</h2>
       <div class="tm-tabs" role="group" aria-label="Which accounts">
         ${Object.entries(TABS).map(([k, { name }]) => { const t = countsOf(k, every[k], list); return button('data-tab', k, `${name} <span>${t.with}/${t.all}</span>`, ui.tab === k, `title="${t.with.toLocaleString('en-US')} of ${t.all.toLocaleString('en-US')} accounts gave us a signal"`); }).join('')}
       </div>
@@ -119,7 +118,6 @@ export function renderTiming(el, { search, toast }) {
       <div class="tm-signals" role="group" aria-label="Signal">
         ${Object.entries(SIGNALS).map(([s, title]) => button('data-signal', s, s, ui.signal === s, `title="${title}"`)).join('')}
       </div>
-      <h2 class="h2 pg-h">Who to contact</h2>
       <div class="tm-count">
         <span role="status">${picked.length ? `${picked.length} selected` : `${rows.length.toLocaleString('en-US')} ${rows.length === 1 ? 'account' : 'accounts'}`}</span>
         ${picked.length ? '<button class="btn dark" type="button" data-did>Mark contacted today</button><button class="btn" type="button" data-csv>Export CSV</button><button class="link-btn" type="button" data-clear>Clear</button>' : ''}
@@ -128,6 +126,7 @@ export function renderTiming(el, { search, toast }) {
         ${headHtml(rows.slice(0, ui.limit))}
         <tbody>${rows.slice(0, ui.limit).map((x) => rowHtml(x, mem)).join('')}</tbody></table></div>` : '<div class="empty-view">No accounts match.</div>'}
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
+      ${slaHtml(mem)}
       ${signalsHtml()}
     </div>`;
 
