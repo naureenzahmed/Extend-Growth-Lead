@@ -91,7 +91,7 @@ const MARKETING = {
     icon: '<path d="M3 8.5v5h3.5L16 18V4L6.5 8.5Z"/><path d="M7 13.5 8.5 19M19 9v4"/>',
   },
   events: {
-    label: 'Conferences & External Events', render: renderEvents,
+    label: 'Conferences & Events', render: renderEvents,
     icon: '<path d="M11 19.5c-4-4-6-7-6-10a6 6 0 0 1 12 0c0 3-2 6-6 10Z"/><circle cx="11" cy="9.5" r="2.2"/>',
   },
 };

@@ -8,10 +8,10 @@ import { whyHtml } from './why.js';
 import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 
 // The marketing Calendar: everything we plan to send, post, launch or attend, by month, week or day.
-// Conferences and events are the ones on Conferences & External Events. What is added or changed here is kept in
+// Conferences and events are the ones on Conferences & Events. What is added or changed here is kept in
 // this browser, by id, in mem.calendar; a deleted item is kept as null so its sample does not come back.
 // Kushal’s posts keep the key koshal, because items already saved in a browser use it.
-const TYPES = { social: 'Extend socials', koshal: 'Kushal’s posts', employee: 'Employee content', blog: 'Company operations blog', email: 'Email', webinar: 'Webinar', launch: 'Product launch', event: 'Event' };
+const TYPES = { social: 'Extend socials', koshal: 'Kushal’s posts', employee: 'Employee content', blog: 'Company operations blog', email: 'Email', webinar: 'Webinar', launch: 'Product launch', event: 'Conferences and events' };
 // The posts. Each kind has its own section under the calendar: its title, what it is, and who it lists.
 const POSTS = {
   social: { title: 'Extend socials', desc: 'Case studies, product demos, and more from our own accounts.', who: 'Owner', none: 'No posts from our accounts' },
@@ -116,7 +116,7 @@ function itemsOf(mem, dates) {
   return [
     ...months.flatMap(([y, m]) => samples(y, m - 1)).filter((x) => !(x.id in mine)),
     ...Object.values(mine).filter(Boolean),
-    ...allEvents().map((e) => ({ id: `e-${e.id}`, date: isoDate(dateOf(e.day)), time: '', type: 'event', title: e.title, owner: e.team.join(', '), status: e.past ? 'Done' : 'Scheduled', notes: `${e.kind} · ${e.place}`, fixed: true })),
+    ...allEvents().map((e) => ({ id: `e-${e.id}`, date: isoDate(dateOf(e.day)), time: '', type: 'event', kind: e.kind, title: e.title, owner: e.team.join(', '), status: e.past ? 'Done' : 'Scheduled', notes: `${e.kind} · ${e.place}`, fixed: true })),
   ].filter((x) => x.date >= dates[0] && x.date <= dates.at(-1)).sort((x, y) => x.date.localeCompare(y.date) || (x.time || '').localeCompare(y.time || '') || Object.keys(TYPES).indexOf(x.type) - Object.keys(TYPES).indexOf(y.type));
 }
 
@@ -128,7 +128,7 @@ const timeOf = (x) => (x.time ? clock(minutes(x.time)) : 'All day');
 const kindOf = (x) => (x.type === 'social' ? x.kind || KINDS.find((k) => x.title.startsWith(k)) || 'Other' : x.type === 'koshal' ? `${x.platform} post from Kushal` : x.type === 'employee' ? 'Employee post' : TYPES[x.type]);
 const formatOf = (x) => (x.type === 'blog' ? 'Article' : POSTS[x.type] ? x.format || FORMATS[0] : '');
 const whereOf = (x) => (x.type === 'blog' ? 'Our blog' : x.platform);
-const about = (x) => (x.type === 'employee' ? `${esc(x.owner)} on ${x.platform}` : x.type === 'koshal' ? `Kushal on ${x.platform}` : POSTS[x.type] ? `${whereOf(x)} · by ${esc(x.owner)}` : TYPES[x.type]);
+const about = (x) => (x.type === 'employee' ? `${esc(x.owner)} on ${x.platform}` : x.type === 'koshal' ? `Kushal on ${x.platform}` : POSTS[x.type] ? `${whereOf(x)} · by ${esc(x.owner)}` : x.type === 'event' ? (x.fixed ? x.kind : 'Event') : TYPES[x.type]);
 const formatHtml = (x) => (formatOf(x) ? `<em class="cal-format ${x.type !== 'blog' && x.format === 'Video' ? 'video' : ''}">${formatOf(x)}</em>` : '');
 const itemHtml = (x, style = '') => `<button type="button" class="cal-item ${x.type} ${x.status.toLowerCase()}" data-item="${x.id}" ${x.fixed ? '' : 'draggable="true"'} style="${style}" title="${esc(x.title)} · ${timeOf(x)}${formatOf(x) ? ` · ${formatOf(x)}` : ''} · ${x.status}">
   <span>${esc(x.title)}</span><small>${x.time ? `${timeOf(x)} · ` : ''}${about(x)}</small>${formatOf(x) || x.status !== 'Done' ? `<div class="cal-tags">${formatHtml(x)}${x.status === 'Done' ? '' : `<em class="cal-format">${x.status}</em>`}</div>` : ''}</button>`;
@@ -169,7 +169,7 @@ function detailsHtml(x) {
     ${c ? group('The customer', [['Company', c.company], ['Industry', c.industry], ['Size', c.size], ['Uses Extend to', c.topGoal.goal.toLowerCase()], ['Plan', c.planName]]) : ''}
     ${kindOf(x) === 'Product demo' && x.product ? group('The demo', [['Product', x.product], ['What it shows', PRODUCTS[x.product]]]) : ''}
     ${x.notes ? `<section><h3>Notes</h3><p>${esc(x.notes)}</p></section>` : ''}
-    ${x.fixed ? '<a href="#marketing-events">See it on Conferences &amp; External Events</a>' : ''}</div>`;
+    ${x.fixed ? '<a href="#marketing-events">See it on Conferences &amp; Events</a>' : ''}</div>`;
 }
 const options = (list, value) => list.map(([v, name]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${name}</option>`).join('');
 
@@ -244,7 +244,7 @@ export function renderCalendar(el, { toast }) {
       ${ui.view === 'month' ? monthHtml(dates, shown) : hoursHtml(dates, shown)}
       ${shown.length || ui.view !== 'month' ? '' : '<p class="cal-empty">Nothing planned this month.</p>'}
       <div class="cal-two">${Object.keys(POSTS).map((type) => postsHtml(type, all.filter((x) => x.type === type))).join('')}</div>
-      <p class="mx-foot">Sample data. Events come from <a href="#marketing-events">Conferences &amp; External Events</a>. What you add or change is kept in this browser only.</p>
+      <p class="mx-foot">Sample data. Events come from <a href="#marketing-events">Conferences &amp; Events</a>. What you add or change is kept in this browser only.</p>
     </div>`;
 
   const redraw = (focus) => { renderCalendar(el, { toast }); if (focus) el.querySelector(focus)?.focus({ preventScroll: true }); };

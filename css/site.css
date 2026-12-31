@@ -267,7 +267,9 @@ details[open] > summary > .ci-caret { transform: rotate(90deg); }
 .mk-growth p { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .mk-growth .up { color: #1d6b43; }
 .mk-growth .down { color: var(--bad-fg); }
-.main .mk-past { margin-top: 22px; }
+.main .mk-purpose { margin-top: 24px; }
+.main .mk-purpose td { white-space: nowrap; }
+.mk-est { display: block; color: var(--muted); font-size: 13px; }
 .main .mk-second { margin-top: 44px; }
 
 /* ---------- Time period buttons and calendar (js/period.js) ---------- */
