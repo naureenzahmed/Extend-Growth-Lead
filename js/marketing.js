@@ -203,16 +203,25 @@ function socialsPart() {
 
 /* ---------- Ad Campaigns ---------- */
 
-// Google Ads campaigns: name, who it is for, a day's budget, what a click costs, clicks per 100 times shown, and its share of the meetings.
+// Ad campaigns: name, platform, and runs, which is the first and last day it runs, in days from today (null is since our first day of
+// data). One that has not started has no numbers yet. Every meeting from an ad on the site was earned by Google Ads, so keep the
+// campaigns on other platforms ahead of today until their meetings are counted too. Then who it is for, a day's budget, what a click costs, clicks per 100 times shown, and its share of the meetings.
 // industries is who it targets, and list is its list in HubSpot. Put the address of each list here once HubSpot is connected.
 const CAMPAIGNS = [
-  { name: 'Document extraction search', aim: 'Teams still typing data in by hand', industries: ['Insurance', 'Logistics', 'Accounting and tax'], list: HUBSPOT, budget: 95, click: 11, rate: 4.1, share: 34 },
-  { name: 'Document parsing API search', aim: 'Engineers building their own pipeline', industries: ['Developer tools', 'Data and AI', 'Fintech'], list: HUBSPOT, budget: 80, click: 12.5, rate: 3.6, share: 26 },
-  { name: 'Extend brand search', aim: 'People already looking for us', industries: ['All industries'], list: HUBSPOT, budget: 25, click: 2.4, rate: 14, share: 22 },
-  { name: 'Partner search', aim: 'Companies that process documents for clients', industries: ['Accounting and tax', 'Legal tech', 'Real estate'], list: HUBSPOT, budget: 40, click: 9, rate: 3.1, share: 11 },
-  { name: 'Website visitors display', aim: 'Companies that visited and left', industries: ['Fintech', 'Healthcare', 'Business software'], list: HUBSPOT, budget: 30, click: 3.2, rate: 0.7, share: 7 },
+  { name: 'Document extraction search', platform: 'Google Ads', runs: [null, 90], aim: 'Teams still typing data in by hand', industries: ['Insurance', 'Logistics', 'Accounting and tax'], list: HUBSPOT, budget: 95, click: 11, rate: 4.1, share: 34 },
+  { name: 'Document parsing API search', platform: 'Google Ads', runs: [-420, 60], aim: 'Engineers building their own pipeline', industries: ['Developer tools', 'Data and AI', 'Fintech'], list: HUBSPOT, budget: 80, click: 12.5, rate: 3.6, share: 26 },
+  { name: 'Extend brand search', platform: 'Google Ads', runs: [null, 180], aim: 'People already looking for us', industries: ['All industries'], list: HUBSPOT, budget: 25, click: 2.4, rate: 14, share: 22 },
+  { name: 'Partner search', platform: 'Google Ads', runs: [-190, -31], aim: 'Companies that process documents for clients', industries: ['Accounting and tax', 'Legal tech', 'Real estate'], list: HUBSPOT, budget: 40, click: 9, rate: 3.1, share: 11 },
+  { name: 'Website visitors display', platform: 'Google Ads', runs: [-110, 31], aim: 'Companies that visited and left', industries: ['Fintech', 'Healthcare', 'Business software'], list: HUBSPOT, budget: 30, click: 3.2, rate: 0.7, share: 7 },
+  { name: 'Operations leaders sponsored posts', platform: 'LinkedIn Ads', runs: [18, 77], aim: 'Operations leaders at companies that handle many documents', industries: ['Insurance', 'Healthcare', 'Logistics'], list: HUBSPOT, budget: 90, click: 13, rate: 0.6, share: 0 },
+  { name: 'Customer story videos', platform: 'Meta Ads', runs: [32, 91], aim: 'Companies that visited our website', industries: ['Real estate', 'Accounting and tax'], list: HUBSPOT, budget: 35, click: 2.8, rate: 1.1, share: 0 },
+  { name: 'Developer launch posts', platform: 'X (Twitter) Ads', runs: [46, 105], aim: 'Engineers building with documents and AI', industries: ['Developer tools', 'Data and AI'], list: HUBSPOT, budget: 40, click: 2.2, rate: 0.9, share: 0 },
 ];
 
+const startOf = (c) => (c.runs[0] === null ? dayNumber(FIRST) : LAST_DAY + c.runs[0]);
+const endOf = (c) => LAST_DAY + c.runs[1];
+const statusOf = (c) => (startOf(c) > LAST_DAY ? 'Not started' : endOf(c) < LAST_DAY ? 'Ended' : 'Running');
+const AD_CHIP = { Running: 'teal', 'Not started': 'grey', Ended: 'grey' };
 let spent;
 const adDays = () => (spent ??= CAMPAIGNS.map((c) => {
   const r = rng(`ads-${c.name}`);
@@ -221,36 +230,38 @@ const adDays = () => (spent ??= CAMPAIGNS.map((c) => {
     const weekend = [0, 6].includes(dateOf(day).getUTCDay());
     const clicks = Math.round((c.budget / c.click) * (weekend ? 0.4 : 1.1) * (0.7 + r() * 0.6));
     return { day, clicks, cost: clicks * c.click * (0.9 + r() * 0.2), shown: Math.round((clicks / c.rate) * 100 * (0.85 + r() * 0.3)) };
-  });
+  }).filter((d) => d.day >= startOf(c) && d.day <= endOf(c));
 }));
 
 export function renderAds(el) {
-  periodPage(el, 'Ad Campaigns', 'marketing-ads', () => {
-    const booked = meetingsFrom('Google Ads').map((m) => ({ ...m, campaign: weighted(rng(`ad-${m.company}`), CAMPAIGNS.map((c) => [c.name, c.share])) }));
+  periodPage(el, 'Ad Campaigns (for future use)', 'marketing-ads', () => {
+    const booked = meetingsFrom('Google Ads').map((m) => ({ ...m, campaign: weighted(rng(`ad-${m.company}`), CAMPAIGNS.filter((c) => m.day >= startOf(c) && m.day <= endOf(c)).map((c) => [c.name, c.share])) }));
     const rows = CAMPAIGNS.map((c, i) => {
       const days = inPeriod(adDays()[i]);
       return { ...c, cost: total(days, (d) => d.cost), clicks: total(days, (d) => d.clicks), shown: total(days, (d) => d.shown), booked: booked.filter((m) => m.campaign === c.name).length };
-    }).sort((a, b) => b.cost - a.cost);
+    }).sort((a, b) => b.cost - a.cost || startOf(a) - startOf(b));
     const all = { name: '<b>Total</b>', aim: '', ...Object.fromEntries(['cost', 'clicks', 'shown', 'booked'].map((k) => [k, total(rows, (c) => c[k])])) };
     const each = (c) => (c.booked ? money(c.cost / c.booked) : 'N/A');
     const met = [...booked].sort((a, b) => b.day - a.day);
     return {
-      csv: () => [`ad-campaigns-${period.range().join('-to-')}.csv`, ['Campaign', 'Aimed at', 'Industry target', 'HubSpot list', 'Spend', 'Times shown', 'Clicks', 'Discovery meetings', 'Cost per meeting'],
-        rows.map((c) => [c.name, c.aim, c.industries.join(', '), c.list, Math.round(c.cost), c.shown, c.clicks, c.booked, c.booked ? Math.round(c.cost / c.booked) : 'N/A'])],
+      csv: () => [`ad-campaigns-${period.range().join('-to-')}.csv`, ['Campaign', 'Platform', 'Status', 'Starts', 'Ends', 'Aimed at', 'Industry target', 'HubSpot list', 'Spend', 'Times shown', 'Clicks', 'Discovery meetings', 'Cost per meeting'],
+        rows.map((c) => [c.name, c.platform, statusOf(c), isoDate(dateOf(startOf(c))), isoDate(dateOf(endOf(c))), c.aim, c.industries.join(', '), c.list, Math.round(c.cost), c.shown, c.clicks, c.booked, c.booked ? Math.round(c.cost / c.booked) : 'N/A'])],
       html: `
     ${stats([
-      ['Spend', money(all.cost), `Across ${CAMPAIGNS.length} Google Ads campaigns`],
+      ['Spend', money(all.cost), `Across ${plural(rows.filter((c) => c.cost).length, 'campaign')}, all on Google Ads. ${rows.filter((c) => statusOf(c) === 'Not started').length} more planned`],
       ['Clicks', int(all.clicks), `${money(all.clicks ? all.cost / all.clicks : 0)} each, on average`],
       ['Discovery meetings earned', int(all.booked), 'Earned by Google Ads'],
       ['Cost per meeting', each(all), all.booked ? 'Spend divided by discovery meetings' : 'No meetings in this period'],
     ])}
     <div class="sq-head"><h2 class="h2">Campaigns</h2><button class="btn" type="button" data-csv>Export CSV</button></div>
-    <p class="section-desc">Who each campaign targets, what it costs, and the meetings it brings in.</p>
+    <p class="section-desc">Where and when each campaign runs, who it targets, what it costs, and the meetings it brings in.</p>
     ${table('Campaign', [...rows, all], [
+      ['Platform', (c) => c.platform || '', 'text'],
+      ['Time period', (c) => (c.runs ? `<span class="mk-list">${datesOf(startOf(c), endOf(c))}</span><br><span class="chip ${AD_CHIP[statusOf(c)]} tiny">${statusOf(c)}</span>` : ''), 'text'],
       ['Aimed at', (c) => c.aim, 'text'],
       ['Industry target', (c) => (c.industries || []).join(', '), 'text'],
       ['HubSpot list', (c) => (c.list ? `<a class="mk-list" href="${c.list}" target="_blank" rel="noopener" aria-label="${c.name} list in HubSpot">Open list ↗</a>` : ''), 'text'],
-      ['Spend', (c) => money(c.cost)],
+      ['Spend', (c) => `${money(c.cost)}${c.runs && statusOf(c) === 'Not started' ? `<span class="mk-est">${money(c.budget)} a day planned</span>` : ''}`],
       ['Times shown', (c) => int(c.shown)],
       ['Clicks', (c) => int(c.clicks)],
       ['Click rate', (c) => (c.shown ? `${((c.clicks / c.shown) * 100).toFixed(1)}%` : 'N/A')],
@@ -258,13 +269,14 @@ export function renderAds(el) {
       ['Cost per meeting', each],
     ])}
     <h2 class="h2 q-h">Companies that booked from an ad</h2>
-    <p class="section-desc">Every discovery meeting Google Ads earned in this period, newest first.</p>
+    <p class="section-desc">Every discovery meeting our ads earned in this period, newest first.</p>
     ${table('Company', met.map((m) => ({ ...m, name: companyLink(m.company) })), [
       ['Campaign', (m) => m.campaign, 'text'],
+      ['Platform', (m) => CAMPAIGNS.find((c) => c.name === m.campaign).platform, 'text'],
       ['Booked on', (m) => fmtDate(dateOf(m.day)), 'text'],
       ['Owner', (m) => ownerOf(m.company, m.book), 'text'],
     ], 'No meetings from ads in this period.')}
-    <p class="mx-foot">Sample data. The meetings are the ones earned by Google Ads on Performance. Spend, clicks, target industries, and which campaign earned each meeting are made up until Google Ads is connected. The list links open HubSpot’s main page until each list is added.</p>`,
+    <p class="mx-foot">Sample data. The meetings are the ones earned by Google Ads on Performance. The campaigns, their platforms and time periods, spend, clicks, target industries, and which campaign earned each meeting are made up until each ad platform is connected. The list links open HubSpot’s main page until each list is added.</p>`,
     };
   });
 }
@@ -569,6 +581,7 @@ function datesOf(from, to) {
   if (from === to) return fmtDate(dateOf(from));
   const [a, b] = [dateOf(from), dateOf(to)];
   const short = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (a.getFullYear() !== b.getFullYear()) return `${fmtDate(a)} – ${fmtDate(b)}`;
   return a.getMonth() === b.getMonth() ? `${short(a)}–${b.getDate()}, ${b.getFullYear()}` : `${short(a)} – ${fmtDate(b)}`;
 }
 const OUTREACH = new Set(['dials', 'emails', 'linkedin']);

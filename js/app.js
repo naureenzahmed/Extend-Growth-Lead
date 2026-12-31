@@ -87,7 +87,7 @@ const MARKETING = {
     icon: '<path d="M4 4h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 18 15h-7l-4.5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 4Z"/><path d="M7 9.5h8"/>',
   },
   ads: {
-    label: 'Ad Campaigns', render: renderAds,
+    label: 'Ad Campaigns (for future use)', render: renderAds,
     icon: '<path d="M3 8.5v5h3.5L16 18V4L6.5 8.5Z"/><path d="M7 13.5 8.5 19M19 9v4"/>',
   },
   events: {

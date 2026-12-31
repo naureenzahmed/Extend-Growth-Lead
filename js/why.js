@@ -134,6 +134,7 @@ const WHY = {
     goal: 'Spend on the ads that book meetings.',
     points: [
       ['Spend, clicks, and meetings for each campaign', 'We see what each meeting costs'],
+      ['The platform and time period of each campaign', 'We know what is running on Google, LinkedIn, Meta, and X, and when'],
       ['Campaigns side by side', 'Budget moves to the best ones'],
       ['The industries and HubSpot list behind each campaign', 'We know exactly who each ad is for'],
       ['The companies that booked from an ad', 'We know who our ads attract'],
