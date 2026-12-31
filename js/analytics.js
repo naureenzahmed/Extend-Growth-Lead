@@ -40,17 +40,19 @@ const EXAMPLES = [
 
 const HELP = 'Try comparing points, replies, activity, engaged accounts, accounts that moved up, lost deals, or Buying Committee coverage with industry, best-fit plan, company size, or stage.';
 
-function understand(text) {
+// groups replaces or adds to the groupings above, for a page where a word means something else.
+function understand(text, own) {
+  const GROUPED = { ...GROUPS, ...own };
   const t = text.toLowerCase();
   if (/\b(trends?|over time|months?|monthly|weeks?|weekly|quarters?|years?|revenue|forecasts?)\b/.test(t)) return null;
   const found = (set) => Object.keys(set).filter((k) => set[k].words.test(t)).sort((x, y) => t.search(set[x].words) - t.search(set[y].words));
-  const metrics = found(METRICS), groups = found(GROUPS);
+  const metrics = found(METRICS), groups = found(GROUPED);
   // Some words, such as "activity", can be either side. A word that can only be one side goes there first.
-  const metric = metrics.find((k) => !GROUPS[k]) || metrics.find((k) => groups.some((g) => g !== k));
+  const metric = metrics.find((k) => !GROUPED[k]) || metrics.find((k) => groups.some((g) => g !== k));
   const only = groups.filter((k) => !METRICS[k]);
   const group = only[0] || groups.find((k) => k !== metric);
   if (!group || (!metric && only.length !== 1)) return null;
-  return { metric: METRICS[metric || 'count'], group: GROUPS[group] };
+  return { metric: METRICS[metric || 'count'], group: GROUPED[group] };
 }
 
 const mean = (xs) => xs.reduce((n, x) => n + x, 0) / xs.length;
@@ -66,12 +68,14 @@ export function correlation(xs, ys) {
 export const strength = (r) => (Math.abs(r) < 0.3 ? 'weak' : Math.abs(r) < 0.6 ? 'moderate' : 'strong');
 
 // Answers one question about the accounts given. Returns { html }.
-export function answer(text, accounts, from) {
-  const asked = understand(text);
-  if (!asked) return { html: `<p>I can’t pull that from this page’s data. ${HELP}</p>` };
+export function answer(text, accounts, from, groups) {
+  const asked = understand(text, groups);
+  if (!asked) return { html: `<p>I can’t pull that from this page’s data. ${groups?.interest ? HELP.replace('or stage.', 'stage, or interest.') : HELP}</p>` };
   if (!accounts.length) return { html: '<p>There are no accounts to compare.</p>' };
   const { metric, group } = asked;
-  const rows = group.list.map((label) => {
+  // Customers can be in an industry that is not on Accounts.
+  const list = group.ordered ? group.list : [...new Set([...group.list, ...accounts.map(group.of)])];
+  const rows = list.map((label) => {
     const inGroup = accounts.filter((a) => group.of(a) === label);
     const value = metric.count ? inGroup.length : inGroup.length ? mean(inGroup.map((a) => Number(metric.of(a)))) * (metric.share ? 100 : 1) : 0;
     return { label, n: inGroup.length, value };
@@ -121,8 +125,8 @@ export function analyticsBox(ui, examples = EXAMPLES) {
     </section>`;
 }
 
-// accounts are the ones to answer from, and from says which those are. reply answers in another way.
-export function bindAnalytics(el, ui, { accounts, from, redraw, reply = (q) => answer(q, accounts, from) }) {
+// accounts are the ones to answer from, and from says which those are. groups are the page's own groupings. reply answers in another way.
+export function bindAnalytics(el, ui, { accounts, from, groups, redraw, reply = (q) => answer(q, accounts, from, groups) }) {
   const box = el.querySelector('.an');
   const input = box.querySelector('textarea');
   const log = box.querySelector('.an-log');

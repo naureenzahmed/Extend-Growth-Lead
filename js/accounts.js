@@ -20,12 +20,12 @@ const BOOKS = {
 const ROLE_NAMES = { dm: 'Decision Maker', buyer: 'Buyer', inf: 'Influencer' };
 const roleKey = (p) => p.slotId.split('-').pop();
 
-const coverage = (a) => committee(a).filter((r) => r.state !== 'gap').length;
+export const coverage = (a) => committee(a).filter((r) => r.state !== 'gap').length;
 
 // Whoever fills a role, a direct match before a fallback, or undefined when it is empty.
 const memberFor = (a, key) => a.people.filter((p) => roleKey(p) === key).sort((x, y) => x.fallback - y.fallback)[0];
 
-const committeePills = (a) => `<span class="committee">${committee(a).map((r) => `<button type="button" class="role ${r.state === 'gap' ? 'gap' : 'filled'}" data-role="${a.id}|${r.key}" aria-haspopup="dialog" title="${r.state === 'gap' ? 'Nobody found yet' : 'See who this is'}">${ROLE_NAMES[r.key]}</button>`).join('')}</span>`;
+export const committeePills = (a) => `<span class="committee">${committee(a).map((r) => `<button type="button" class="role ${r.state === 'gap' ? 'gap' : 'filled'}" data-role="${a.id}|${r.key}" aria-haspopup="dialog" title="${r.state === 'gap' ? 'Nobody found yet' : 'See who this is'}">${ROLE_NAMES[r.key]}</button>`).join('')}</span>`;
 
 const statusSelect = (a, mem) => {
   const now = statusOf(a, mem);
@@ -39,6 +39,25 @@ const cold = (a) => !warm(a);
 // Warm accounts missing someone from their buying committee.
 const gapsOf = (a) => committee(a).filter((r) => r.state === 'gap');
 const needsEnrichment = (a) => warm(a) && gapsOf(a).length > 0;
+
+// The accounts of whoever is signed in, and the four numbers about a list of accounts: [label, value, note]. Also at the top of Mission Control.
+export const myBook = () => ACCOUNTS.filter((a) => a.owner === ME && a.people.length);
+export const bookNumbers = (book, label = BOOKS.mine.count) => [
+  [label, book.length, 'With at least one contact'],
+  ['Aware or above', book.filter(warm).length, 'Scored here, not in HubSpot'],
+  ['Cold leads', book.filter(cold).length, 'Still at the Unaware stage'],
+  ['Warm accounts with information gaps', book.filter(needsEnrichment).length, 'Need enrichment'],
+].map(([name, n, note]) => [name, n.toLocaleString('en-US'), note]);
+
+// Clicking a role in the Buying Committee shows who it is. Also on Mission Control.
+export function bindRoles(el, { mem, toast, redraw }) {
+  el.querySelectorAll('[data-role]').forEach((b) => b.addEventListener('click', () => {
+    const [id, key] = b.dataset.role.split('|');
+    const a = ACCOUNT_BY_ID.get(id);
+    const p = memberFor(a, key);
+    openCommitteeRole(a, ROLE_NAMES[key], p, p === bestContact(a), (act) => runAction(act, a, p, { mem, toast, redraw }));
+  }));
+}
 
 // Every list on this page uses the same table.
 // All Accounts also has the industry, size and owner, since those differ from one account to the next.
@@ -73,7 +92,7 @@ export function goToMyAccounts() {
 export function renderAccounts(el, { search, toast }) {
   const mem = load();
   const view = BOOKS[ui.book];
-  const book = ACCOUNTS.filter((a) => (ui.book === 'all' || a.owner === ME) && a.people.length); // the numbers and analytics use all of it, the filters only change the tables
+  const book = ui.book === 'all' ? ACCOUNTS.filter((a) => a.people.length) : myBook(); // the numbers and analytics use all of it, the filters only change the tables
   const matches = (a) => matchesFilters(a, ui, mem) && matchesSearch(a, search);
   const elsewhere = ui.book === 'mine' && (search || isFiltered(ui)) ? ACCOUNTS.filter((a) => a.people.length && matches(a)).length : 0;
   const noMatch = `No accounts match${elsewhere ? ` in your book. <button type="button" class="link-btn" data-see-all>See ${elsewhere.toLocaleString()} in All Accounts</button>` : '.'}`;
@@ -85,7 +104,6 @@ export function renderAccounts(el, { search, toast }) {
       || coverage(y) - coverage(x)
       || y.points - x.points);
   const coldLeads = ranked.filter(cold);
-  const warmGaps = book.filter(needsEnrichment);
   const snoozedN = book.filter((a) => isSnoozed(mem, a.id)).length;
 
   el.innerHTML = `
@@ -97,10 +115,7 @@ export function renderAccounts(el, { search, toast }) {
     ${analyticsBox(view)}
 
     <div class="stat-row">
-      <div class="stat"><span>${view.count}</span><b>${book.length.toLocaleString()}</b><small>With at least one contact</small></div>
-      <div class="stat"><span>Aware or above</span><b>${book.filter(warm).length}</b><small>Scored here, not in HubSpot</small></div>
-      <div class="stat"><span>Cold leads</span><b>${book.filter(cold).length.toLocaleString()}</b><small>Still at the Unaware stage</small></div>
-      <div class="stat"><span>Warm accounts with information gaps</span><b>${warmGaps.length}</b><small>Need enrichment</small></div>
+      ${bookNumbers(book, view.count).map(([name, n, note]) => `<div class="stat"><span>${name}</span><b>${n}</b><small>${note}</small></div>`).join('')}
     </div>
 
     ${filterBar(ui, { owners: ui.book === 'all' })}
@@ -140,12 +155,7 @@ export function renderAccounts(el, { search, toast }) {
     el.querySelector(`[data-book="${ui.book}"]`).focus();
   }));
   el.querySelectorAll('[data-see-all]').forEach((b) => b.addEventListener('click', () => { ui.book = 'all'; ui.limit = ui.coldLimit = 25; redraw(); el.querySelector('[data-book="all"]').focus(); }));
-  el.querySelectorAll('[data-role]').forEach((b) => b.addEventListener('click', () => {
-    const [id, key] = b.dataset.role.split('|');
-    const a = ACCOUNT_BY_ID.get(id);
-    const p = memberFor(a, key);
-    openCommitteeRole(a, ROLE_NAMES[key], p, p === bestContact(a), (act) => runAction(act, a, p, { mem, toast, redraw }));
-  }));
+  bindRoles(el, { mem, toast, redraw });
   bindFilters(el, ui, { onChange: () => { ui.limit = ui.coldLimit = 25; redraw(); }, rows: ranked, filename: view.file, mem });
   el.querySelectorAll('[data-status]').forEach((s) => s.addEventListener('change', () => {
     const a = ACCOUNT_BY_ID.get(s.dataset.status);
