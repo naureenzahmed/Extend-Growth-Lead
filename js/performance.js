@@ -10,6 +10,7 @@ import { load } from './store.js';
 import { openDeals } from './openDeals.js';
 import { funnelView } from './funnel.js';
 import { leadStepsView } from './leadSteps.js';
+import { renderDataQuality } from './dataQuality.js';
 import { bindTestLog } from './testLog.js';
 
 // The stage charts and GTM team activity cover these days, and each has its own period buttons.
@@ -241,9 +242,14 @@ export function renderPerformance(el) {
     <p class="mx-foot">These are the same companies as in How deals move from stage to stage, by the date each meeting was booked. ${EARLIER} includes the clients in Growth Operations. Implementation calls and reviews with signed clients are not included. A discovery meeting is the first meeting. It and the demo are one stage, First meeting and demo booked, so a company there has both, with the demo a day or two later. A demo is credited to whatever earned the discovery meeting. Signal-led means the account was already above Unaware when its discovery meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot. The Analysis Table only counts discovery meetings, and starts on 1 January 2025.</p>
     </section>
     </div>
+
+    <h2 class="h2 q-h">Data quality</h2>
+    <p class="section-desc">Emails that bounced, duplicates to merge, and records with something missing or wrong, by month or by industry.</p>
+    <div data-quality></div>
   `;
 
   pivot.bind(el);
+  renderDataQuality(el.querySelector('[data-quality]'));
   bindTestLog(el.querySelector('[data-tests]'));
 
   openDeals(load()); // gives the person we talk to at each open deal the title they have on Mission Control

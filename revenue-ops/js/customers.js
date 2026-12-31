@@ -43,6 +43,7 @@ matchGraph();
 
 const COLUMNS = [
   { key: 'company', label: 'Company', type: 'text' },
+  { key: 'owner', label: 'Relationship owner', type: 'text' },
   { key: 'planName', label: 'Pricing', type: 'text' },
   { key: 'topRevenue', label: 'Goal driving the most revenue', type: 'num', money: true },
   { key: 'open', label: 'Workspaces', type: 'num' },
@@ -96,7 +97,7 @@ function tableHtml() {
   const totals = (label, part, cls = '') => {
     const tot = (k) => part.reduce((s, c) => s + c[k], 0);
     return `<tr class="${cls}">
-        <td class="text" colspan="2">${label}</td>
+        <td class="text" colspan="3">${label}</td>
         <td class="num">${money(tot('topRevenue'))}</td>
         <td class="num">${num(tot('open'))}</td>
         <td class="num">${tot('before') ? times(tot('open') / tot('before')) : 'N/A'}</td>
@@ -118,11 +119,16 @@ function tableHtml() {
           </th>`;
         }).join('')}
       </tr></thead>
+      <tbody class="cust-totals">
+        ${Object.entries(PLAN_NAMES).map(([plan, label]) => { const part = list.filter((c) => c.plan === plan); return totals(`${label} · ${part.length}`, part, 'cust-part'); }).join('')}
+        ${totals(`Total · ${list.length === CUSTOMERS.length ? '' : `${list.length} of `}${CUSTOMERS.length} companies`, list)}
+      </tbody>
       <tbody>
         ${list.map((c) => {
           const rev = Math.round((c.current / c.expected) * 100);
           return `<tr>
             <td class="text company">${companyLink(c.company)}</td>
+            <td class="text">${esc(c.owner)}</td>
             <td class="text"><span class="pill">${c.planName}</span></td>
             <td class="num"><button class="champ-btn" type="button" data-company="${esc(c.company)}" data-glow="workspaces" aria-haspopup="dialog" aria-label="${money(c.topRevenue)} from ${esc(c.topGoal.goal.toLowerCase())} workspaces at ${esc(c.company)}">${money(c.topRevenue)}</button><span class="sub-val">${esc(c.topGoal.goal)}, ${num(c.topGoal.count)} of ${num(c.open)} workspaces</span></td>
             <td class="num">${num(c.open)}<span class="sub-val">${c.share}% of its ${c.type === 'partner' ? 'clients' : 'document workflows'}</span></td>
@@ -135,10 +141,6 @@ function tableHtml() {
           </tr>`;
         }).join('') || `<tr><td class="text cf-none" colspan="${COLUMNS.length}">No companies match these filters.</td></tr>`}
       </tbody>
-      <tfoot>
-        ${Object.entries(PLAN_NAMES).map(([plan, label]) => { const part = list.filter((c) => c.plan === plan); return totals(`${label} · ${part.length}`, part, 'cust-part'); }).join('')}
-        ${totals(`Total · ${list.length === CUSTOMERS.length ? '' : `${list.length} of `}${CUSTOMERS.length} companies`, list)}
-      </tfoot>
     </table>`;
 }
 
@@ -169,7 +171,7 @@ export function customersView() {
       <div class="card-head">
         <div>
           <h2>Customers</h2>
-          <p class="sub">The workspaces, growth, revenue, and champion for each customer, with each pricing plan added up separately at the bottom. Current revenue is this year so far, and expected revenue is the full-year forecast, so both totals match the graph above. Customers pay ${PRICE_TEXT}.</p>
+          <p class="sub">The relationship owner, workspaces, growth, revenue, and champion for each customer, with each pricing plan added up separately at the top. Current revenue is this year so far, and expected revenue is the full-year forecast, so both totals match the graph above. Customers pay ${PRICE_TEXT}.</p>
         </div>
         <button type="button" class="btn btn-small" data-clear-all ${COLUMNS.some(isOn) ? '' : 'hidden'}>Clear all filters</button>
       </div>

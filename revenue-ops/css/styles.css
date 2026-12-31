@@ -139,6 +139,9 @@ button { font: inherit; color: inherit; }
 .cust-table .company, .cust-table .nowrap { white-space: nowrap; }
 .cust-table .sub-val { display: block; font-size: 12px; color: var(--faint); }
 .cust-table tfoot td { border-bottom: 0; font-weight: 500; padding-top: 14px; }
+/* The totals, above the rows they add up. */
+.cust-table .cust-totals tr:is(:not(:hover), :hover) td { background: #f5f4f3; font-weight: 500; }
+.cust-table .cust-totals tr:last-child td { border-bottom: 2px solid #d3d0cd; }
 .pill {
   display: inline-block; padding: 2px 10px; border-radius: 6px; font-size: 12px; white-space: nowrap;
   background: #f1f0ef; color: var(--ink);

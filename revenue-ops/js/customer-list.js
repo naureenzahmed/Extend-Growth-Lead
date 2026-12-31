@@ -1,3 +1,5 @@
+import { GTM_LEADS, aeOf } from '../../js/team.js';
+
 // The customers. SAMPLE DATA: the names are placeholders, and everything about them, such as revenue,
 // workspaces, users and dates, is made up. Nobody at them is named, only job titles.
 //
@@ -54,3 +56,6 @@ export const CUSTOMERS = [
 ];
 
 export const PLAN_NAMES = { payg: 'Pay As You Go', growth: 'Growth', enterprise: 'Enterprise' };
+
+// Who looks after each customer: the owner it has on Mission Control and the Timing Engine, and the GTM associate they work with. SAMPLE DATA.
+CUSTOMERS.forEach((x, i) => { x.associate = GTM_LEADS[i % GTM_LEADS.length]; x.owner = aeOf(x.associate); });

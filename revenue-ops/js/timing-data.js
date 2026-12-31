@@ -8,7 +8,7 @@ import { customerDealsAt } from '../../js/missionData.js';
 import { OUTREACH, WON } from '../../js/accountStatus.js';
 import { openDeals } from '../../js/openDeals.js';
 import { companies, roundOf } from '../../js/salesPivot.js';
-import { ACCOUNTS, NO_CONTACT, REPS, fitOf } from '../../js/data.js';
+import { ACCOUNTS, NO_CONTACT, fitOf } from '../../js/data.js';
 import { allDeals } from '../../js/deals.js';
 import { ACCOUNT_EXECUTIVES as PEOPLE, aeOf } from '../../js/team.js';
 import { CUSTOMERS } from './customer-list.js';
@@ -241,9 +241,9 @@ function others() {
 
 // A client in Growth Operations, with the plan and owner it has there.
 const CLIENT_SIZE = { Enterprise: 400, 'Mid-market': 120, Startup: 30 };
-const fromClient = (client, i) => {
-  const rep = REPS[i % REPS.length];
-  return { ...generate(client.company, client.industry, 'customers'), size: CLIENT_SIZE[client.size], client, rep, owner: aeOf(rep) };
+const fromClient = (client) => {
+  const rep = client.associate;
+  return { ...generate(client.company, client.industry, 'customers'), size: CLIENT_SIZE[client.size], client, rep, owner: client.owner };
 };
 
 // Every company on the target list without an open deal, in the tab its status and history there put it in: Customers once it signed,

@@ -10,13 +10,14 @@ import { goToDeals } from './mission.js';
 // Sequencing: who is sending this week, how that has moved, and each rep's weekly run.
 // Every figure is generated sample data until HubSpot and LinkedIn Sales Navigator are connected.
 
-// The owners first, as on Performance, each with everything sent by the GTM associates they work with (from), then the rest of the team.
+// The owners first, as on Performance, each with everything sent by the GTM associates they work with (from), then a few of the rest of the team.
+const OTHERS = 3;
 const TEAM = [
   ...ACCOUNT_EXECUTIVES.map((name) => {
     const from = PEOPLE.filter((p) => aeOf(p.name) === name);
     return { name, from, on: from.some((p) => p.on), noLinkedin: from.every((p) => p.noLinkedin) };
   }),
-  ...PEOPLE.filter((p) => !GTM_LEADS.includes(p.name)),
+  ...PEOPLE.filter((p) => !GTM_LEADS.includes(p.name)).slice(0, OTHERS),
 ];
 const UNASSIGNED = { name: 'Unassigned', email: 0.4, linkedin: 0, unassigned: true };
 const EVERYONE = [...TEAM, UNASSIGNED];

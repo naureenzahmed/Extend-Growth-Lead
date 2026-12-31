@@ -6,6 +6,7 @@ import { whyHtml } from './why.js';
 import { companyLink } from './companyPanel.js';
 import { renderPull } from './pullCompanies.js';
 import { aeOf } from './team.js';
+import { renderDataFixes } from './dataFixes.js';
 
 const TABS = {
   linked: {
@@ -20,7 +21,7 @@ const TABS = {
     desc: 'On the target list with nobody mapped. These take the most work to fill, so they come last.',
   },
 };
-const ui = { tab: 'linked', limit: 50, open: { enrichment: true, sequencing: true } };
+const ui = { tab: 'linked', limit: 50, open: { enrichment: true, sequencing: true, fixes: true } };
 
 const STAGE_PTS = { Hot: 40, Engaged: 30, Aware: 20, Unaware: 0 };
 const priority = (a) => STAGE_PTS[a.stage] + SIZES.indexOf(a.size) * 5 + (a.activity ? 20 : 0);
@@ -48,10 +49,10 @@ function rowsFor(tab, mem, search) {
     .sort((x, y) => SIZES.indexOf(y.size) - SIZES.indexOf(x.size));
 }
 
-// Two collapsible sections. Each draws itself, and stays open or closed while you move around.
+// Three collapsible sections. Each draws itself, and stays open or closed while you move around.
 export function renderEnrichment(el, { search, toast }) {
   const section = (key, title) => `
-    <details class="sec" data-sec="${key}" ${ui.open[key] || (key === 'enrichment' && search) ? 'open' : ''}>
+    <details class="sec" data-sec="${key}" ${ui.open[key] || (key !== 'sequencing' && search) ? 'open' : ''}>
       <summary><span class="caret" aria-hidden="true">▶</span><h2>${title}</h2></summary>
       <div class="sec-body"></div>
     </details>`;
@@ -59,14 +60,16 @@ export function renderEnrichment(el, { search, toast }) {
     <h1>Enrichment and Sequencing</h1>
     ${whyHtml('enrichment')}
     ${section('enrichment', 'Enrichment')}
-    ${section('sequencing', 'Sequencing')}`;
+    ${section('sequencing', 'Sequencing')}
+    ${section('fixes', 'Company data to fix')}`;
   const body = (key) => el.querySelector(`[data-sec="${key}"] .sec-body`);
   body('enrichment').innerHTML = '<div data-part="pull"></div><div data-part="gaps"></div>';
   const [pull, gaps] = body('enrichment').children;
   renderPull(pull, { toast, onAdd: () => drawEnrichment(gaps, { search, toast }) });
   drawEnrichment(gaps, { search, toast });
   renderSequencing(body('sequencing'), { toast });
-  // Remember only what was clicked; a search opens Enrichment just for as long as it lasts.
+  renderDataFixes(body('fixes'), { search, toast, priority, ownerOf });
+  // Remember only what was clicked; a search opens Enrichment and Company data to fix just for as long as it lasts.
   el.querySelectorAll('[data-sec] > summary').forEach((s) => s.addEventListener('click', () => {
     ui.open[s.parentElement.dataset.sec] = !s.parentElement.open;
   }));

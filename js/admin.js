@@ -1,8 +1,5 @@
-import { ACCOUNTS, CONTACTS, NO_CONTACT } from './data.js';
 import { ACCOUNT_EXECUTIVES as REPS } from './team.js';
-import { downloadCsv } from './shared.js';
 import { whyHtml } from './why.js';
-import { rng } from './rng.js';
 import { STACK } from '../revenue-ops/js/assumptions.js';
 
 // What was picked here is kept in this browser.
@@ -13,28 +10,6 @@ try {
   for (const k of Object.keys(ui)) if (s?.[k] && typeof s[k] === 'object') ui[k] = s[k];
 } catch { /* start fresh */ }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catch { /* storage off: lasts this visit only */ } };
-
-function quality() {
-  const pick = (list, every) => list.filter((_, i) => i % every === 0);
-  return [
-    { issue: 'Contact has no job title', rows: pick(CONTACTS, 9).map((c) => [c.name, c.company]) },
-    { issue: 'No contacts associated', rows: NO_CONTACT.map((a) => [a.name, a.domain]) },
-    { issue: 'No usable employee count, so it is counted as 1–10', rows: pick(ACCOUNTS, 13).map((a) => [a.name, a.domain]) },
-    { issue: 'Contact’s job title is a placeholder, such as “null” or “other”', rows: pick(CONTACTS, 41).map((c) => [c.name, c.company]) },
-    { issue: 'No HubSpot owner', rows: pick(ACCOUNTS, 47).map((a) => [a.name, a.domain]) },
-    { issue: 'No usable industry in any of the sources', rows: pick(ACCOUNTS, 89).map((a) => [a.name, a.domain]) },
-    { issue: 'No domain', rows: pick(ACCOUNTS, 500).map((a) => [a.name, '']) },
-    { issue: 'Domain is a personal email provider, so it cannot be matched to a company', rows: pick(ACCOUNTS, 700).map((a) => [a.name, a.domain]) },
-  ];
-}
-
-// How much each issue grew or shrank in the past month. SAMPLE DATA: how many records had it a month ago.
-// These are problems, so fewer is good: going down is green and going up is red.
-function changeOf({ issue, rows }) {
-  const before = Math.max(1, Math.round(rows.length * (0.82 + rng(`quality-${issue}`)() * 0.42)));
-  const pct = Math.round((rows.length / before - 1) * 100);
-  return pct ? `<span class="${pct > 0 ? 'wp-down' : 'wp-up'}">${pct > 0 ? '+' : '−'}${Math.abs(pct)}%</span>` : '<span class="dash">0%</span>';
-}
 
 /* ---------- Senders ---------- */
 // Who can send on each channel. A sender with off: true is not connected, so it cannot send.
@@ -99,30 +74,16 @@ function connectorSection() {
 }
 
 export function renderAdmin(el, { toast }) {
-  const dq = quality().filter((d) => d.rows.length);
   el.innerHTML = `
     <h1>Admin</h1>
     ${whyHtml('admin')}
     ${connectorSection()}
     ${senderSection('linkedin')}
     ${senderSection('email')}
-
-    <h2 class="h2 q-h">Data quality</h2>
-    <p class="section-desc">Green means fewer records have the issue than a month ago, and red means more do. The changes are sample data.</p>
-    <div class="table-wrap">
-      <table class="data ad-quality">
-        <thead><tr><th>Issue</th><th class="r">Records</th><th class="r">Change from past month</th><th></th></tr></thead>
-        <tbody>${dq.map((d, i) => `<tr><td>${d.issue}</td><td class="r">${d.rows.length.toLocaleString()}</td><td class="r">${changeOf(d)}</td><td class="r"><button class="record-btn" type="button" data-dq="${i}">CSV</button></td></tr>`).join('')}</tbody>
-      </table>
-    </div>
   `;
 
   // Draw again after a change, with the keyboard still on the same control.
   const changed = (selector) => { save(); renderAdmin(el, { toast }); el.querySelector(selector)?.focus(); };
-  el.querySelectorAll('[data-dq]').forEach((b) => b.addEventListener('click', () => {
-    const n = Number(b.dataset.dq);
-    downloadCsv(`data-quality-${n + 1}.csv`, ['Record', 'Detail'], dq[n].rows);
-  }));
   el.querySelectorAll('[data-sender]').forEach((s) => s.addEventListener('change', () => {
     const [channel, rep] = s.dataset.sender.split('|');
     ui[channel][rep] = s.value;

@@ -76,6 +76,7 @@ const WHY = {
       ['Mass enrollment by email and LinkedIn', 'More outreach, faster'],
       ['The capacity of each sending account', 'The largest outreach we can run'],
       ['Each rep’s outreach over time, one at a time', 'We see who needs support'],
+      ['Company data that needs fixing, line by line', 'Data we can trust'],
     ],
   },
   performance: {
@@ -86,14 +87,14 @@ const WHY = {
       ['The percentage of deals that move from each stage to the next', 'We fix the biggest drop first'],
       ['A log of tests and results', 'We keep what works and stop what does not'],
       ['GTM activity and who we are meeting', 'We do more of what works'],
+      ['Data quality, duplicates and bounced emails, by month and industry', 'Data we can trust'],
       ['What earned a qualified discovery meeting, and what revenue we were able to add to the forecast with the lead', 'Grow the top of funnel with what works with qualified leads'],
     ],
   },
   admin: {
-    goal: 'Keep our tools connected and our data clean.',
+    goal: 'Keep our tools connected.',
     points: [
       ['Which accounts are linked to what', 'Every tool stays in sync'],
-      ['Data quality and what needs enriching', 'Data we can trust'],
       ['Setup issues flagged', 'We fix outbound problems at the source'],
     ],
   },

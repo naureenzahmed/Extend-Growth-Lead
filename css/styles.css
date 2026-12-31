@@ -403,6 +403,11 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .q-top .seg button { color: var(--text); }
 .q-top .seg button + button { border-left: 1px solid var(--line); }
 .q-top .seg button.on { color: #fff; }
+.dq-table td:first-child { min-width: 260px; }
+.dq-table :is(th, td).r { padding-left: 10px; padding-right: 10px; }
+.dq-table td.r { font-variant-numeric: tabular-nums; }
+.dq-table .record-btn { color: inherit; font-weight: 400; }
+.dq-table .record-btn:hover { text-decoration: underline; }
 .q-key { display: flex; align-items: center; gap: 9px; margin: 0 0 14px; color: var(--muted); font-size: 14px; }
 .q-key i { width: 18px; height: 18px; border: 1px solid var(--line); border-radius: 6px; }
 .q-filters { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin: 4px 0 26px; }
