@@ -13,7 +13,7 @@ import { openIcpList } from './icp.js';
 import { ACCOUNT_EXECUTIVES, aeOf } from './team.js';
 import { everyAccount } from '../revenue-ops/js/timing-data.js';
 
-// The Marketing pages: Online Engagement (socials and landing pages), Ad Campaigns, and Conferences & Events.
+// The Marketing pages: Online Engagement (socials, landing pages, and marketing websites), Ad Campaigns, and Conferences & Events.
 // Post interactions and page visits are the ones in history.js, and meetings are the ones in meetings.js, so
 // they match Performance and the lead profiles.
 // SAMPLE DATA: which post, page or campaign each one belongs to, the ad spend, and every event are made up.
@@ -397,10 +397,90 @@ function landingPart() {
   };
 }
 
-// Both parts on one page, for the same time period.
+/* ---------- Online Engagement: marketing websites ---------- */
+
+// Bo's websites. The addresses and launch dates are real. chance is how likely a company is to visit, for the sample visits.
+// To remove this section, take out websitesPart from renderOnline below and its line in why.js. To add a website, add it here.
+const WEBSITES = [
+  { name: 'Theranos World', url: 'https://www.theranos.world/', about: 'Sit at Elizabeth Holmes’ desk and read the court documents, parsed by Extend', from: '2026-10-08', chance: 0.13 },
+  { name: 'Term Sheet, Please', url: 'https://termsheetplease.com/', about: 'A game about checking founders’ documents and deciding who gets funded', from: '2026-11-10', chance: 0.09 },
+  { name: 'Extend’s 2026 product recap', url: 'https://www.extend.ai/resources/2026', about: 'Our 10 major releases of the year', from: '2026-12-23', chance: 0.04 },
+];
+const WEBSITE_COLORS = Object.fromEntries(WEBSITES.map((w, i) => [w.name, PART_COLORS[i]]));
+const WEBSITE_ACTIONS = [['Explored it', 70], ['Shared it', 12], ['Went on to Extend', 18]];
+
+// SAMPLE DATA: every visit is made up until PostHog is on these websites. They are most visited around their launch, never before it.
+// They are apart from the visits in history.js, so they change no other page.
+let siteVisits;
+const websiteEvents = () => (siteVisits ??= ACCOUNTS.filter((a) => a.people.length).flatMap((account) => WEBSITES.flatMap((w) => {
+  const r = rng(`website-${w.name}-${account.name}`);
+  if (r() >= w.chance) return [];
+  const from = dayNumber(w.from);
+  return Array.from({ length: 1 + Math.floor(r() ** 2 * 4) }, () => {
+    const day = from + Math.floor(r() ** 2 * (LAST_DAY - from + 1));
+    const person = account.people[Math.floor(r() ** 2 * account.people.length)];
+    const stayed = r() < 0.68;
+    return { account, person, site: w.name, day, stayed, did: stayed ? weighted(r, WEBSITE_ACTIONS) : 'Left right away' };
+  });
+})));
+
+// The people behind the visits, the most active first.
+function peopleRows(list) {
+  const by = new Map();
+  for (const e of list) by.set(e.person, [...(by.get(e.person) || []), e]);
+  return [...by].map(([person, events]) => ({ name: person.name, person, account: events[0].account, list: events, last: Math.max(...events.map((e) => e.day)) }))
+    .sort((a, b) => b.list.length - a.list.length || b.last - a.last);
+}
+const sitesOf = (f) => WEBSITES.map((w) => w.name).filter((name) => f.list.some((e) => e.site === name)).join(' · ');
+
+function websitesPart() {
+  const list = inPeriod(websiteEvents());
+  const rows = companyRows(list), people = peopleRows(list);
+  const did = (events, what) => events.filter((e) => e.did === what).length;
+  const stayed = (events) => events.filter((e) => e.stayed).length;
+  return {
+    csv: companyCsv('marketing-websites-companies', rows, 'Visits'),
+    peopleCsv: () => [`marketing-websites-people-${period.range().join('-to-')}.csv`, ['Person', 'Title', 'Company', 'Visits', 'Websites', 'Most recent', 'Owner'],
+      people.map((f) => [f.person.name, f.person.title, f.account.name, f.list.length, sitesOf(f), isoDate(dateOf(f.last)), ownerOf(f.account.name, f.account.owner)])],
+    html: `
+  ${stats([
+    ['Visits', int(list.length), `${plural(people.length, 'person', 'people')} from ${plural(rows.length, 'company', 'companies')} in our accounts`],
+    ['Stayed over 10 seconds', pct(stayed(list), list.length), plural(stayed(list), 'visit')],
+    ['Shared it', int(did(list, 'Shared it')), `${pct(did(list, 'Shared it'), list.length)} of visits`],
+    ['Went on to Extend', int(did(list, 'Went on to Extend')), `${pct(did(list, 'Went on to Extend'), list.length)} of visits`],
+  ])}
+  ${chart(list, 'Website visits', { of: (e) => e.site, colors: WEBSITE_COLORS })}
+  <h2 class="h2 q-h">Websites</h2>
+  <p class="section-desc">The websites that have been made, and what people do on each one.</p>
+  ${table('Website', WEBSITES.map((w) => ({ ...w, name: `<a href="${w.url}" target="_blank" rel="noopener">${w.name} ↗</a>`, list: list.filter((e) => e.site === w.name) })).sort((a, b) => b.list.length - a.list.length), [
+    ['What it is', (w) => w.about, 'text'],
+    ['Launched', (w) => fmtDate(dateOf(dayNumber(w.from))), 'text'],
+    ['Visits', (w) => int(w.list.length)],
+    ['Companies', (w) => int(companiesIn(w.list))],
+    ['Over 10 seconds', (w) => pct(stayed(w.list), w.list.length)],
+    ...WEBSITE_ACTIONS.map(([name]) => [name, (w) => int(did(w.list, name))]),
+  ])}
+  ${companiesSection('websites', 'Companies most engaged with the websites', 'Which companies in our accounts visit them most.', rows, 'Visits', [['Websites', sitesOf, 'text']])}
+  <div class="sq-head"><h2 class="h2">People most engaged with the websites</h2><button class="btn" type="button" data-csv="websitePeople">Export CSV</button></div>
+  <p class="section-desc">Who at those companies visits them most.</p>
+  ${table('Person', people.slice(0, PAGE), [
+    ['Title', (f) => f.person.title, 'text'],
+    ['Company', (f) => companyLink(f.account.name), 'text'],
+    ['Visits', (f) => int(f.list.length)],
+    ['Websites', sitesOf, 'text'],
+    ['Most recent', (f) => fmtDate(dateOf(f.last)), 'text'],
+    ['Owner', (f) => ownerOf(f.account.name, f.account.owner), 'text'],
+  ], 'No people in this period.')}
+  ${people.length > PAGE ? `<p class="mx-foot">Showing the ${PAGE} most active of ${int(people.length)} people. Export the CSV for all of them.</p>` : ''}
+  <p class="mx-foot">Sample data. The websites and their launch dates are real. The visits, companies, and people are made up until PostHog is connected to each website. These visits are not counted under Landing pages or on any other page.</p>`,
+  };
+}
+
+// The three parts on one page, for the same time period.
 export function renderOnline(el) {
   periodPage(el, 'Online Engagement', 'marketing-online', () => {
-    const parts = { socials: socialsPart(), landing: landingPart() };
+    const parts = { socials: socialsPart(), landing: landingPart(), websites: websitesPart() };
+    parts.websitePeople = { csv: parts.websites.peopleCsv };
     return {
       csv: (which) => parts[which].csv(),
       companies: parts.socials.companies,
@@ -410,7 +490,10 @@ export function renderOnline(el) {
     ${parts.socials.html}
     <h2 class="mk-part mk-next">Landing pages</h2>
     <p class="section-desc">What companies in our accounts do on our website.</p>
-    ${parts.landing.html}`,
+    ${parts.landing.html}
+    <h2 class="mk-part mk-next">Marketing websites</h2>
+    <p class="section-desc">These are Bo’s projects. She may have made them out of a personal interest in creating, rather than as a marketing play for the company. This section can be removed or adjusted, depending on the context behind each build.</p>
+    ${parts.websites.html}`,
     };
   });
 }
@@ -546,13 +629,13 @@ function eventStats(list, host) {
   return `<div class="mk-overall">${stats([
     [host === 'Conferences' ? 'Conferences' : 'Events', int(list.length), host ? `${next.length} coming up, ${past.length} already happened` : hosts.join(', ')],
     none ? ['Spend', money(planned), 'Planned, nothing spent yet'] : ['Spend', money(spent), next.length ? `${money(planned)} more planned` : `At ${plural(past.length, 'event')}`],
-    none ? ['Cost per company', next.length ? money(planned / total(next, wanted)) : 'N/A', 'Estimate, from the companies we want to meet'] : ['Cost per company', money(spent / companies), `${plural(companies, 'company', 'companies')} met so far`],
+    none ? ['Cost per potential customer', next.length ? money(planned / total(next, wanted)) : 'N/A', 'Estimate, from the companies we want to meet'] : ['Cost per potential customer', money(spent / companies), `${plural(companies, 'company', 'companies')} met so far`],
     none ? ['ROI', 'N/A', 'Known once an event has happened'] : ['ROI', `${roi > 0 ? '+' : roi < 0 ? '−' : ''}${int(Math.abs(roi))}%`, `${money(value)} in deals from companies we met`],
     none ? others.length ? ['Followed up', usualShare(others.map((e) => e.goal)), 'Estimate, from past events with these goals'] : ['Followed up', next.length ? '0%' : 'N/A', 'None have happened yet'] : ['Followed up', followedShare(met), `${int(met.filter((m) => !m.followed).length)} still waiting to hear from us`],
   ])}</div>`;
 }
 
-// What is coming up, the soonest first, then what has happened, the latest first. The cost per company of what is coming up comes from
+// What is coming up, the soonest first, then what has happened, the latest first. The cost per potential customer of what is coming up comes from
 // the companies we want to meet. Conferences also show our commitment, both costs, and a list to work from.
 function eventTable(events, conferences = false) {
   const list = [...events].sort((a, b) => a.past - b.past || (a.past ? b.day - a.day : a.day - b.day));
@@ -568,7 +651,7 @@ function eventTable(events, conferences = false) {
     ...(conferences ? [['Expected attendance cost', (e) => money(e.attend)], ['Booth cost', (e) => `${money(e.fee)} <span class="mk-est">${e.price}</span>`]] : []),
     ['Companies expected', (e) => (e.roughly ? estimate(int(e.expect)) : int(e.expect))],
     ['Companies met', (e) => (e.past ? int(e.met.length) : e.target ? estimate(int(e.target)) : '<span class="muted">Not yet</span>')],
-    ['Cost per company', (e) => (e.past ? money(e.cost / e.met.length) : estimate(money(e.cost / wanted(e))))],
+    ['Cost per potential customer', (e) => (e.past ? money(e.cost / e.met.length) : estimate(money(e.cost / wanted(e))))],
     ['Followed up', (e) => (e.past ? followedShare(e.met) : conferences ? '0%' : estimate(usualShare([e.goal])))],
     ...(conferences ? [['Target conversations', (e) => `<a class="mk-list" href="${e.list}" target="_blank" rel="noopener" aria-label="Open the target conversation list for ${e.label}">View list ↗</a>`, 'text']] : []),
   ], `No ${conferences ? 'conferences' : 'events'} match these filters.`);
@@ -593,7 +676,7 @@ export function renderEvents(el) {
     ${Object.entries(HOSTS).map(([host, name], i) => { const mine = list.filter((e) => e.host === host); return `
     <h2 class="h2 q-h${i ? ' mk-second' : ''}">${name}</h2>
     ${eventStats(mine, host)}
-    <div class="mk-events">${eventTable(mine, host === 'Conferences')}</div>${host === 'Conferences' ? '<p class="mx-foot">Dates, places and booth prices come from each conference’s website or sponsor brochure, for a small booth. The year next to a price is the year it was published for, and estimate means they do not publish one. The budget is the booth plus tickets and travel. Cost per company is the budget divided by the 50 companies we want to meet.</p>' : ''}`; }).join('')}
+    <div class="mk-events">${eventTable(mine, host === 'Conferences')}</div>${host === 'Conferences' ? '<p class="mx-foot">Dates, places and booth prices come from each conference’s website or sponsor brochure, for a small booth. The year next to a price is the year it was published for, and estimate means they do not publish one. The budget is the booth plus tickets and travel. Cost per potential customer is the budget divided by the 50 companies we want to meet.</p>' : ''}`; }).join('')}
     <h2 class="h2 q-h mk-second">Companies we met</h2>
     <p class="section-desc">The ones nobody has followed up with yet come first.</p>
     <div class="q-filters">

@@ -127,6 +127,7 @@ const WHY = {
       ['Visits to each section and page, and who stays over 10 seconds', 'We fix the pages people leave'],
       ['Sessions to watch in PostHog', 'We see where people get stuck'],
       ['The most engaged companies and high-intent views', 'Sales reaches the most interested first'],
+      ['Marketing websites, which are Bo’s projects', 'They may be for her personal interest in creating, not a marketing play, so this section can be removed or adjusted'],
     ],
   },
   'marketing-ads': {
@@ -144,7 +145,7 @@ const WHY = {
       ['Conferences', 'With our ICP and customer base, where we plan on attending, will be attending, or are exploring it'],
       ['External events', 'Held by others, where we are a host through a partnership or as a co-host'],
       ['Internal events', 'Hosted by us for our ideal customers, for recruiting, or for our users'],
-      ['Spend, cost per company, and ROI', 'We return to the events worth it'],
+      ['Spend, cost per potential customer, and ROI', 'We return to the events worth it'],
     ],
   },
 
