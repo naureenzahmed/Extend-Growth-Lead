@@ -27,6 +27,17 @@ function personGroups(company) {
   }
   return [[`People at ${company}`, here.sort(byName)], [company ? 'Other companies' : 'People at every company', others.sort(byName)]].filter(([, list]) => list.length);
 }
+// The same people listed by title, to find someone when only their title is known.
+function titleGroups(company, person) {
+  const here = [], others = [];
+  for (const p of people()) {
+    if (!p.title) continue;
+    const isHere = company && same(p.company, company);
+    (isHere ? here : others).push({ name: p.title, note: isHere ? p.name : [p.name, p.company].filter(Boolean).join(', '), person: p, on: Boolean(isHere && same(p.name, person)) });
+  }
+  const byTitle = (a, b) => byName(a, b) || byName(a.person, b.person);
+  return [[`Titles at ${company}`, here.sort(byTitle)], [company ? 'Other companies' : 'Titles at every company', others.sort(byTitle)]].filter(([, list]) => list.length);
+}
 // The title of the person with this name: at the company picked, or anywhere when everyone with that name has the same one.
 function titleOf(name, company) {
   if (!name.trim()) return '';
@@ -40,7 +51,7 @@ function titleOf(name, company) {
 export const customerFields = () => `
   ${pickerHtml({ name: 'company', label: 'Company name', list: 'Companies', hint: 'Search or pick a company', below: '<small data-wrong role="alert"></small>' })}
   ${pickerHtml({ name: 'person', label: 'Who is inquiring', list: 'People', hint: 'Search or add a name' })}
-  <label class="q-field">Their title<input class="q-input" name="title" maxlength="80" autocomplete="off" placeholder="Job title" /><small data-from></small></label>`;
+  ${pickerHtml({ name: 'title', label: 'Search by title', list: 'Titles', hint: 'Search or add a title', below: '<small data-from></small>' })}`;
 
 // Asks for a name when nothing new was typed.
 function askName(title, label, who, input, done) {
@@ -60,12 +71,14 @@ export function bindCustomerFields(form, toast) {
   const { company, person, title } = form.elements;
   const from = form.querySelector('[data-from]');
   let ours = ''; // the title we filled in, which goes away again with the name. One they typed stays.
+  let filling = false;
   const setTitle = (text) => {
     if (title.value.trim() && title.value !== ours) return;
     ours = text;
-    title.value = text;
+    filling = true;
+    fillTitle(text);
+    filling = false;
     from.textContent = text ? 'Filled in from our database' : '';
-    title.dispatchEvent(new CustomEvent('input', { bubbles: true, detail: 'ours' }));
   };
 
   const fillCompany = bindPicker(form, {
@@ -103,14 +116,29 @@ export function bindCustomerFields(form, toast) {
       if (typed) add(typed); else askName('Add name', 'Name', 'We remember it with their title, in this browser.', person, add);
     },
   });
-  const look = () => setTitle(titleOf(person.value, company.value));
-  person.addEventListener('input', look);
-  company.addEventListener('input', () => { if (person.value.trim()) look(); });
-  title.addEventListener('input', (e) => { if (e.detail !== 'ours') { ours = ''; from.textContent = ''; } });
   // The title of a name added here is kept with it.
-  title.addEventListener('change', () => {
+  const remember = () => {
     const mem = load();
     const p = mem.addedPeople?.find((x) => same(x.name, person.value) && same(x.company, company.value));
     if (p) { p.title = title.value.trim(); save(mem); }
+  };
+  const fillTitle = bindPicker(form, {
+    name: 'title', addLabel: 'Add title', none: 'No titles match.', more: 'Type a title to find one.', groups: () => titleGroups(company.value.trim(), person.value),
+    keepTyped: () => Boolean(person.value.trim()), // they may be typing the title of the person already filled in
+    // Picking a title picks the person who has it.
+    onPick: ({ person: p }) => {
+      if (!company.value.trim() && p.company) fillCompany(p.company);
+      fillPerson(p.name);
+      ours = p.title;
+    },
+    onAdd: (typed) => {
+      const add = (text) => { fillTitle(text); remember(); };
+      if (typed) add(typed); else askName('Add title', 'Title', 'It goes on this quote.', title, add);
+    },
   });
+  const look = () => setTitle(titleOf(person.value, company.value));
+  person.addEventListener('input', look);
+  company.addEventListener('input', () => { if (person.value.trim()) look(); });
+  title.addEventListener('input', (e) => { if (!filling) { ours = ''; from.textContent = ''; } });
+  title.addEventListener('change', remember);
 }

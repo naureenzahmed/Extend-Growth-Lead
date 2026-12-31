@@ -17,9 +17,10 @@ export const pickerHtml = ({ name, label, list, hint, below = '' }) => `
   </div>`;
 
 // groups() gives [[title, [{ name, note }]]] each time the list opens. onPick(item) is called after one is picked, and onAdd(name) to
-// add one, with an empty name when nothing new was typed. Picking fills in the box and sends its input event, as if it was typed.
+// add one, with an empty name when nothing new was typed.
+// While they type, Enter picks the first match, unless keepTyped() says to leave what they typed. Picking fills in the box and sends its input event, as if it was typed.
 // Returns fill, to do the same from the page.
-export function bindPicker(el, { name, addLabel, none, groups, onPick = () => {}, onAdd }) {
+export function bindPicker(el, { name, addLabel, none, groups, more = 'Type a name to find one.', keepTyped = () => false, onPick = () => {}, onAdd }) {
   const root = el.querySelector(`[data-picker="${name}"]`);
   const input = root.querySelector('input'), menu = root.querySelector('.cp-menu'), list = root.querySelector('.cp-list');
   let options = [];
@@ -42,16 +43,16 @@ export function bindPicker(el, { name, addLabel, none, groups, onPick = () => {}
     const found = all.map(([title, items]) => [title, items.filter((c) => c.name.toLowerCase().includes(q))]).filter(([, items]) => items.length);
     const isNew = clean(search) && !all.some(([, items]) => items.some((c) => same(c.name, clean(search))));
     shown = [];
-    const option = (c) => { shown.push(c); return `<div class="cp-option" role="option" id="cp-${name}-${shown.length}" aria-selected="${same(c.name, input.value)}" data-item="${shown.length - 1}"><b>${esc(c.name)}</b><span>${esc(c.note)}</span></div>`; };
+    const option = (c) => { shown.push(c); return `<div class="cp-option" role="option" id="cp-${name}-${shown.length}" aria-selected="${c.on ?? same(c.name, input.value)}" data-item="${shown.length - 1}"><b>${esc(c.name)}</b><span>${esc(c.note)}</span></div>`; };
     const count = (n) => n.toLocaleString('en-US');
-    list.innerHTML = found.map(([title, items]) => `<div role="group" aria-label="${esc(title)}"><p>${esc(title)} <span>${count(items.length)}</span></p>${items.slice(0, MOST).map(option).join('')}${items.length > MOST ? `<p>${count(items.length - MOST)} more. Type a name to find one.</p>` : ''}</div>`).join('')
+    list.innerHTML = found.map(([title, items]) => `<div role="group" aria-label="${esc(title)}"><p>${esc(title)} <span>${count(items.length)}</span></p>${items.slice(0, MOST).map(option).join('')}${items.length > MOST ? `<p>${count(items.length - MOST)} more. ${more}</p>` : ''}</div>`).join('')
       + (found.length ? '' : `<p>${none}</p>`)
       + `<div class="cp-option add" role="option" id="cp-${name}-add" aria-selected="false" data-add="${isNew ? esc(clean(search)) : ''}">+ ${isNew ? `Add “${esc(clean(search))}”` : addLabel}</div>`;
     options = [...list.querySelectorAll('.cp-option')];
     menu.hidden = false;
     list.scrollTop = 0;
     input.setAttribute('aria-expanded', 'true');
-    mark(q ? 0 : -1);
+    mark(q && !keepTyped() ? 0 : -1);
   };
   const fill = (text) => {
     quiet = true;
@@ -79,6 +80,7 @@ export function bindPicker(el, { name, addLabel, none, groups, onPick = () => {}
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (!menu.hidden && options[at]) choose(options[at]);
+      else close();
     } else if (e.key === 'Escape' && !menu.hidden) { e.preventDefault(); close(); }
   });
   // Pressing the mouse in the list would take the keyboard out of the box, which closes the list before the click.
