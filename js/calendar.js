@@ -27,7 +27,7 @@ const PRODUCTS = {
   'Review Agent': 'Checks results and flags the ones a person should look at',
 };
 const FORMATS = ['Text post', 'Video'];
-const PLATFORMS = ['LinkedIn', 'X', 'YouTube', 'Instagram', 'Facebook'];
+const PLATFORMS = ['LinkedIn', 'X', 'YouTube'];
 const PEOPLE = ['Maya', 'Jordan', 'Priya', 'Ken', 'Theo', 'Sam'];
 const STATUSES = ['Idea', 'Draft', 'Scheduled', 'Done'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
