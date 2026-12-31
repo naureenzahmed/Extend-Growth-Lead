@@ -83,6 +83,16 @@
 .cb-slide .cb-lead { font-size: 1.7cqw; margin: 1.6cqw 0 0; }
 .cb-slide .cb-covers { grid-template-columns: 1fr 1fr; gap: .6cqw 3cqw; font-size: 1.7cqw; margin-top: .8cqw; }
 .cb-slide .cb-covers li::before { top: .75cqw; }
+.cb-slide ul + :is(.cb-steps, .cb-contact) { margin-top: 3cqw; }
+.cb-slide .cb-steps { gap: 3cqw; margin-top: 3cqw; font-size: 1.9cqw; }
+.cb-slide .cb-steps li { padding: 3.4cqw 0 0; }
+.cb-slide .cb-steps li::before { top: .7cqw; right: -3cqw; width: auto; height: .25cqw; background: #a9c4ee; }
+.cb-slide .cb-steps li:last-child::before { right: 0; }
+.cb-slide .cb-steps li::after { width: 1.65cqw; height: 1.65cqw; }
+.cb-slide .cb-steps b { font-size: 2.8cqw; }
+.cb-slide .cb-contact { display: grid; grid-template-columns: 1fr 1fr; gap: 2.6cqw 4cqw; padding-top: 2.6cqw; }
+.cb-slide .cb-contact dt { font-size: 1.7cqw; }
+.cb-slide .cb-contact dd { font-size: 2.4cqw; }
 .cb-slide footer { margin-top: auto; padding-top: 1.4cqw; display: flex; justify-content: space-between; align-items: center; font-size: 1.4cqw; color: #57534e; }
 .cb-slide footer img { height: 2.2cqw; width: auto; }
 .cb-slide.cover { background: #dfeafb; }

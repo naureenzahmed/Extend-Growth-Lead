@@ -10,7 +10,7 @@ import { whyHtml } from './why.js';
 
 // Collateral Builder: a one pager and a short deck for any company, to send or show to a customer.
 // Both start filled in from what we know about the company. They leave out everything internal: scores,
-// signals, notes and deals. The one pager names the owner as the customer's contact. Changes are kept in this browser, separately for each company.
+// signals, notes and deals. Both name the owner as the customer's contact. Changes are kept in this browser, separately for each company.
 
 // What each product does, in the order it is shown.
 const PRODUCTS = {
@@ -159,6 +159,30 @@ const dayText = (iso) => (iso ? fmtDate(new Date(`${iso}T12:00:00`)) : 'Date to 
 const pointsOf = (words) => words.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf(':'); return i < 0 ? ['', x] : [x.slice(0, i), x.slice(i + 1).trim()]; });
 const pointsHtml = (points) => `<ul class="cb-points">${points.map(([name, words]) => `<li>${name ? `<b>${esc(name)}</b>` : ''}${esc(words)}</li>`).join('')}</ul>`;
 
+// The dates and the contact are the same on the one pager and in the deck. They are saved with the one pager.
+const SHARED = [...STEPS.map(([key]) => key), 'contactName', 'contactTitle', 'contactEmail', 'contactPhone', 'slack'];
+const stepsHtml = (d) => `<ol class="cb-steps">${STEPS.map(([key, name, what]) => `<li><time>${dayText(d[key])}</time><b>${name}</b>${what}</li>`).join('')}</ol>`;
+function contactHtml(d) {
+  const lines = [['Name', d.contactName], ['Title', d.contactTitle], ['Email', d.contactEmail], ['Phone number', d.contactPhone], ['Slack channel', d.slack]].filter(([, v]) => v.trim());
+  return lines.length ? `<dl class="cb-contact">${lines.map(([name, v]) => `<div><dt>${name}</dt><dd>${esc(v.trim())}</dd></div>`).join('')}</dl>` : '';
+}
+const dateFields = (d) => `
+          <fieldset class="cb-group"><legend>How we start</legend>
+            <div class="cb-dates">${STEPS.map(([key, name]) => `<label class="q-field">${name}<input class="q-input" type="date" name="${key}" value="${esc(d[key])}" /></label>`).join('')}</div>
+            <small class="cb-wrong" data-order role="alert" hidden>These dates are out of order.</small></fieldset>`;
+const contactFields = (d) => `
+          <fieldset class="cb-group"><legend>Contact information</legend>
+            <div class="cb-two">${text('contactName', 'Name', d.contactName, 60)}${text('contactTitle', 'Title', d.contactTitle, 60)}</div>
+            <div class="cb-two">${text('contactEmail', 'Email', d.contactEmail, 80)}${text('contactPhone', 'Phone number', d.contactPhone, 30)}</div>
+            ${text('slack', 'Slack channel', d.slack, 80)}
+            <small class="cb-wrong" data-slack role="status" hidden>Pay As You Go comes with chat support. A private Slack channel starts on the Growth plan.</small></fieldset>`;
+// Says when the dates are out of order, and when the plan does not come with a Slack channel.
+function checkShared(el, d, plan) {
+  const dates = STEPS.map(([key]) => d[key]).filter(Boolean);
+  el.querySelector('[data-order]').hidden = dates.every((x, i) => !i || x >= dates[i - 1]);
+  el.querySelector('[data-slack]').hidden = !d.slack.trim() || PRICING[plan].includes.some((x) => /slack|dedicated support/i.test(x));
+}
+
 function newPager(f) {
   const owner = f.owner && f.owner !== 'None yet' ? f.owner.split(' + ')[0] : ''; // the first, for a company with two owners
   return {
@@ -177,7 +201,7 @@ function newPager(f) {
 function pagerHtml(d, f) {
   const help = pointsOf(d.help);
   const support = [...(d.slack.trim() ? [['Slack channel', `Message our team directly in ${d.slack.trim()}.`]] : []), ...pointsOf(d.support)];
-  const contact = [['Name', d.contactName], ['Title', d.contactTitle], ['Email', d.contactEmail], ['Phone number', d.contactPhone], ['Slack channel', d.slack]].filter(([, v]) => v.trim());
+  const contact = contactHtml(d);
   return `
   <article class="cb-sheet cb-pager"><div class="cb-in">
     <header>${logo}<span>Prepared for ${d.person ? `${esc(d.person)}<br />` : ''}${esc(ui.company)}<br />${today()}</span></header>
@@ -186,10 +210,10 @@ function pagerHtml(d, f) {
     ${help.length ? `<h3>How Extend can help</h3>${pointsHtml(help)}` : ''}
     ${d.uses.length ? `<h3>What Extend does for you</h3><div class="cb-products">${productsHtml(d, f.docs)}</div>` : ''}
     <h3>How we start</h3>
-    <ol class="cb-steps">${STEPS.map(([key, name, what]) => `<li><time>${dayText(d[key])}</time><b>${name}</b>${what}</li>`).join('')}</ol>
+    ${stepsHtml(d)}
     ${d.price ? `<h3>What it costs</h3>${priceHtml(d)}` : ''}
     ${support.length ? `<h3>How we will support you</h3>${pointsHtml(support)}` : ''}
-    ${contact.length ? `<h3>Contact information</h3><dl class="cb-contact">${contact.map(([name, v]) => `<div><dt>${name}</dt><dd>${esc(v.trim())}</dd></div>`).join('')}</dl>` : ''}
+    ${contact ? `<h3>Contact information</h3>${contact}` : ''}
     <footer><b>Next step</b><p>${esc(d.next)}</p><span>extend.ai</span></footer>
   </div></article>`;
 }
@@ -220,17 +244,11 @@ export function renderPager(el, { toast }) {
           ${text('intro', 'Introduction', d.intro, 240, 4)}
           ${text('help', 'How Extend can help, one on each line', d.help, 400, 5)}
           ${usesField(d.uses)}
-          <fieldset class="cb-group"><legend>How we start</legend>
-            <div class="cb-dates">${STEPS.map(([key, name]) => `<label class="q-field">${name}<input class="q-input" type="date" name="${key}" value="${esc(d[key])}" /></label>`).join('')}</div>
-            <small class="cb-wrong" data-order role="alert" hidden>These dates are out of order.</small></fieldset>
+          ${dateFields(d)}
           <label class="cb-check"><input type="checkbox" name="price" ${d.price ? 'checked' : ''} />Show the price</label>
           ${priceFields(d)}
           ${text('support', 'How we will support you, one on each line', d.support, 320, 4)}
-          <fieldset class="cb-group"><legend>Contact information</legend>
-            <div class="cb-two">${text('contactName', 'Name', d.contactName, 60)}${text('contactTitle', 'Title', d.contactTitle, 60)}</div>
-            <div class="cb-two">${text('contactEmail', 'Email', d.contactEmail, 80)}${text('contactPhone', 'Phone number', d.contactPhone, 30)}</div>
-            ${text('slack', 'Slack channel', d.slack, 80)}
-            <small class="cb-wrong" data-slack role="status" hidden>Pay As You Go comes with chat support. A private Slack channel starts on the Growth plan.</small></fieldset>
+          ${contactFields(d)}
           ${text('next', 'Next step', d.next, 180, 3)}
           ${buttons}
         </form>
@@ -242,19 +260,17 @@ export function renderPager(el, { toast }) {
   const draw = () => {
     view.innerHTML = pagerHtml(d, f);
     fitPage(view);
-    const dates = STEPS.map(([key]) => d[key]).filter(Boolean);
-    el.querySelector('[data-order]').hidden = dates.every((x, i) => !i || x >= dates[i - 1]);
-    el.querySelector('[data-slack]').hidden = !d.slack.trim() || PRICING[d.plan].includes.some((x) => /slack|dedicated support/i.test(x));
+    checkShared(el, d, d.plan);
   };
   const again = (focus) => { renderPager(el, { toast }); el.querySelector(focus)?.focus({ preventScroll: true }); };
   const change = wire(el, 'pager', d, { toast, draw, again, pdf: () => printPages(view.innerHTML, '8.5in 11in', `Extend for ${ui.company} - One pager`) });
-  el.querySelectorAll(['person', 'title', 'intro', 'help', 'support', 'next', 'contactName', 'contactTitle', 'contactEmail', 'contactPhone', 'slack', ...STEPS.map(([key]) => key)].map((n) => `[name=${n}]`).join(', ')).forEach((x) => x.addEventListener('input', () => { d[x.name] = x.value; change(); }));
+  el.querySelectorAll(['person', 'title', 'intro', 'help', 'support', 'next', ...SHARED].map((n) => `[name=${n}]`).join(', ')).forEach((x) => x.addEventListener('input', () => { d[x.name] = x.value; change(); }));
   draw();
   document.fonts.ready.then(() => { if (view.isConnected) fitPage(view); });
 }
 
 /* ---------- Deck Builder ---------- */
-// Each slide has a title and lines you can change. The products and pricing slides also draw what is picked.
+// Each slide has a title and lines you can change. The products, timeline, pricing and contact slides also draw what is picked.
 function newDeck(f) {
   const slide = (id, name, title, lines, on = true) => ({ id, name, title, text: lines.join('\n'), on });
   return {
@@ -265,17 +281,21 @@ function newDeck(f) {
       slide('products', 'What we do', 'What Extend does for you', []),
       slide('demo', 'Your documents', 'See it on your own documents', [`Send us a few of your hardest ${f.docs}`, 'We run them together on a call', 'You see the accuracy on every field']),
       slide('pilot', 'Pilot', 'A short pilot, with a clear goal', ['Choose the document types to start with', 'Agree on the accuracy that counts as a success', 'Compare the results with how you work today']),
+      slide('timeline', 'Timeline', 'How we start', []),
       slide('pricing', 'Pricing', 'What it costs', []),
       slide('security', 'Security', 'Built for sensitive documents', ['EU data residency, on every plan', 'Zero data retention and a BAA for HIPAA, included on Growth and Enterprise', 'SSO, SAML, RBAC, and BYOC or hybrid deployments, on Enterprise'], ['Healthcare', 'Insurance', 'Fintech', 'Lending'].includes(f.industry)),
       slide('next', 'Next steps', 'Next steps', ['Pick the documents for the demo', 'Choose who from your team should join', 'Set a date for the call']),
+      slide('contact', 'Contact information', 'Contact information', []),
     ],
   };
 }
-function slideHtml(s, d, f, n) {
+function slideHtml(s, d, f, n, shared) {
   const lines = s.text.split('\n').map((x) => x.trim()).filter(Boolean);
   const body = s.id === 'cover' ? `<p class="cb-sub">${lines.map(esc).join('<br />')}</p>`
     : (lines.length ? `<ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '')
       + (s.id === 'products' ? `<div class="cb-products">${productsHtml(d, f.docs)}</div>` : '')
+      + (s.id === 'timeline' ? stepsHtml(shared) : '')
+      + (s.id === 'contact' ? contactHtml(shared) : '')
       + (s.id === 'pricing' ? `${priceHtml(d)}<p class="cb-lead">${PRICING[d.plan].lead}:</p><ul class="cb-covers">${PRICING[d.plan].includes.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '');
   return `
   <article class="cb-sheet cb-slide ${s.id === 'cover' ? 'cover' : ''}"><div class="cb-in">
@@ -288,6 +308,12 @@ function slideHtml(s, d, f, n) {
 export function renderDeck(el, { toast }) {
   const f = factsOf(ui.company);
   const d = structuredClone(saved('deck') || newDeck(f));
+  // A deck saved before there was a slide for the timeline or the contact gets it now.
+  for (const [id, after] of [['timeline', 'pilot'], ['contact', 'next']]) {
+    if (!d.slides.some((s) => s.id === id)) d.slides.splice(d.slides.findIndex((s) => s.id === after) + 1, 0, newDeck(f).slides.find((s) => s.id === id));
+  }
+  const shared = { ...newPager(f), ...saved('pager') };
+  ui.slide = Math.min(ui.slide, d.slides.length - 1);
   const pageNumber = (s) => d.slides.filter((x) => x.on).indexOf(s) + 1;
   el.innerHTML = `
     <div class="plg cb">
@@ -301,6 +327,9 @@ export function renderDeck(el, { toast }) {
           <fieldset class="cb-slides"><legend>Slides</legend><ol></ol></fieldset>
           ${usesField(d.uses)}
           ${priceFields(d)}
+          ${dateFields(shared)}
+          ${contactFields(shared)}
+          <small class="muted">The dates and contact are the same on the One Pager for this company, so a change here changes both.</small>
           ${buttons}
         </form>
         <div>
@@ -310,18 +339,19 @@ export function renderDeck(el, { toast }) {
           <div class="plg-detail fb-form cb-edit"></div>
         </div>
       </div>
-      <p class="mx-foot">Sample companies. Scores, signals, notes, and deals are never shown here. Growth and Enterprise prices are our own assumptions, so check them before you present.</p>
+      <p class="mx-foot">Sample companies. Scores, signals, notes, and deals are never shown here. The email and phone number are placeholders, and Growth and Enterprise prices are our own assumptions, so check them before you present.</p>
     </div>`;
 
   const drawSlide = () => {
     const s = d.slides[ui.slide];
     const count = d.slides.filter((x) => x.on).length;
-    el.querySelector('.cb-view').innerHTML = slideHtml(s, d, f, pageNumber(s) || '');
+    el.querySelector('.cb-view').innerHTML = slideHtml(s, d, f, pageNumber(s) || '', shared);
     el.querySelector('.cb-view').classList.toggle('off', !s.on);
     el.querySelector('.cb-nav span').textContent = s.on ? `Slide ${pageNumber(s)} of ${count}` : 'Left out of the deck';
     el.querySelector('[data-go="-1"]').disabled = ui.slide === 0;
     el.querySelector('[data-go="1"]').disabled = ui.slide === d.slides.length - 1;
     el.querySelector('[data-pdf]').disabled = !count;
+    checkShared(el, shared, d.plan);
   };
   const drawList = (focus) => {
     el.querySelector('.cb-slides ol').innerHTML = d.slides.map((s, i) => `
@@ -339,7 +369,8 @@ export function renderDeck(el, { toast }) {
   };
   const again = (focus) => { renderDeck(el, { toast }); el.querySelector(focus)?.focus({ preventScroll: true }); };
   const change = wire(el, 'deck', d, { toast, draw: drawSlide, again,
-    pdf: () => printPages(d.slides.filter((s) => s.on).map((s) => slideHtml(s, d, f, pageNumber(s))).join(''), '13.333in 7.5in', `Extend for ${ui.company} - Deck`) });
+    pdf: () => printPages(d.slides.filter((s) => s.on).map((s) => slideHtml(s, d, f, pageNumber(s), shared)).join(''), '13.333in 7.5in', `Extend for ${ui.company} - Deck`) });
+  el.querySelectorAll(SHARED.map((n) => `[name=${n}]`).join(', ')).forEach((x) => x.addEventListener('input', () => { shared[x.name] = x.value; keep('pager', shared); drawSlide(); }));
   const pick = (i, focus) => { ui.slide = i; drawList(focus); drawSlide(); drawEdit(); };
 
   el.querySelector('.cb-slides').addEventListener('click', ({ target }) => {

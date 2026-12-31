@@ -166,6 +166,7 @@ const WHY = {
     points: [
       ['Slides for their documents and use case', 'The call is about their problem'],
       ['The same prices as the calculator', 'The deck and the quote agree'],
+      ['The same timeline and contact as the One Pager', 'The customer sees one set of dates and one person to ask'],
     ],
   },
 
