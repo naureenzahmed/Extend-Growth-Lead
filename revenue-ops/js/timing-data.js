@@ -10,12 +10,12 @@ import { openDeals } from '../../js/openDeals.js';
 import { companies, roundOf } from '../../js/salesPivot.js';
 import { ACCOUNTS, NO_CONTACT, REPS, fitOf } from '../../js/data.js';
 import { allDeals } from '../../js/deals.js';
-import { aeOf } from '../../js/team.js';
+import { ACCOUNT_EXECUTIVES as PEOPLE, aeOf } from '../../js/team.js';
 import { CUSTOMERS } from './customer-list.js';
 import { load } from '../../js/store.js';
 
-export const PEOPLE = ['Maya', 'Jordan', 'Priya', 'Ken'];
-export const GROWTH = { Maya: 'Theo', Jordan: 'Sam', Priya: 'Ken', Ken: 'Priya' }; // who works with each owner
+export { PEOPLE };
+export const GROWTH = { Maya: 'Theo', Jordan: 'Sam', Priya: 'Ken', Ken: 'Priya', Rohan: 'Theo' }; // who works with each owner
 
 // The signals you can filter by, and what each one means.
 export const SIGNALS = {
@@ -120,7 +120,10 @@ function generate(name, industry, tab) {
   const points = Math.max(usage ? 2 : 0, Math.floor(r() ** 1.5 * (t.most + 1)));
   const { detail, drop } = detailOf(what, r, docsOf(industry));
   const hot = days < 15 && ([SPIKE, API_KEY].includes(what) || (what !== DROP && points >= t.most * 0.6));
-  return row(name, stage, tab === 'plg' ? '' : pick(PEOPLE), days, points, hot, what, detail, industry, tab === 'yc' ? 2 + Math.floor(r() * 20) : 20 + Math.floor(r() ** 2 * 600), { drop });
+  // Rohan has one in five, and the other owners share the rest.
+  const others = PEOPLE.filter((p) => p !== 'Rohan'), first = pick(others);
+  const owner = rng(`owner-${name}`)() < 0.2 ? 'Rohan' : first;
+  return row(name, stage, tab === 'plg' ? '' : owner, days, points, hot, what, detail, industry, tab === 'yc' ? 2 + Math.floor(r() * 20) : 20 + Math.floor(r() ** 2 * 600), { drop });
 }
 
 // Fills in what follows from the rest: earlier signals, which way usage is going, and the order.

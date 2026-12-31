@@ -1,3 +1,4 @@
+import { ACCOUNT_EXECUTIVES } from './team.js';
 import { SIZES, STAGES, TODAY, bestContact, fmtDate, isoDate } from './data.js';
 import { ONBOARDING, STATUSES, WON } from './accountStatus.js';
 import { OPEN_STATUSES, STUCK_DAYS, WEEK, daysBack, moveOf, movedThisWeek } from './deals.js';
@@ -31,7 +32,6 @@ const STALE_DAYS = 14; // two weeks without anything moving, and the deal is fla
 const PAGE = 25;
 const TESTED = 25; // from here on, the testing score is highlighted
 
-const OWNERS = ['Maya', 'Jordan', 'Priya', 'Ken'];
 const CONTRACTS = Object.keys(PLAN_NAMES);
 const DOT = { 'Demo meeting': 'amber', 'Created account': 'amber', 'API key generated': 'amber', 'Pricing negotiations': 'purple', 'Commitment to pay': 'purple', [ONBOARDING]: 'green' };
 // Renewals are with customers, so theirs can also be at the last stage. The other tabs only have open stages.
@@ -264,7 +264,7 @@ export function renderMission(el, { search, toast }) {
         ${Object.entries(FLAGS).map(([k, [name, test]]) => `<button type="button" class="plg-pill ${ui.flag === k ? 'on' : ''}" data-flag="${k}" aria-pressed="${ui.flag === k}">${matching.filter(test).length} ${name}</button>`).join('')}</div>
       <div class="mc-filters">
         ${sales ? dropdown('pipeline', 'Pipeline status', [['', 'All open deals'], ...Object.entries(PIPELINE)], ui.pipeline, ui.pipeline) : ''}
-        ${menu('owner', 'Owner', 'All owners', OWNERS)}
+        ${menu('owner', 'Owner', 'All owners', ACCOUNT_EXECUTIVES)}
         ${menu('stage', 'Stage', 'All stages', stagesOf(ui.tab))}
         ${dropdown('contract', 'Forecast: contract type', [['', 'All contract types'], ...CONTRACTS.map((k) => [k, PLAN_NAMES[k]])], ui.contract, ui.contract)}
         ${menu('size', 'Forecast: ACV size', 'All ACV sizes', ACV_SIZES.map(([name]) => name))}

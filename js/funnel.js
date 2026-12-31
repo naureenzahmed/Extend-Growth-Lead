@@ -34,7 +34,7 @@ export function stageMoves(leads, mem) {
 export const pct = (v) => `${Math.round(v * 100)}%`;
 export const int = (v) => v.toLocaleString('en-US');
 
-// The deal stages, from Active engagement on. MQL and SQL have their own section (leadSteps.js).
+// The deal stages, from Active engagement on. What comes before is in Marketing signals and Buying signals (leadSteps.js).
 export function funnelView(leads, mem) {
   const rows = stageMoves(leads, mem).slice(at(FIRST));
   const rated = rows.filter((r) => r.rate !== null);

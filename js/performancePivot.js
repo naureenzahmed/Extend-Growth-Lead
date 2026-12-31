@@ -1,5 +1,5 @@
 import { PLAN_LIST, fitOf } from './data.js';
-import { PERFORMERS, performerOf } from './team.js';
+import { ACCOUNT_EXECUTIVES, aeOf } from './team.js';
 import { FIRST, LAST, history } from './history.js';
 import { load } from './store.js';
 import { STATUSES, ODDS, statusOf } from './accountStatus.js';
@@ -55,7 +55,7 @@ function between(rows, [from, to], mem) {
 // for warm and cold the accounts reached out to at all, counted once per stretch.
 const OUTREACH = new Set(['dials', 'emails', 'linkedin']);
 function teamActivity(rows, act, stretches) {
-  const counts = stretches.map(() => PERFORMERS.map(() => 0));
+  const counts = stretches.map(() => ACCOUNT_EXECUTIVES.map(() => 0));
   const at = new Map();
   stretches.forEach(([from, to], i) => { for (let d = dayNumber(from); d <= dayNumber(to); d++) at.set(d, i); });
   const touched = act === 'warm' || act === 'cold';
@@ -63,7 +63,7 @@ function teamActivity(rows, act, stretches) {
     if (touched && (stage !== 'Unaware') !== (act === 'warm')) continue;
     let hits = events.filter((e) => at.has(e.day) && (touched ? OUTREACH.has(e.what) : e.what === act)).map((e) => at.get(e.day));
     if (touched) hits = new Set(hits);
-    for (const i of hits) counts[i][PERFORMERS.indexOf(lead)] += 1;
+    for (const i of hits) counts[i][ACCOUNT_EXECUTIVES.indexOf(lead)] += 1;
   }
   return counts;
 }
@@ -88,7 +88,7 @@ function updateSaved() {
 
 export function createPerformancePivot() {
   updateSaved();
-  const rows = history().map((h) => ({ ...h, lead: performerOf(h.lead) }));
+  const rows = history().map((h) => ({ ...h, lead: aeOf(h.lead) }));
   const period = createPeriod({ storeKey: 'gtm-ops-performance-period', today: LAST, first: FIRST, start: 'd30' });
   const recordsKey = () => JSON.stringify([period.range(), load().status]);
   let shown = { key: null, records: [] };
@@ -107,7 +107,7 @@ export function createPerformancePivot() {
       ...Object.fromEntries(Object.entries(BANDS).map(([k, b]) => [`${k}Band`, { label: b.label, order: b.bands.map(([name]) => name) }])),
       status: { label: 'Status', order: [...STATUSES, NO_STATUS] },
       offering: { label: 'Best-fit plan', order: PLAN_LIST },
-      lead: { label: 'Team member', order: PERFORMERS },
+      lead: { label: 'Team member', order: ACCOUNT_EXECUTIVES },
     },
     measures: {
       ...Object.fromEntries(Object.entries(VALUES).map(([k, label]) => [k, { label, format: 'number', aggs }])),

@@ -81,7 +81,7 @@ const WHY = {
     goal: 'Know if our strategy is working.',
     points: [
       ['Every stage from MQL to expected revenue', 'We see where deals stall'],
-      ['What each MQL interacted with, and every small step for an SQL', 'We know what brings in leads and where they stall'],
+      ['Marketing signals and buying signals', 'We know what brings in leads and who is ready to buy'],
       ['The percentage of deals that move from each stage to the next', 'We fix the biggest drop first'],
       ['A log of tests and results', 'We keep what works and stop what does not'],
       ['GTM activity and who we are meeting', 'We do more of what works'],

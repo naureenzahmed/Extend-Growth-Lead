@@ -1,5 +1,5 @@
 import { ACCOUNTS, TODAY, isoDate } from './data.js';
-import { PERFORMERS, performerOf } from './team.js';
+import { ACCOUNT_EXECUTIVES, aeOf } from './team.js';
 import { downloadCsv } from './shared.js';
 import { whyHtml } from './why.js';
 import { rng } from './rng.js';
@@ -24,14 +24,14 @@ const ui = { book: '', act: 'emails', source: '', meeting: 'discovery' };
 const ACTIVITY = { emails: 'Email sequences', linkedin: 'LinkedIn sequences', warm: 'Warm accounts touched', cold: 'Cold accounts touched' };
 // One colour per person, in fixed order (validated: CVD and normal-vision separation pass on white).
 const REP_COLORS = ['#4f8fdb', '#d9711e', '#4fa77a', '#d9a343', '#d98fa0', '#1f4e96', '#9a8ad8'];
-const repColor = (rep) => REP_COLORS[PERFORMERS.indexOf(rep) % REP_COLORS.length];
+const repColor = (rep) => REP_COLORS[ACCOUNT_EXECUTIVES.indexOf(rep) % REP_COLORS.length];
 
 // The bars and their table, for the activity and period picked.
 function drawTeam(el) {
   const { per, list } = bars(teamPeriod.range());
-  const reps = ui.book ? [ui.book] : PERFORMERS;
+  const reps = ui.book ? [ui.book] : ACCOUNT_EXECUTIVES;
   const counts = pivot.teamActivity(ui.act, list.map((b) => b.range));
-  const cols = list.map((b, i) => ({ label: b.label, values: reps.map((r) => counts[i][PERFORMERS.indexOf(r)]) }));
+  const cols = list.map((b, i) => ({ label: b.label, values: reps.map((r) => counts[i][ACCOUNT_EXECUTIVES.indexOf(r)]) }));
   stackedBars(el.querySelector('[data-bars]'), cols, reps, `${ACTIVITY[ui.act]} by ${per.toLowerCase()}`);
   el.querySelector('[data-bars-table]').innerHTML = `<table class="data"><thead><tr><th>${per}</th>${reps.map((r) => `<th class="r">${r}</th>`).join('')}<th class="r">Total</th></tr></thead>
     <tbody>${cols.map((c) => `<tr><td>${c.label}</td>${c.values.map((v) => `<td class="r">${v}</td>`).join('')}<td class="r">${c.values.reduce((a, b) => a + b, 0)}</td></tr>`).join('')}</tbody></table>`;
@@ -146,7 +146,7 @@ let pivot;
 
 export function renderPerformance(el) {
   pivot ||= createPerformancePivot();
-  const book = ACCOUNTS.filter((a) => !ui.book || performerOf(a.owner) === ui.book);
+  const book = ACCOUNTS.filter((a) => !ui.book || aeOf(a.owner) === ui.book);
   const bookKey = ui.book || 'all';
 
   const stages = stageHistory(book, bookKey);
@@ -156,8 +156,8 @@ export function renderPerformance(el) {
     ${whyHtml('performance')}
     ${pivot.view()}
 
-    <h2 class="h2 q-h">MQL and SQL</h2>
-    <p class="section-desc">What brings companies to us, and each small step between a qualified lead and a first meeting.</p>
+    <h2 class="h2 q-h">Marketing signals</h2>
+    <p class="section-desc">What companies did with us before they became a marketing qualified lead (MQL), and how many moved on to a sales qualified lead (SQL).</p>
     ${leadStepsView(pivot.leads, load())}
 
     <h2 class="h2 q-h">How deals move from stage to stage</h2>
@@ -174,7 +174,7 @@ export function renderPerformance(el) {
       ${period.view()}
       <div class="q-filters">
         <label class="q-filter"><span>Book</span>
-          <select class="select small-sq" data-f="book"><option value="">Everyone</option>${PERFORMERS.map((r) => `<option ${r === ui.book ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+          <select class="select small-sq" data-f="book"><option value="">Everyone</option>${ACCOUNT_EXECUTIVES.map((r) => `<option ${r === ui.book ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
       </div>
       <div data-stages></div>
     </section>

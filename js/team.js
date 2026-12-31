@@ -26,13 +26,10 @@ export const TEAM = [
 // Each name must be spelled the same as in the list above.
 export const GTM_LEADS = ['GTM Associate 1', 'GTM Associate 2', 'GTM Associate 3', 'GTM Associate 4', 'GTM Associate 5', 'GTM Associate 6', 'GTM Associate 7'];
 
-// The account executive each GTM associate works with. Mission Control and the Timing Engine show the account executive
-// who owns a deal, and other pages the GTM associate, so filtering by either finds the same deals.
-export const ACCOUNT_EXECUTIVES = ['Maya', 'Jordan', 'Priya', 'Ken'];
-export const aeOf = (associate) => ACCOUNT_EXECUTIVES[GTM_LEADS.indexOf(associate) % ACCOUNT_EXECUTIVES.length];
-export const associateOf = (ae) => GTM_LEADS[ACCOUNT_EXECUTIVES.indexOf(ae)];
-
-// The people on the Performance page: the owners in Mission Control, and Rohan. Each has the accounts of one or two GTM associates.
-// They are the same owners as in Mission Control, except that Rohan has the accounts of the fifth, whose deals Maya owns there.
-export const PERFORMERS = [...ACCOUNT_EXECUTIVES, 'Rohan'];
-export const performerOf = (associate) => (GTM_LEADS.indexOf(associate) === 4 ? 'Rohan' : aeOf(associate));
+// The account executive each GTM associate works with. Mission Control, the Timing Engine and Performance show the account
+// executive who owns a deal, and other pages the GTM associate, so filtering by either finds the same deals. The first five
+// associates have one each, and the last two work with Jordan and Priya.
+export const ACCOUNT_EXECUTIVES = ['Maya', 'Jordan', 'Priya', 'Ken', 'Rohan'];
+const WORKS_WITH = ['Maya', 'Jordan', 'Priya', 'Ken', 'Rohan', 'Jordan', 'Priya'];
+export const aeOf = (associate) => WORKS_WITH[GTM_LEADS.indexOf(associate)];
+export const associateOf = (ae) => GTM_LEADS[WORKS_WITH.indexOf(ae)];
