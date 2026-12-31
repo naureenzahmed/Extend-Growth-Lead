@@ -1,12 +1,12 @@
 import { ACCOUNTS, TODAY, isoDate } from './data.js';
-import { SIGNED, WON } from './accountStatus.js';
-import { allDeals } from './deals.js';
+import { SIGNED, WON, statusOf } from './accountStatus.js';
+import { allDeals, yearlyPrice } from './deals.js';
 import { history } from './history.js';
-import { allMeetings, pathOf } from './meetings.js';
+import { allMeetings, lostAt, pathOf } from './meetings.js';
 import { dayNumber } from './period.js';
 import { SIGNUPS } from './plgData.js';
 import { rng } from './rng.js';
-import { OUTBOUND } from './salesPivot.js';
+import { OUTBOUND, companies } from './salesPivot.js';
 import { dateOf } from './accountPage.js';
 import { localIso } from './queueDialogs.js';
 import { load } from './store.js';
@@ -18,6 +18,7 @@ import { load } from './store.js';
 //   demos      first meetings a company asked for, instead of one we earned with our own outreach
 //   customers  the closed won deals on Mission Control, and the clients in Growth Operations
 //   pipeline   the first-year value of the deals on Mission Control, on the day each one started
+//   lost       the same for past deals that were lost since, so earlier quarters are not missing them
 // Everything is { company, day, marketing }, where marketing is false when our own calls, emails or LinkedIn messages earned it.
 export const LAST_DAY = dayNumber(isoDate(TODAY));
 const fromMarketing = (source) => !OUTBOUND.includes(source);
@@ -45,6 +46,12 @@ export function demand() {
       ...allMeetings(mem).filter((m) => m.type === 'discovery' && !m.account).map((m) => ({ company: m.company, day: pathOf('Onboarding', m.last, m.company).dayOf(SIGNED), marketing: fromMarketing(m.source) })),
     ],
     pipeline: deals.map((d) => ({ company: d.company, day: d.path.days[0], value: d.value, marketing: fromMarketing(d.path.source) })),
+    lost: ACCOUNTS.flatMap((a, i) => {
+      const past = a.history && !statusOf(a, mem) && lostAt(a);
+      if (!past) return [];
+      const { source, days } = pathOf(past.stage, past.day, a.name);
+      return [{ company: a.name, day: days[0], value: Math.round(yearlyPrice(a, companies()[i])), marketing: fromMarketing(source) }];
+    }),
   };
 }
 

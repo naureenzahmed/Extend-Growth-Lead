@@ -39,6 +39,15 @@ function upTo(stage, day, lead) {
   return [['discovery', first], ['demo', first + 1 + Math.floor(r() * 2)]].filter(([, d]) => d <= LAST).map(([type, d]) => ({ ...lead, type, day: d, si, source, last: day }));
 }
 
+// The furthest stage a lost deal reached, and the day it got there. Null when it never got that far.
+export function lostAt(a) {
+  const stage = pastStage(a);
+  if (!STATUSES.includes(stage)) return null;
+  const r = rng(`closed-${a.name}`);
+  const closed = a.history.lostDate ? dayNumber(isoDate(new Date(a.history.lostDate))) : LAST - 30 - Math.floor(r() * 610);
+  return { stage, day: closed - 5 - Math.floor(r() * 20) };
+}
+
 // mem is what this browser remembers, so a status picked on Mission Control counts here too.
 let cache = { key: null, list: [] };
 export function allMeetings(mem) {
@@ -50,11 +59,8 @@ export function allMeetings(mem) {
     const status = statusOf(a, mem);
     if (status) return upTo(status, LAST - deals.get(a).days, lead);
     if (!a.history) return [];
-    const stage = pastStage(a);
-    if (!STATUSES.includes(stage)) return [];
-    const r = rng(`closed-${a.name}`);
-    const closed = a.history.lostDate ? dayNumber(isoDate(new Date(a.history.lostDate))) : LAST - 30 - Math.floor(r() * 610);
-    return upTo(stage, closed - 5 - Math.floor(r() * 20), lead);
+    const past = lostAt(a);
+    return past ? upTo(past.stage, past.day, lead) : [];
   });
   // The clients in Growth Operations went through every stage before they started.
   for (const c of CUSTOMERS) list.push(...upTo(STATUSES[STATUSES.length - 1], dayNumber(c.startDate) - 14, { company: c.company, account: null, book: '' }));

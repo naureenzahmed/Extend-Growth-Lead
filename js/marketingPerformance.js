@@ -14,6 +14,8 @@ import { everyAccount } from '../revenue-ops/js/timing-data.js';
 // ASSUMPTION: the goals of a quarter. Edit them here.
 const GOALS = { customers: 8, pipeline: 3000000 };
 
+const STEPS = 6; // how many months the charts of the goals show, with this one last
+
 const dayOf = (y, m, d) => dayNumber(localIso(new Date(y, m, d)));
 const dateAt = (day) => new Date(day * 864e5 + 432e5);
 const short = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -59,8 +61,13 @@ function snapshot() {
       { key: 'customers', name: 'New customers', target: `${GOALS.customers} new customers target`, now: quarter.customers.length, goal: GOALS.customers, unit: '', ends: ['0', String(GOALS.customers)], more: ` · ${ours(quarter.customers).length} from marketing` },
       { key: 'pipeline', name: 'Marketing-generated sales pipeline', target: `$${GOALS.pipeline / 1e6}M target`, now: total(quarter.pipeline), goal: GOALS.pipeline, unit: '$', ends: ['$0', `$${GOALS.pipeline / 1e6}M`], more: ` · ${quarter.pipeline.length} deals` },
     ],
-    // The months of this quarter, each with everything since the quarter started.
-    steps: [0, 1, 2].map((i) => { const month = monthAt(i - (TODAY.getMonth() % 3)); return { ...month, customers: between(lists.customers, first, month.to).length, pipeline: total(between(lists.pipeline, first, month.to)) }; }),
+    // The last months, each with everything since its own quarter started. Earlier quarters also count the deals lost since.
+    // This quarter only has the ones on Mission Control.
+    steps: Array.from({ length: STEPS }, (_, i) => {
+      const month = monthAt(i - STEPS + 1), date = dateAt(month.from), start = quarterStart(date), now = start === first;
+      const since = (from) => ({ customers: between(lists.customers, from, month.to).length, pipeline: total(between(now ? lists.pipeline : [...lists.pipeline, ...ours(d.lost)], from, month.to)) });
+      return { ...month, ...since(start), added: since(month.from), now, quarter: `Q${Math.floor(date.getMonth() / 3) + 1}` };
+    }),
     sources: HEARD.map((name) => ({ name, signups: heard(quarter.signups, name), demos: heard(quarter.demos, name), diff: heard(week.signups, name).length - heard(before.signups, name).length })),
   };
 }
@@ -98,19 +105,20 @@ const goalHtml = (g, i, elapsed) => {
       <div class="mp-ends"><span>${g.ends[0]}</span><span class="mp-mark" style="left:${Math.min(80, Math.max(20, elapsed))}%">Quarter elapsed ${elapsed}%</span><span>${g.ends[1]}</span></div>
     </article>`;
 };
-// One chart of columns: { label, value, text, note, tone }, where a value of null is still to come. line is a goal to draw across it.
-const columns = (list, line) => {
-  const top = Math.max(1, line?.value || 0, ...list.map((c) => c.value || 0));
-  return `<div class="mp-cols">${line ? `<div class="mp-goal" style="bottom:${(line.value / top) * 100}%"><span>${line.text}</span></div>` : ''}${list.map((c) => `
-      <div class="mp-col">${c.value === null ? '' : `<b>${c.text}</b><i class="mp-rise" style="height:${(c.value / top) * 100}%"></i>`}</div>`).join('')}</div>
-    <div class="mp-names">${list.map((c) => `<div><span>${c.label}</span><small class="${c.tone || ''}">${c.note}</small></div>`).join('')}</div>`;
-};
-// A goal, building up over the quarter, with what each month added.
+// A goal, building up over each quarter, with what every month added. The goal is only drawn across the quarter it is for.
 const goalSteps = (g, steps) => {
   const show = g.unit ? brief : int;
+  const top = Math.max(1, g.goal, ...steps.map((s) => s[g.key]));
+  const quarters = [...new Set(steps.map((s) => s.quarter))].map((name) => steps.filter((s) => s.quarter === name));
   return `
-    <article class="mp-card"><header><h3>${g.name}</h3><span>Total since the quarter started</span></header>
-      ${columns(steps.map((s, i) => ({ label: s.name, value: s.future ? null : s[g.key], text: show(s[g.key]), note: s.future ? 'To come' : `+${show(s[g.key] - (i ? steps[i - 1][g.key] : 0))}${s.soFar ? ' so far' : ''}`, tone: '' })), { value: g.goal, text: `Goal ${g.unit}${g.unit ? `${g.goal / 1e6}M` : g.goal}` })}
+    <article class="mp-card"><header><h3>${g.name}</h3><span>Past ${steps.length} months \u00b7 total since each quarter started</span></header>
+      <div class="mp-quarters">${quarters.map((months) => `
+        <div class="mp-quarter" style="flex:${months.length}">
+          <div class="mp-cols">${months[0].now ? `<div class="mp-goal" style="bottom:${(g.goal / top) * 100}%"><span>${months[0].quarter} goal ${g.unit}${g.unit ? `${g.goal / 1e6}M` : g.goal}</span></div>` : ''}${months.map((s) => `
+            <div class="mp-col"><b>${show(s[g.key])}</b><i class="mp-rise" style="height:${(s[g.key] / top) * 100}%"></i></div>`).join('')}</div>
+          <div class="mp-names">${months.map((s) => `<div><span>${s.name}</span><small>+${show(s.added[g.key])}${s.soFar ? ' so far' : ''}</small></div>`).join('')}</div>
+          <p>${months[0].quarter}</p>
+        </div>`).join('')}</div>
     </article>`;
 };
 
@@ -278,7 +286,7 @@ export function renderMarketingPerformance(el, { toast, from }) {
             <tr class="mp-total"><th scope="row">Total</th><td>${opens('signups', 'All', quarter.signups.length)}<small>${good(quarter.signups)} qualified</small></td><td class="mp-wide"></td>${change(sources.reduce((n, x) => n + x.diff, 0))}<td>${opens('demos', 'All', quarter.demos.length)}</td></tr></tbody>
         </table></div>
       </article>
-      <p class="mx-foot">Sample data, as of ${TODAY.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Every number is counted from the same accounts and deals as Sales Operations. New customers are the closed won deals on Mission Control, whoever earned them. Pipeline is the first-year value of the deals there that marketing earned and that started this quarter. API keys and demo requests leave out the ones our own calls, emails, and LinkedIn messages earned. Each signup and API key is on record for about the last 100 days; the months before that on the 12-month chart are made-up totals.</p>
+      <p class="mx-foot">Sample data, as of ${TODAY.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Every number is counted from the same accounts and deals as Sales Operations. New customers are the closed won deals on Mission Control, whoever earned them. Pipeline is the first-year value of the deals there that marketing earned and that started this quarter. Earlier quarters on the 6-month chart also count deals that were lost since. API keys and demo requests leave out the ones our own calls, emails, and LinkedIn messages earned. Each signup and API key is on record for about the last 100 days; the months before that on the 12-month chart are made-up totals.</p>
     </div>`;
 
   drawYear(el.querySelector('.mp-year'), year12);

@@ -63,6 +63,10 @@
 .mp-col i { flex: 0 1 auto; width: min(56px, 60%); min-height: 2px; border-radius: 4px 4px 0 0; background: var(--mp-fill); }
 .mp-goal { position: absolute; left: 0; right: 0; border-top: 2px dashed #a6a09b; }
 .mp-goal span { position: absolute; left: 0; bottom: 5px; font-size: 14px; color: var(--muted); }
+.mp-quarters { display: flex; gap: 20px; }
+.mp-quarter { min-width: 0; }
+.mp-quarter + .mp-quarter { border-left: 1px solid var(--line); padding-left: 20px; }
+.mp-quarter p { margin: 10px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
 .mp-names { display: flex; margin-top: 10px; text-align: center; font-size: 15px; }
 .mp-names > div { flex: 1; min-width: 0; }
 .mp-names small { display: block; font-size: 14px; color: var(--muted); }
