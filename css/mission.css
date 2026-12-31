@@ -10,12 +10,15 @@
 .mc-card small { line-height: 1.6; }
 .mc .pd { margin-top: 26px; }
 .mc .mc-h2 { margin: 28px 0 14px; }
-.mc .wp-stages { min-width: 860px; }
+.mc .wp-stages { min-width: 1000px; }
+.mc .wp-stages .wp-bar-col { width: 26%; }
 .mc-stages { margin: 20px 0 22px; }
 .mc .mc-stages h2.h2 { margin: 0; font-size: 17px; }
 .mc-stages .table-wrap { margin-top: 8px; }
 .mc .wp-stages.data td { padding: 5px 14px; font-size: 14px; line-height: 1.35; }
 .mc .wp-stages.data th { padding: 8px 14px 6px; font-size: 12px; }
+.mc .wp-stages .wp-up { color: #2f7048; }
+.mc .wp-stages .wp-down { color: #b3261e; }
 .mc .wp-stages .wp-bar { height: 8px; }
 .mc .wp-stages .wp-total td { font-weight: 500; border-top: 1px solid var(--line); }
 .mc-totals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 0 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
@@ -34,7 +37,7 @@
 .mc .plg-options button:is(:hover, :focus-visible) { background: #2f6fe0; color: #fff; }
 
 .mc-table { border: 1px solid var(--line); border-radius: 10px; }
-.mc-table table { width: 100%; min-width: 2900px; border-collapse: collapse; }
+.mc-table table { width: 100%; min-width: 3500px; border-collapse: collapse; }
 .mc-table th { padding: 0; text-align: left; }
 .mc-table th button { width: 100%; border: 0; background: none; cursor: pointer; text-align: left; white-space: nowrap; font-family: var(--mono); font-size: 13px; font-weight: 400; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 17px 14px; }
 .mc-table th button:hover { color: var(--text); }
@@ -56,6 +59,9 @@
 .mc-table .actions > * { flex-shrink: 0; white-space: nowrap; }
 .mc-table .actions .select { width: 104px; }
 .mc .an { margin: 0 0 20px; }
+.mc .mc-book { margin: 4px 0 12px; }
+.mc-do { display: inline-flex; gap: 10px; margin-left: auto; }
+.mc-stage .select { max-width: 270px; font-family: inherit; text-transform: none; }
 /* The table is wide, so the company stays in view while the rest scrolls sideways. */
 @media (min-width: 901px) {
   .mc-table :is(td:first-child:not(.empty-row), th:first-child) { position: sticky; left: -2px; z-index: 1; background: var(--card); box-shadow: 1px 0 0 var(--line); }

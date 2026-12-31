@@ -1,7 +1,7 @@
 import { rng } from './rng.js';
 
 // SAMPLE DATA: the deals written by hand. Replace with HubSpot data once connected.
-// NEW_BUSINESS are companies we are still selling to. data.js adds them to Accounts, so Accounts,
+// NEW_BUSINESS are companies we are still selling to. data.js adds them to the target list, so
 // Mission Control and the Timing Engine all show the same ones. openDeals.js puts every open deal together.
 
 // closes is how many days from today a deal should close, so the page never goes out of date. A negative one is late.
@@ -10,7 +10,7 @@ const day = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.
 export const testingOf = (company) => 9 + Math.floor(rng(`testing-${company}`)() * 34);
 const slugOf = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
-// status is the one on Accounts. contract is the plan we expect them on, and persona is who we are selling to. points are the ones on Accounts, visits are to our website in the last 30 days, seen is how many days ago the last one was, stale is the days
+// status is the one on Mission Control. contract is the plan we expect them on, and persona is who we are selling to. points are the ones on the target list, visits are to our website in the last 30 days, seen is how many days ago the last one was, stale is the days
 // since anything moved on the deal, and apiKey is how many days ago they created an API key.
 const lead = (company, owner, acv, closes, status, more) => (
   { company, kind: 'New Business', owner, acv, contract: 'enterprise', close: day(closes), status, testing: testingOf(company), ...more, slug: slugOf(company) });
@@ -51,7 +51,7 @@ export const customerDealsAt = (company) => [...EXPANSION, ...RENEWALS].filter((
 // Who we are selling to.
 export const PERSONAS = ['Head of Dev', 'Head of Engineering', 'CTO', 'Lead Engineer', 'Head of AI', 'Head of Data'];
 
-// Examples of what they would use Extend for, by industry on Accounts.
+// Examples of what they would use Extend for, by industry on the target list.
 const USES_BY_AREA = {
   'Business software': ['Invoice extraction', 'Contract review'], 'Developer tools': ['Technical document search'], Fintech: ['Bank statement parsing', 'Loan document review'],
   'Data and AI': ['Technical document search', 'Invoice extraction'], Cybersecurity: ['ID verification'], Insurance: ['Claims intake'], 'Health tech': ['Patient intake forms'], 'HR tech': ['ID verification', 'Tax form processing'],

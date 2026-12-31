@@ -3,7 +3,7 @@ import { rng } from './rng.js';
 import { SCORING, pointsFor } from './points.js';
 
 // The pop-ups behind the buttons on a lead: Call, Email sequence, LinkedIn, Snooze and points,
-// the buying committee on Accounts, and each rep's weekly run on Enrichment and Sequencing.
+// the buying committee on Mission Control, and each rep's weekly run on Enrichment and Sequencing.
 // Each calls onContinue with what was picked, and does nothing if it is closed instead.
 
 /* ---------- Dates, in the viewer's own time zone ---------- */
@@ -315,8 +315,8 @@ const runCampaigns = (rep, channel) => {
 
 // rep has a name, whether the run is on, next week's list size, and for email and linkedin what was
 // sent, the weekly limit and when people were last enrolled. linkedin is null without a sender.
-// onEnroll gets the channel and the campaign picked; onAccounts opens My Accounts; onSwitch turns the run on or off.
-export function openRun(rep, { onEnroll, onAccounts, onSwitch }) {
+// onEnroll gets the channel and the campaign picked; onDeals opens their deals on Mission Control; onSwitch turns the run on or off.
+export function openRun(rep, { onEnroll, onDeals, onSwitch }) {
   const section = (title, fact, detail, button) => `
     <section class="q-run">
       <div><h3>${title}</h3><p><b>${fact}</b></p>${detail ? `<small>${detail}</small>` : ''}</div>
@@ -336,14 +336,14 @@ export function openRun(rep, { onEnroll, onAccounts, onSwitch }) {
           : section('LinkedIn', 'No LinkedIn sender', 'This person only sends email.', '')}
         ${section('Next week’s list', rep.on ? `${rep.list} people` : 'No list yet', rep.on ? '' : 'The weekly run is off for this person.',
           `<span class="q-run-btns"><button class="btn" type="button" data-do="switch">${rep.on ? 'Turn off' : 'Turn on'}</button>
-          <button class="btn dark" type="button" data-do="accounts">Continue to My Accounts</button></span>`)}
+          <button class="btn dark" type="button" data-do="deals">Continue to Mission Control</button></span>`)}
       </div>`,
   });
   dlg.querySelectorAll('[data-do]').forEach((b) => b.addEventListener('click', () => {
     const key = b.dataset.do;
     dlg.close();
     dlg.remove();
-    if (key === 'accounts') { onAccounts(); return; }
+    if (key === 'deals') { onDeals(); return; }
     if (key === 'switch') { onSwitch(!rep.on); return; }
     const tool = key === 'email' ? 'email sequences' : 'LinkedIn Sales Navigator sequences';
     pickCampaign(key, rep.name,

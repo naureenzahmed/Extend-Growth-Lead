@@ -18,7 +18,8 @@ const WHY = {
       ['A view of the pipeline and what to expect this quarter', 'We know if we are on track'],
       ['Deals that are at risk, stale, or past their close date', 'The right deals get a follow-up'],
       ['Each company’s lead profile, with email and LinkedIn sequences', 'We reach out without leaving the deal'],
-      ['Filters by owner, stage, contract type, ACV size, persona, and use case', 'Each person sees what is theirs'],
+      ['Filters by pipeline status, owner, stage, contract type, and more', 'Each person sees what is theirs'],
+      ['Every company, from no outreach to closed or lost', 'We know who to call next'],
     ],
   },
   plg: {
@@ -57,23 +58,13 @@ const WHY = {
       ['A quote, a one pager, and an email', 'The follow-up goes out the same day'],
     ],
   },
-  accounts: {
-    goal: 'See the whole company, not just one lead.',
-    points: [
-      ['Leads grouped by company', 'A clearer view of the sales cycle'],
-      ['Factors that may influence the need for a product like ours', 'We know who needs us most'],
-      ['Activity compared across companies', 'Earlier sight of market trends'],
-      ['Engagement within our ICP', 'Better targeting'],
-      ['Missing contacts and details found with Clay', 'Complete buying committees'],
-    ],
-  },
   matrix: {
     goal: 'Know which companies to go after next.',
     points: [
       ['Heat map of our territories', 'We find new leads faster'],
       ['Pull analytics, filters, correlations, and qualification', 'Higher hit rates'],
-      ['Filters by use case, engineering team, company stage, and current setup', 'We find companies like our best ones'],
-      ['Results by GTM associate and by industry', 'We fill the gaps in our coverage'],
+      ['Filters by use case, engineering team size, company stage, and current setup', 'We find companies like our best ones'],
+      ['Results by stage, GTM associate, and industry', 'We fill the gaps in our coverage'],
     ],
   },
   enrichment: {

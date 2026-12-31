@@ -7,7 +7,7 @@ import { companyLink } from './companyPanel.js';
 const FILTERS = {
   useCase: ['Use case', 'All use cases'],
   area: ['Industry', 'All industries'],
-  team: ['Size of engineering team', 'Any engineering team'],
+  team: ['Engineering team size', 'Any engineering team size'],
   funding: ['Company stage', 'All company stages'],
   volume: ['Pages a month', 'Any number of pages'],
   setup: ['How they do it today', 'Any current setup'],
@@ -63,7 +63,7 @@ export const weighing = {
     return `
       <div class="pv-best">
         <h3>Best matches</h3>
-        <p class="pv-hint">The ${top.length === 1 ? 'company' : `${top.length} companies`} with the highest match score. When scores are the same, the one with more points on Accounts comes first.</p>
+        <p class="pv-hint">The ${top.length === 1 ? 'company' : `${top.length} companies`} with the highest match score. When scores are the same, the one with more points comes first.</p>
         <div class="table-wrap"><table class="data">
           <thead><tr><th>Company</th><th class="r">Match score</th><th>Fits</th><th>Doesn’t fit</th></tr></thead>
           <tbody>${top.map((c) => `<tr><td>${companyLink(c.name)}</td><td class="r">${Math.round(c.match * 100)}%</td><td>${names(c, true)}</td><td class="muted">${names(c, false)}</td></tr>`).join('')}</tbody>

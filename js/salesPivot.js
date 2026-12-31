@@ -9,7 +9,7 @@ import { NEW_BUSINESS, USES, useOf } from './missionData.js';
 import { fitPicked, pickedKey, weighing } from './companyFilters.js';
 
 // The pivot table on Activity Mapping in Sales Operations: one record per company.
-// Stage, size, industry and offering are the ones on Accounts, and state is the one in the company panel.
+// Stage, size, industry and offering are the ones on the target list, and state is the one in the company panel.
 // SAMPLE DATA: the rest is made up, starting from what the company would most likely use a workspace for.
 
 const EMPLOYEES = { '1–10': [2, 10], '11–50': [11, 50], '51–200': [51, 200], '201+': [201, 600] };
@@ -117,7 +117,7 @@ export const COMPANY_DIMENSIONS = {
   source: { section: PROGRESS, label: 'Lead source', order: LEAD_SOURCES },
   month: { ...month, section: PROGRESS, label: 'Month of buying signal' },
   area: { section: WHERE, label: 'Industry', order: AREAS.map((a) => a.name) },
-  team: { section: WHERE, label: 'Engineering team', order: TEAMS.map(([t]) => t) },
+  team: { section: WHERE, label: 'Engineering team size', order: TEAMS.map(([t]) => t) },
   funding: { section: WHERE, label: 'Company stage', order: FUNDED },
   state: { section: WHERE, label: 'State', order: [...new Set(companies().map((c) => c.state))].sort() },
 };
@@ -132,7 +132,7 @@ export const salesPivot = createPivot({
 
   measures: {
     companies: { section: 'Companies', label: 'Number of companies', format: 'count', aggs: ['count'], plain: true },
-    employees: { section: 'Companies', label: 'Number of employees', format: 'number', aggs: ['sum', 'average', 'min', 'max'] },
+    employees: { section: 'Companies', label: 'Headcount', format: 'number', aggs: ['sum', 'average', 'min', 'max'] },
     revenue: { section: 'Money', label: 'Estimated revenue', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
     match: { section: 'Match', label: 'Match score', format: 'percent', aggs: ['average', 'min', 'max'] }, // from the filter weights
   },

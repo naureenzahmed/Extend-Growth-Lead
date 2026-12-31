@@ -2,13 +2,13 @@ import { ACCOUNT, DEMO, FIRST, ONBOARDING, STATUSES, SIGNED, statusOf } from './
 import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 
 // "How deals move from stage to stage" on Performance: how many companies reached each stage, and how many
-// of them moved on to the next. It counts the statuses on Accounts, the past deals there, the MQLs and SQLs
+// of them moved on to the next. It counts the statuses on Mission Control, the past deals there, the MQLs and SQLs
 // in the Analysis Table, and the clients in Growth Operations, who went through every stage.
 
 export const JOURNEY = ['MQL', 'SQL', ...STATUSES];
 const at = (stage) => JOURNEY.indexOf(stage);
 
-// How far a past deal got, from the history on Accounts. "Reached legal" counts as Commitment to pay.
+// How far a past deal got, from the history on the target list. "Reached legal" counts as Commitment to pay.
 const FURTHEST = { 'was qualified': 'SQL', 'meeting booked': FIRST, 'meeting happened': DEMO, 'reached scoping': ACCOUNT, 'reached pricing': 'Pricing negotiations' };
 export const pastStage = (a) => FURTHEST[a.history.furthest] || 'Commitment to pay';
 

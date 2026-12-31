@@ -4,7 +4,7 @@ import { companies } from './salesPivot.js';
 import { rng } from './rng.js';
 import { firstWorkspaces, priceOf } from '../revenue-ops/js/assumptions.js';
 
-// Every company with a status on Accounts is a deal, so Mission Control, Accounts and Performance agree.
+// Every company with a status on Mission Control is a deal, so Mission Control and Performance agree.
 
 export const OPEN_STATUSES = STATUSES.filter((s) => !WON.includes(s));
 
@@ -40,7 +40,7 @@ function sampleMove(a, status) {
 }
 
 // The open ones are the Sales tab of Mission Control (openDeals.js).
-// mem is what this browser remembers. A status picked on Accounts counts as a move made today.
+// mem is what this browser remembers. A status picked on Mission Control counts as a move made today.
 export function allDeals(mem) {
   const all = companies();
   return ACCOUNTS.flatMap((a, i) => {
@@ -62,5 +62,9 @@ export function moveOf(d) {
   if (!d.from) return 'new';
   return STATUSES.indexOf(d.status) > STATUSES.indexOf(d.from) ? 'forward' : 'back';
 }
+
+// The stage a deal was at a month ago: the one it is at now, or the one it came from if it moved since. Null when it was not a deal yet.
+export const MONTH = 30;
+export const monthAgo = (d) => (d.days < MONTH ? d.from : d.status);
 
 export const movedThisWeek = (deals) => deals.filter((d) => d.days < WEEK);

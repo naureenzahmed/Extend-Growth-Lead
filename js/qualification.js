@@ -1,4 +1,5 @@
 import { DEALS, BANT, DEAL_STAGES, REPS, ME } from './data.js';
+import { blue } from './blues.js';
 import { shownCompanies } from './salesPivot.js';
 
 const PIPELINES = { live: 'Live pipeline', won: 'Closed won', lost: 'Closed lost', all: 'All deals' };
@@ -27,17 +28,17 @@ function tally(list, el) {
   return t;
 }
 
-// The higher the rate, the darker the grey. Red is only for the rates that are very low.
-const LOW = 25;
+// The higher the rate, the darker the blue.
 function heat(pct) {
-  if (pct == null) return 'transparent';
-  return pct < LOW ? 'rgba(200, 40, 62, 0.16)' : `rgba(28, 25, 23, ${((pct / 100) * 0.3).toFixed(2)})`;
+  if (pct == null) return '';
+  const { bg, text } = blue(pct / 100);
+  return `background:${bg};color:${text}`;
 }
 
 function rateCell(list, el) {
   const t = tally(list, el);
   if (list.length < SMALL) return `<td class="r">${t.answered ? `${t.yes}/${t.answered}` : 'N/A'}</td>`;
-  return `<td class="r" style="background:${heat(t.pct)}">${t.pct == null ? 'N/A' : `${t.pct}%`}</td>`;
+  return `<td class="r" style="${heat(t.pct)}">${t.pct == null ? 'N/A' : `${t.pct}%`}</td>`;
 }
 
 // A section of Activity Mapping, so its headings start at h2.
@@ -109,7 +110,7 @@ export function renderQualification(el, { search }) {
         </tbody>
       </table>
     </div>
-    <p class="mx-foot">Fewer than ${SMALL} deals show the count instead of a percentage. A darker grey is a higher rate, and red is under ${LOW}%.</p>
+    <p class="mx-foot">Fewer than ${SMALL} deals show the count instead of a percentage. A darker blue is a higher rate.</p>
   `;
 
   el.querySelectorAll('[data-f]').forEach((s) => s.addEventListener('change', () => { ui[s.dataset.f] = s.value; renderQualification(el, { search }); }));

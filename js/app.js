@@ -5,7 +5,6 @@ import { renderDeck, renderPager } from './collateral.js';
 import { renderDefect, renderRequest } from './feedback.js';
 import { renderPlg } from './plg.js';
 import { renderMatrix } from './matrix.js';
-import { renderAccounts } from './accounts.js';
 import { renderEnrichment } from './enrichment.js';
 import { renderPerformance } from './performance.js';
 import { renderAdmin } from './admin.js';
@@ -54,10 +53,6 @@ const VIEWS = {
   calculator: {
     label: 'Pricing Calculator', render: renderCalculator,
     icon: '<rect x="4" y="2.5" width="14" height="17" rx="2"/><path d="M7.5 6.5h7M7.5 11h.1M11 11h.1M14.5 11h.1M7.5 15h.1M11 15h.1M14.5 15h.1"/>',
-  },
-  accounts: {
-    label: 'Accounts', render: renderAccounts,
-    icon: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="13" y="3" width="6" height="6" rx="1"/><rect x="3" y="13" width="6" height="6" rx="1"/><rect x="13" y="13" width="6" height="6" rx="1"/>',
   },
   matrix: {
     label: 'Activity Mapping', render: renderMatrix,
@@ -136,8 +131,8 @@ function route() {
   // Older links looked like #/sales/mission, and before that #/gtm/mission. An address that is gone opens Mission Control.
   const [page, sub] = location.hash.replace(/^#\/?/, '').replace(/^gtm/, 'sales').split(/[/-]/);
   // Growth Operations opens on its first page, Forecasting & Client Management.
-  // Two pages moved: Qualification is now part of Activity Mapping, and My Accounts part of Accounts.
-  const moved = { qualification: 'matrix', myAccounts: 'accounts' };
+  // Qualification is now part of Activity Mapping. The Accounts page is gone, and its links open Mission Control.
+  const moved = { qualification: 'matrix' };
   if (page === 'sales') return { page, view: moved[sub] || (VIEWS[sub] ? sub : 'mission') };
   if (page === 'revenue') return { page, view: REVENUE_PAGES[sub] ? sub : 'forecasting' };
   const other = { marketing: MARKETING, collateral: COLLATERAL, feedback: FEEDBACK }[page];

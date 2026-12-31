@@ -16,7 +16,7 @@ import { lookupCustomer } from '../revenue-ops/js/app.js';
 
 // The company database. Every page and pop-up that shows one company reads it from here, by name, so its owner, people,
 // activities, points and visits are the same everywhere. It links the sources, which each keep their own part:
-//   data.js          every account in Accounts, with its people, points and visits
+//   data.js          every account in the target list, with its people, points and visits
 //   missionData.js   the deals written by hand, and the deals of existing customers
 //   plgData.js       the companies that signed up by themselves
 //   timing-data.js   signals, testing scores and the companies only the Timing Engine has
@@ -31,7 +31,7 @@ const associateNow = (a) => savedAbouts()[a.name]?.lead || a.rep || (a.owner ? a
 const stageOf = (points) => (points >= 25 ? 'Hot' : points >= 12 ? 'Engaged' : points >= 3 ? 'Aware' : 'Unaware'); // as in data.js
 const SIGNUP_POINTS = { High: [16, 28], Medium: [8, 15], Check: [4, 8], Low: [0, 3], 'Not a fit': [0, 2] };
 
-// Accounts has the lead of every company with an open deal. SAMPLE DATA: the rest are made here, from what we know about them.
+// The target list has the lead of every company with an open deal. SAMPLE DATA: the rest are made here, from what we know about them.
 const made = new Map();
 function makeLead(a, visits) {
   const { signup } = a;
@@ -64,7 +64,7 @@ function makeLead(a, visits) {
 
 // a is an account from everyAccount(). People found with Clay join the others once someone looks for them.
 export function leadFor(a, visits = usageOf(a, []).visits) {
-  // A company on Accounts has its lead there.
+  // A company on the target list has its lead there.
   if (a.account) return Object.assign(a.account, { customer: a.customer });
   if (!made.has(a.name)) made.set(a.name, makeLead(a, visits));
   const lead = made.get(a.name);

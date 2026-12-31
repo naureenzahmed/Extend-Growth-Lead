@@ -2,7 +2,7 @@ import { committee } from './data.js';
 import { rng } from './rng.js';
 import { openDialog } from './queueDialogs.js';
 
-// The "Enrich with Clay" pop-up on Accounts: the enrichments Clay usually offers, grouped by what they find.
+// The "Enrich with Clay" pop-up on Mission Control: the enrichments Clay usually offers, grouped by what they find.
 // SAMPLE DATA: how often each one finds something is made up, but it is the same every time for each
 // account, and nothing is sent to Clay or HubSpot.
 

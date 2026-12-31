@@ -53,7 +53,7 @@ const customers = () => CUSTOMERS.map((c) => ({
   setup: setupAt(c.company, 1.15),
 }));
 
-// Read from the deals each time, since a status can be changed on Accounts.
+// Read from the deals each time, since a status can be changed on Mission Control.
 const starting = () => {
   const all = companies();
   return allDeals(load()).filter((d) => WON.includes(d.status)).map(({ a }) => {

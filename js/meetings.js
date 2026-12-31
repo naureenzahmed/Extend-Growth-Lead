@@ -34,7 +34,7 @@ function upTo(stage, day, lead) {
   return days.map((d, i) => ({ ...lead, type: TYPES[STATUSES[i]], day: d, si, source })).filter((m) => m.type);
 }
 
-// mem is what this browser remembers, so a status picked on Accounts counts here too.
+// mem is what this browser remembers, so a status picked on Mission Control counts here too.
 let cache = { key: null, list: [] };
 export function allMeetings(mem) {
   const key = JSON.stringify(mem.status || {});

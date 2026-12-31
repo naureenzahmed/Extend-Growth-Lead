@@ -1,7 +1,7 @@
 import { SIZES, AREA_NAMES, PLAN_LIST, STAGES, committee, fitOf } from './data.js';
 import { STAGE_RANK } from './shared.js';
 
-// Pull analytics, on Accounts: type what to compare and get it back from the accounts on the page.
+// Pull analytics, on Mission Control: type what to compare and get it back from the accounts on the page.
 // It looks for words it knows, such as "points" and "company size". It is not an AI and never guesses:
 // if it can't tell what is being asked, it says what it can answer.
 
@@ -73,7 +73,7 @@ export function answer(text, accounts, from, groups) {
   if (!asked) return { html: `<p>I can’t pull that from this page’s data. ${groups?.interest ? HELP.replace('or stage.', 'stage, or interest.') : HELP}</p>` };
   if (!accounts.length) return { html: '<p>There are no accounts to compare.</p>' };
   const { metric, group } = asked;
-  // Customers can be in an industry that is not on Accounts.
+  // Customers can be in an industry that is not on the target list.
   const list = group.ordered ? group.list : [...new Set([...group.list, ...accounts.map(group.of)])];
   const rows = list.map((label) => {
     const inGroup = accounts.filter((a) => group.of(a) === label);

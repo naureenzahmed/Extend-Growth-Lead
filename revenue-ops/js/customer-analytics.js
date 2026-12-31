@@ -1,5 +1,5 @@
 // Pull analytics, above Customers: type what to compare and get it back from the customers and
-// their workspaces. The box itself is the one on Accounts, in js/analytics.js. Like that one it only
+// their workspaces. The box itself is the one on Mission Control, in js/analytics.js. Like that one it only
 // looks for words it knows. It is not an AI and never guesses: a word it doesn't know gets a
 // message saying so, instead of an answer to a different question.
 

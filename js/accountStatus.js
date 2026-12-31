@@ -1,6 +1,6 @@
 import { rng } from './rng.js';
 
-// The stages of a deal, earliest first. Every page uses this one list: the home page, Mission Control, Accounts, the Timing Engine and
+// The stages of a deal, earliest first. Every page uses this one list: the home page, Mission Control, the Timing Engine and
 // Performance. The home page also says what each one means (revenue-ops/js/assumptions.js).
 export const FIRST = 'Active engagement', DEMO = 'Demo meeting', ACCOUNT = 'Created account', KEY = 'API key generated', SIGNED = 'Client signed and closed', ONBOARDING = 'Onboarding and account management';
 export const STATUSES = [FIRST, DEMO, ACCOUNT, KEY, 'Pricing negotiations', 'Commitment to pay', SIGNED, ONBOARDING];

@@ -348,16 +348,12 @@ button.role:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
 .history { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .history .sub { color: var(--muted); font-size: 13px; }
 
-/* ---------- Accounts ---------- */
+/* ---------- Numbers ---------- */
 .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 24px 0 36px; }
 .stat { background: var(--card); border-radius: var(--radius); padding: 20px 18px; display: flex; flex-direction: column; gap: 6px; }
 .stat span { font-size: 13px; color: var(--muted); }
 .stat b { font-size: 26px; font-weight: 500; }
 .stat small { font-size: 13px; color: var(--muted); }
-.ma-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
-.ma-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
-.ma-head > div { flex: 1 1 420px; }
-.ma-head .btn { flex-shrink: 0; }
 .empty-box { border: 1px solid var(--line); border-radius: 8px; padding: 18px; text-align: center; color: var(--muted); font-size: 14px; margin-top: 14px; }
 
 /* ---------- Activity Mapping ---------- */
@@ -393,13 +389,10 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .prio { font-size: 16px; text-align: center; width: 64px; }
 .small { font-size: 13px; }
 .btn.mini { font-size: 13px; padding: 4px 11px; }
-.ma-status.none { color: var(--muted); }
 .select.mini { font-size: 13px; padding: 4px 28px 4px 11px; background-position: right 10px center; }
 .data .actions { gap: 6px; flex-wrap: nowrap; }
 .data .actions > * { flex-shrink: 0; white-space: nowrap; }
 .data .actions .select { width: 104px; }
-.ma-layout .committee { flex-wrap: nowrap; }
-.ma-layout .nowrap { white-space: nowrap; }
 @media (max-width: 700px) { .stat-row.three { grid-template-columns: 1fr; } }
 
 /* ---------- Qualification ---------- */

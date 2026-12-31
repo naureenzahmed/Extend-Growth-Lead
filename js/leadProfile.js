@@ -8,7 +8,7 @@ import { sinceText } from './shared.js';
 import { head } from './accountPage.js';
 
 // The lead profile on a company's page, for every company: why it is a good lead, its points, its plan, and the
-// person to reach. Calling, enrolling, finishing or snoozing one here shows on Accounts too.
+// person to reach. Calling, enrolling, finishing or snoozing one here shows on Mission Control too.
 
 const SHARE = '<svg class="share" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="13.5" cy="4" r="2"/><circle cx="4.5" cy="9" r="2"/><circle cx="13.5" cy="14" r="2"/><path d="m6.3 8 5.4-3M6.3 10l5.4 3"/></svg>';
 const LINKEDIN = '<svg class="li" viewBox="0 0 18 18" aria-label="LinkedIn profile" role="img"><rect x="1" y="1" width="16" height="16" rx="2" fill="currentColor"/><path d="M5 7.5v5.5M5 5v.01M8 13V7.5M8 10c0-1.6 1-2.5 2.2-2.5S12.5 8.2 12.5 10v3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>';

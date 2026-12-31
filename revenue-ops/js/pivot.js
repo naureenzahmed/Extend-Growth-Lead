@@ -3,6 +3,7 @@
 // table on the right. Fields can be dragged between areas or set from the
 // menus. The layout you pick is remembered in this browser.
 import { RECORDS, DIMENSIONS, MEASURES } from './workspaces-data.js';
+import { blue } from '../../js/blues.js';
 
 const MAX = { rows: 2, cols: 1 };
 const AGG_LABEL = { count: 'Count', sum: 'Sum', average: 'Average', min: 'Min', max: 'Max' };
@@ -137,14 +138,16 @@ export function createPivot({ storeKey: STORE_KEY, records, everything = records
     return matrixCache;
   }
 
-  // Black for strength, light to dark.
-  const vColor = (v) => (v == null ? 'transparent' : `rgba(28, 25, 23, ${(0.06 + 0.84 * v).toFixed(3)})`);
-  // Lift: grey when more common than chance, orange when less, white at 1×.
+  // Blue for strength, light to dark.
+  const vStyle = (v) => { if (v == null) return '--v:transparent'; const { bg, text } = blue(v); return `--v:${bg};color:${text}`; };
+  // The style of a cell. Lift: blue when more common than chance, orange when less, white at 1×.
   function liftColor(x) {
     if (x == null || !Number.isFinite(x)) return '';
     const t = Math.max(-1, Math.min(1, Math.log2(Math.max(x, 0.01)) / 2));
     if (Math.abs(t) < 0.06) return '';
-    return t > 0 ? `rgba(28, 25, 23, ${(0.08 + 0.5 * t).toFixed(3)})` : `rgba(234, 88, 12, ${(0.08 + 0.5 * -t).toFixed(3)})`;
+    if (t < 0) return `--heat-bg:rgba(234, 88, 12, ${(0.08 + 0.5 * -t).toFixed(3)})`;
+    const { bg, text } = blue(0.1 + 0.8 * t);
+    return `--heat-bg:${bg};color:${text}`;
   }
 
   function correlationHtml() {
@@ -169,7 +172,7 @@ export function createPivot({ storeKey: STORE_KEY, records, everything = records
             ${topNote ? `<p class="pv-hint pv-topnote">* ${topNote}</p>` : ''}
             ${top.length ? '' : '<p class="pv-hint">No two fields are clearly linked.</p>'}
             <ol>${top.map(([a, b, x]) => `
-              <li><button type="button" class="pv-pair" data-pair="${a}|${b}"><span>${esc(label(a))} <span aria-hidden="true">×</span><span class="sr"> and </span> ${esc(label(b))}</span><b style="--v:${vColor(x)}">${x.toFixed(2)}</b><small>${strength(x, a, b)}</small></button></li>`).join('')}
+              <li><button type="button" class="pv-pair" data-pair="${a}|${b}"><span>${esc(label(a))} <span aria-hidden="true">×</span><span class="sr"> and </span> ${esc(label(b))}</span><b style="${vStyle(x)}">${x.toFixed(2)}</b><small>${strength(x, a, b)}</small></button></li>`).join('')}
             </ol>
             <p class="pv-hint">Pairs that are linked by definition (like ${linkedExample}) are left out of this list. Correlation shows what goes together, not what causes what.</p>
           </div>
@@ -181,7 +184,7 @@ export function createPivot({ storeKey: STORE_KEY, records, everything = records
                 const x = v[`${a}|${b}`];
                 const on = current === `${a}|${b}`;
                 const def = byDefinition(a, b);
-                return `<td><button type="button" class="pv-cell${on ? ' on' : ''}${def ? ' def' : ''}${x != null && x >= 0.5 ? ' dark' : ''}" data-pair="${a}|${b}" style="--v:${vColor(x)}" aria-label="${esc(label(a))} and ${esc(label(b))}: ${x == null ? 'not enough data' : `${x.toFixed(2)}, ${strength(x, a, b)}`}" title="${esc(label(a))} × ${esc(label(b))}: ${x == null ? '–' : x.toFixed(2)} (${strength(x, a, b)})">${x == null ? '' : Math.round(x * 100)}</button></td>`;
+                return `<td><button type="button" class="pv-cell${on ? ' on' : ''}${def ? ' def' : ''}" data-pair="${a}|${b}" style="${vStyle(x)}" aria-label="${esc(label(a))} and ${esc(label(b))}: ${x == null ? 'not enough data' : `${x.toFixed(2)}, ${strength(x, a, b)}`}" title="${esc(label(a))} × ${esc(label(b))}: ${x == null ? '–' : x.toFixed(2)} (${strength(x, a, b)})">${x == null ? '' : Math.round(x * 100)}</button></td>`;
               }).join('')}</tr>`).join('')}</tbody>
             </table>
           </div>
@@ -302,10 +305,11 @@ export function createPivot({ storeKey: STORE_KEY, records, everything = records
     const heat = (v, isTotal) => {
       if (showAs === 'lift') {
         const c = !state.heat || isTotal ? '' : liftColor(v);
-        return c ? ` style="--heat-bg:${c}"` : '';
+        return c ? ` style="${c}"` : '';
       }
       if (!state.heat || isTotal || v == null || !maxCell) return '';
-      return ` style="--heat:${(0.05 + 0.4 * (v / maxCell)).toFixed(3)}"`;
+      const { bg, text } = blue(v / maxCell);
+      return ` style="--heat-bg:${bg};color:${text}"`;
     };
 
     const cellsFor = (prefix, isTotalRow) => {
@@ -360,7 +364,7 @@ export function createPivot({ storeKey: STORE_KEY, records, everything = records
       ${corrField && cols[0] ? `
       <div class="pv-corrline">
         <span>Correlation between <b>${esc(DIMENSIONS[corrField].label)}</b> and <b>${esc(DIMENSIONS[cols[0]].label)}</b>:</span>
-        <span class="pv-vbadge" style="--v:${vColor(vNow)}">${vNow == null ? '–' : vNow.toFixed(2)}</span>
+        <span class="pv-vbadge" style="${vStyle(vNow)}">${vNow == null ? '–' : vNow.toFixed(2)}</span>
         <span class="pv-strength">${strength(vNow, corrField, cols[0])}</span>
         ${showAs === 'lift' ? '' : '<button type="button" class="pv-link" data-showlift>Show which values go together</button>'}
       </div>

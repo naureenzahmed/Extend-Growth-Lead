@@ -25,7 +25,7 @@ const BANDS = {
 };
 // What the table can add up, in the order "Why this is built" lists them. MQL and SQL count the times an account was marked as one.
 const VALUES = { mql: 'MQL', sql: 'SQL', meetings: 'Meetings booked' };
-// Where each account is now, the same as on Accounts. Unlike the rest, it does not depend on the period.
+// Where each account is now, the same as on the target list. Unlike the rest, it does not depend on the period.
 const NO_STATUS = 'No status';
 const bandOf = (key, n) => BANDS[key].bands.find(([, most]) => n <= most)[0];
 
@@ -119,7 +119,7 @@ export function createPerformancePivot() {
     totalsChoice: false,
     noun: 'accounts',
     intro: 'Pick a time period, then slice it by meetings booked, calls, sequences, interest from the account, status, and GTM associate',
-    note: 'Sample data, starting on Jan 1, 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. Meetings booked are discovery meetings, one for each company. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on the Accounts page, so it does not change with the time period. Expected revenue is the first year at the price in the Pricing Calculator: ' + `${PRICE_TEXT}. We assume a new client starts with one workspace for every ${EMPLOYEES_PER_WORKSPACE} employees, and at least one. That is multiplied by the chance of signing: ` + STATUSES.map((s) => `${s} ${Math.round(ODDS[s] * 100)}%`).join(', ') + '.',
+    note: 'Sample data, starting on Jan 1, 2025. Dials are every call placed, and cold calls are the ones that somebody picked up. Meetings booked are discovery meetings, one for each company. MQL is a marketing qualified lead and SQL is a sales qualified lead. Status is where each account is right now, the same as on Mission Control, so it does not change with the time period. Expected revenue is the first year at the price in the Pricing Calculator: ' + `${PRICE_TEXT}. We assume a new client starts with one workspace for every ${EMPLOYEES_PER_WORKSPACE} employees, and at least one. That is multiplied by the chance of signing: ` + STATUSES.map((s) => `${s} ${Math.round(ODDS[s] * 100)}%`).join(', ') + '.',
     linkedExample: 'dials and cold calls',
     linked: new Set(['dialsBand|coldCallsBand']),
   });

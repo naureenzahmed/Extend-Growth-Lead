@@ -1,5 +1,5 @@
 // Pull analytics, on Activity Mapping by Workspaces: type what to compare and get it
-// back from all of the workspaces. The box is the one on Accounts (js/analytics.js), and it reads questions
+// back from all of the workspaces. The box is the one on Mission Control (js/analytics.js), and it reads questions
 // the same way as the one above Customers (customer-analytics.js): it looks for words it knows, and
 // says so when it doesn't know one. It is not an AI and never guesses.
 

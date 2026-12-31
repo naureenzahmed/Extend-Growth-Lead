@@ -82,7 +82,6 @@
 .pv-total { font-weight: 500; background: #f9f8f7; }
 .pv-grand th, .pv-grand td { font-weight: 500; background: #f1f0ef; border-top: 2px solid #d3d0cd; border-bottom: 0; }
 .pv-grand .pv-label { background: #f1f0ef; }
-.pv-table td.heat { background: rgba(28, 25, 23, var(--heat, 0)); }
 .pv-empty { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
 
 @media (max-width: 1200px) {
@@ -101,7 +100,7 @@
 .pv-strength { font-weight: 500; color: var(--ink); text-transform: capitalize; }
 .pv-liftnote { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -4px 0 10px; font-size: 12px; color: var(--muted); }
 .pv-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-left: 4px; }
-.pv-sw.up { background: rgba(28, 25, 23, .5); }
+.pv-sw.up { background: #1252a1; }
 .pv-sw.down { background: rgba(234, 88, 12, .5); }
 
 .pv-corr { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
@@ -109,7 +108,7 @@
 .pv-corr h3 { margin: 0; font-size: 15px; font-weight: 500; }
 .pv-corr .pv-hint { margin: 4px 0 0; max-width: 70ch; }
 .pv-legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); flex: none; }
-.pv-legend-v { display: block; width: 110px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, rgba(28, 25, 23,.06), rgba(28, 25, 23,.9)); }
+.pv-legend-v { display: block; width: 110px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, #f3f8fe, #ddebfc 15%, #b0cff6 40%, #1252a1 80%, #0a3a74); }
 .pv-corr-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; margin-top: 14px; align-items: start; }
 .pv-top h4 { margin: 0 0 8px; font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
 .pv-corr .pv-topnote { margin: 0 0 10px; }
@@ -129,7 +128,6 @@
 .pv-mnum { display: inline-block; width: 20px; color: var(--faint); font-size: 11px; }
 .pv-matrix td { padding: 0; }
 .pv-cell { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 30px; height: 26px; border-radius: 4px; background: var(--v); color: var(--text); cursor: pointer; font-size: 10.5px; }
-.pv-cell.dark { color: #fff; }
 .pv-cell:hover { outline: 2px solid var(--ink); outline-offset: -1px; }
 .pv-cell:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 .pv-cell.on { outline: 2px solid #181513; outline-offset: -1px; }
@@ -151,3 +149,8 @@
 .pv-best .pv-hint { margin: 4px 0 10px; }
 .pv-best .table-wrap { border: 1px solid var(--line); border-radius: 8px; }
 .pv-best table.data td { padding: 8px 14px; font-size: 14px; }
+
+/* By Stage (js/stageHeat.js) */
+.sh { margin-top: 34px; }
+.sh .section-desc { margin-bottom: 14px; }
+.sh .sh-total td { font-weight: 500; border-top: 1px solid var(--line); }

@@ -1,5 +1,5 @@
 // Workspace goals, on Activity Mapping by Workspaces: what our customers use their workspaces for, compared
-// to what the companies on Accounts would use one for. A goal that is rarer with our customers than with
+// to what the companies on our target list would use one for. A goal that is rarer with our customers than with
 // the companies we could sell to is a gap.
 // SAMPLE DATA: both sides are made up. The workspaces are the ones in the spreadsheet, and the companies are
 // the ones in the Analysis Table in Sales Operations.
@@ -49,17 +49,17 @@ function summaryHtml(rows) {
         <ul>${list.map((g) => `<li><span>${g.name}</span><b class="${cls}">${g.points < 0 ? '−' : '+'}${points(g.points)}</b></li>`).join('') || '<li>None</li>'}</ul>
       </div>`;
   return `
-    <div class="ct-sum" role="group" aria-label="Summary of how we compare with the companies on Accounts">
+    <div class="ct-sum" role="group" aria-label="Summary of how we compare with the companies on our target list">
       ${box('More common with our customers', above, 'up')}
       ${box('More common with prospects', below, 'down')}
       ${low ? `<div class="ct-box ct-most">
         <h3>Our biggest gap</h3>
         <p class="ct-name">${low.name}</p>
         <p class="ct-gap">${points(low.points)} below</p>
-        <p>${pct(low.market)} of the companies on Accounts would use us for this, but it is only ${pct(low.ours)} of our workspaces.</p>
+        <p>${pct(low.market)} of the companies on our target list would use us for this, but it is only ${pct(low.ours)} of our workspaces.</p>
       </div>` : ''}
     </div>
-    <p class="ct-from ct-how">Points are the difference between each goal’s share of our workspaces and its share of the ${num(companies().length)} companies on Accounts.</p>`;
+    <p class="ct-from ct-how">Points are the difference between each goal’s share of our workspaces and its share of the ${num(companies().length)} companies on our target list.</p>`;
 }
 
 function boxHtml(g, widest, total) {
@@ -84,7 +84,7 @@ function boxHtml(g, widest, total) {
         <div class="ct-market-head"><h4>Compared with prospects</h4><span class="ct-tag${under ? ' under' : ''}">${points(g.points)} ${under ? 'below' : 'above'}</span></div>
         ${bar('Share of our workspaces', g.ours, 'ours')}
         ${bar('Share of prospects', g.market, 'mkt')}
-        <p class="ct-from">${num(g.wanted)} companies on Accounts would mainly use us for this.</p>
+        <p class="ct-from">${num(g.wanted)} companies on our target list would mainly use us for this.</p>
       </div>
     </article>`;
 }
@@ -98,7 +98,7 @@ export function goalsView() {
       <div class="card-head">
         <div>
           <h2>Workspace goals</h2>
-          <p class="sub">What our customers use their workspaces for, compared to what the companies on Accounts would use one for, with the most revenue first</p>
+          <p class="sub">What our customers use their workspaces for, compared to what the companies on our target list would use one for, with the most revenue first</p>
         </div>
       </div>
       ${summaryHtml(rows)}

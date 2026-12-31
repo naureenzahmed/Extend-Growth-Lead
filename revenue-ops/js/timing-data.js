@@ -32,7 +32,7 @@ export const [DROP, SPIKE, VISIT, API_KEY, EVALS, USERS, BACK, HIRING] = Object.
 export const FUNDING = 'funding round', RETURNED = 'returned to the site';
 const STRENGTH = { [DROP]: 68, [SPIKE]: 72, [API_KEY]: 76, [VISIT]: 41, [EVALS]: 50, [USERS]: 54, [BACK]: 45, [HIRING]: 48, [FUNDING]: 44, [RETURNED]: 36 };
 
-// with is how many accounts of that kind have a signal. The ones in Sales, Target and Nurture are the companies on Accounts, so those
+// with is how many accounts of that kind have a signal. The ones in Sales, Target and Nurture are the companies on the target list, so those
 // have no counts here. most is the highest testing score of the generated ones.
 export const TABS = {
   sales: { name: 'Sales', signals: [EVALS, USERS, HIRING, BACK, SPIKE] }, // one for every open deal, so it has no counts here
@@ -44,7 +44,7 @@ export const TABS = {
 };
 
 /* ---------- Written by hand ---------- */
-// The industries on Accounts have other names than the ones in the PLG Inbox.
+// The industries on the target list have other names than the ones in the PLG Inbox.
 const AREA_DOCS = { 'Business software': DOCS.Software, 'Developer tools': 'technical manuals', 'Data and AI': 'research reports', Cybersecurity: 'identity documents', 'Health tech': DOCS.Healthcare, 'HR tech': 'employment forms', 'Legal tech': DOCS.Legal, 'Accounting and tax': DOCS.Accounting };
 export const docsOf = (industry) => DOCS[industry] || AREA_DOCS[industry] || 'documents';
 
@@ -142,7 +142,7 @@ function finish(a, tab) {
     a.signals = [{ ...a.main, watch: a.main.what === DROP }, ...others].map((s) => ({ strength: STRENGTH[s.what] + Math.floor(r() * 7) - 3, ...s })).sort((x, y) => x.h - y.h);
     if (a.slug === 'meridale-insurance') a.signals[0].strength = 68;
   }
-  // Everyone with an API key is that far, as on Accounts.
+  // Everyone with an API key is that far, as on the target list.
   if (!a.customer && a.signals.some((s) => s.what === API_KEY) && ['plg', 'yc'].includes(tab)) a.stage = KEY;
   a.drop = a.drop || 0;
   a.trend = a.signals.some((s) => s.what === SPIKE) ? 'up' : a.drop ? 'down' : 'flat';
@@ -155,10 +155,10 @@ const fromInbox = (s) => ({
   signup: s, signals: s.signals.map((x) => ({ ...x, what: x.what === 'company website visit' ? VISIT : x.what })),
 });
 
-// A company with an open deal. What it did fits what Accounts says about it: its visits, its API key, and whether it went quiet.
+// A company with an open deal. What it did fits what data.js says about it: its visits, its API key, and whether it went quiet.
 const HAND = new Map(BY_HAND.sales.map((a) => [a.name, a]));
 let sizes;
-// The employees each company has on Accounts. For one with nobody mapped yet, only its size range is known.
+// The employees each company has on the target list. For one with nobody mapped yet, only its size range is known.
 const sizeOf = (account) => { sizes ||= new Map(companies().map((c, i) => [ACCOUNTS[i].name, c.employees])); return sizes.get(account.name) ?? SIZE_OF[account.size]; };
 const ours = new Map(); // its signals, which stay the same whatever happens to the deal
 function fromDeal(deal) {
@@ -188,7 +188,7 @@ export const dealAccounts = () => openDeals(load()).sales.map(fromDeal);
 const recent = (a) => a.signals[0]?.h <= 14 * DAY;
 
 let made, quiet;
-// The accounts in each tab. Sales is worked out again each time, since a status can be changed on Accounts.
+// The accounts in each tab. Sales is worked out again each time, since a status can be changed on Mission Control.
 export function timingAccounts() {
   const { target, nurture, customers } = fromAccounts();
   const made = others();
@@ -197,7 +197,7 @@ export function timingAccounts() {
 // Signups in the PLG Inbox without a signal in the last two weeks. They are not listed here, but they have the same page.
 const quietSignups = () => (quiet ||= SIGNUPS.filter((s) => !s.signals.length).map((s) => finish(fromInbox(s), 'plg')));
 // THE LIST OF COMPANIES. Every page in Sales Operations takes its companies from here or from the same sources, so a name always
-// means the same company: Mission Control's deals, everyone on Accounts, the PLG Inbox, our customers, and the ones added by hand.
+// means the same company: Mission Control's deals, everyone on the target list, the PLG Inbox, our customers, and the ones added by hand.
 export const everyAccount = () => {
   const known = [...dealAccounts(), ...Object.values(fromAccounts()).flat(), ...Object.values(others()).flat(), ...quietSignups()];
   const names = new Set(known.map((a) => a.name.toLowerCase()));
@@ -207,7 +207,7 @@ export const accountBySlug = (slug) => slug && everyAccount().find((a) => a.slug
 // How many accounts gave us a signal, of how many.
 export const countsOf = (tab, list, every) => ({ with: list.length, all: every.filter((a) => a.tab === tab).length });
 
-// The companies that are not on Accounts: customers, signups and YC companies. The clients in Growth Operations are customers here too.
+// The companies that are not on the target list: customers, signups and YC companies. The clients in Growth Operations are customers here too.
 function others() {
   if (made) return made;
   const used = new Set([...SIGNUPS.map((s) => s.name), ...Object.values(BY_HAND).flat().map((a) => a.name)]);
@@ -236,8 +236,8 @@ const fromClient = (client, i) => {
   return { ...generate(client.company, client.industry, 'customers'), size: CLIENT_SIZE[client.size], client, rep, owner: aeOf(rep) };
 };
 
-// Every company on Accounts without an open deal, in the tab its status and history there put it in: Customers once it signed,
-// Nurture when it was lost before or went quiet, and Target when nothing has happened yet. A status changed on Accounts moves it.
+// Every company on the target list without an open deal, in the tab its status and history there put it in: Customers once it signed,
+// Nurture when it was lost before or went quiet, and Target when nothing has happened yet. A status changed on Mission Control moves it.
 const SIZE_OF = { '1–10': 6, '11–50': 30, '51–200': 120, '201+': 400 };
 const placed = new Map();
 function fromAccounts() {
@@ -254,7 +254,7 @@ function fromAccounts() {
   }
   return out;
 }
-// Its signals fit what Accounts says about it. SAMPLE DATA: open roles and funding rounds, which need no visit from them.
+// Its signals fit what data.js says about it. SAMPLE DATA: open roles and funding rounds, which need no visit from them.
 function place(account, tab) {
   const r = rng(`timing-${account.name}`);
   const a = { name: account.name, stage: TABS[tab].stages[0], points: 0, hot: false, drop: 0, industry: account.area, size: sizeOf(account), account, signals: [] };
@@ -304,7 +304,7 @@ const NEXT = {
   [FUNDING]: '{owner} is congratulating them and asking about their plans.',
   [RETURNED]: '{owner} is picking the conversation back up.',
 };
-// The plan a company is on, or would be: the one in Growth Operations or on Accounts, or else the one for its size.
+// The plan a company is on, or would be: the one in Growth Operations or on the target list, or else the one for its size.
 export const planOf = (a) => a.client?.plan || (a.account && a.customer ? fitOf(a.account).key : planFor(a.size));
 export const planFor = (size) => (size > 200 ? 'enterprise' : size > 10 ? 'growth' : 'payg');
 

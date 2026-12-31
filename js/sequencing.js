@@ -5,7 +5,7 @@ import { rng } from './rng.js';
 import { TEAM } from './team.js';
 import { load, save } from './store.js';
 import { openRun, localIso, fromIso } from './queueDialogs.js';
-import { goToMyAccounts } from './accounts.js';
+import { goToDealsOf } from './mission.js';
 
 // Sequencing: who is sending this week, how that has moved, and each rep's weekly run.
 // Every figure is generated sample data until HubSpot and LinkedIn Sales Navigator are connected.
@@ -357,7 +357,7 @@ function runRow(r, i, on) {
     </div>`;
 }
 
-// The pop-up behind each row. What was enrolled is kept in this browser, like on Accounts.
+// The pop-up behind each row. What was enrolled is kept in this browser, like on Mission Control.
 // Enrolling people or going on to their accounts turns the weekly run on.
 function openRepRun(r, { toast, drawRuns }) {
   const mem = load();
@@ -377,7 +377,7 @@ function openRepRun(r, { toast, drawRuns }) {
     email: channel('email', email7([r]), EMAIL_CAP),
     linkedin: r.noLinkedin ? null : channel('linkedin', linkedinLast([r]), LINKEDIN_CAP),
   }, {
-    onAccounts: () => { turn(true); goToMyAccounts(); },
+    onDeals: () => { turn(true); goToDealsOf(r.name); },
     onSwitch: (on) => { turn(on); openRepRun(r, { toast, drawRuns }); },
     onEnroll: (key, campaign) => {
       mem.runs = { ...mem.runs, [r.name]: { ...mem.runs?.[r.name], [key]: localIso(new Date()) } };

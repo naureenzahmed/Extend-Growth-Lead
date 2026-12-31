@@ -1,17 +1,19 @@
-import { TODAY, bestContact, fitOf } from './data.js';
-import { ODDS, STATUSES } from './accountStatus.js';
-import { allDeals } from './deals.js';
+import { ACCOUNTS, TODAY, bestContact, fitOf } from './data.js';
+import { FIRST, ODDS, SIGNED, STATUSES } from './accountStatus.js';
+import { allDeals, daysBack, yearlyPrice } from './deals.js';
+import { companies } from './salesPivot.js';
+import { pipelineOf } from './pipelineStatus.js';
 import { EXPANSION, NEW_BUSINESS, PERSONAS, RENEWALS, RENEWAL_ODDS, testingOf, useOf } from './missionData.js';
 import { aeOf } from './team.js';
 import { rng } from './rng.js';
 
-// Every open deal, in the three tabs of Mission Control. New business is every company with an open status on Accounts,
-// so a status changed on Accounts changes it here and in the Timing Engine too.
+// Every open deal, in the three tabs of Mission Control. New business is every company with an open status on Mission Control,
+// so a status changed on Mission Control changes it here and in the Timing Engine too.
 
 const COLORS = ['#6a6de0', '#2a9a90', '#dd7430', '#9670cb', '#2f7bea', '#bd7436', '#d96c8c', '#4d8a57'];
 const BY_HAND = new Map(NEW_BUSINESS.map((d) => [d.company, d]));
 
-// SAMPLE DATA: what Accounts does not say about a deal. How many days until it closes depends on how far along it is.
+// SAMPLE DATA: what data.js does not say about a deal. How many days until it closes depends on how far along it is.
 const DAYS = [[60, 150], [40, 100], [35, 85], [25, 70], [10, 45], [3, 25]];
 const CLOSES = Object.fromEntries(DAYS.map((days, i) => [STATUSES[i], days]));
 function madeUp(a, status, days) {
@@ -39,4 +41,24 @@ export function openDeals(mem) {
   });
   const withOdds = (list, oddsOf) => list.map((d) => ({ ...d, odds: oddsOf(d), value: d.acv, expected: Math.round(d.acv * oddsOf(d)) }));
   return { sales, expansion: withOdds(EXPANSION, (d) => ODDS[d.stage]), renewals: withOdds(RENEWALS, () => RENEWAL_ODDS) };
+}
+
+// Every company without an open deal, as a row for Mission Control: signed, lost, or not a deal yet. idle marks them. The ACV of one
+// that is not a deal is what it would pay us. Nothing is made up about a deal that does not exist, so those have no close date.
+export function otherCompanies(mem) {
+  const deals = new Map(allDeals(mem).map((d) => [d.a, d]));
+  const all = companies();
+  return ACCOUNTS.flatMap((a, i) => {
+    const deal = deals.get(a);
+    if (deal?.open) return [];
+    const status = deal?.status || '';
+    const value = deal ? deal.value : Math.round(yearlyPrice(a, all[i]));
+    const touched = [a.activity && daysBack(a.activity.daysAgo), ...a.people.flatMap((p) => [p.lastEmail, p.lastLinkedin])].filter(Boolean);
+    return [{
+      company: a.name, kind: 'New Business', idle: true, pipeline: pipelineOf(a, deal, mem), account: a, apiKey: a.apiKey, owner: aeOf(a.owner),
+      acv: value, value, expected: deal?.expected || 0, odds: ODDS[status] || 0, contract: fitOf(a).key, status, stage: status, from: deal?.from, days: deal?.days,
+      close: status === SIGNED ? daysBack(deal.days) : null, persona: bestContact(a)?.title, use: useOf(a.name, a.area), testing: 0,
+      stale: touched.length ? Math.max(0, Math.round((TODAY - Math.max(...touched)) / 864e5)) : null, color: madeUp(a, FIRST, 0).color, risks: [],
+    }];
+  });
 }

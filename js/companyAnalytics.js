@@ -1,5 +1,5 @@
 // Pull analytics, on Activity Mapping in Sales Operations: type what to compare and get it back from the same
-// companies as the Analysis Table below it. The box is the one on Accounts (analytics.js), and it reads
+// companies as the Analysis Table below it. The box is the one on Mission Control (analytics.js), and it reads
 // questions the same way as the one on Activity Mapping by Workspaces: it looks for words it knows, and says
 // so when it doesn't know one. It is not an AI and never guesses.
 
@@ -19,7 +19,7 @@ const MOST = 15; // rows shown in an answer
 // of: the number for one company. all: worked out for a whole group instead.
 const METRICS = {
   companies: { name: 'Number of companies', show: whole, all: (list) => list.length },
-  employees: { name: 'Number of employees', show: whole, of: (c) => c.employees },
+  employees: { name: 'Headcount', show: whole, of: (c) => c.employees },
   revenue: { name: 'Estimated revenue', show: money, of: (c) => c.revenue },
 };
 
@@ -30,7 +30,7 @@ const WORDS = [
   ['group', 'volume', /\b(number of )?pages?( (a|per|each) month)?\b|\b(document |page )?volumes?\b/],
   ['group', 'setup', /\b(current )?set-?ups?\b|\bhow they do it( today)?\b|\bcurrent (tools?|process)\b/],
   ['group', 'useCase', /\buse cases?\b/],
-  ['metric', 'employees', /\b(number of )?(employees?|headcount|staff|people)\b|\bcompany sizes?\b|\bsizes?\b/],
+  ['metric', 'employees', /\b(number of )?(employees?|head ?count|staff|people)\b|\bcompany sizes?\b|\bsizes?\b/],
   ['metric', 'revenue', /\b(estimated |yearly |annual )?revenues?\b/],
   ['group', 'source', /\b(lead |marketing )?sources?\b|\bwhere (they|leads?) came from\b|\boutbound\b|\bchannels?\b/],
   ['group', 'month', /\bmonths?( of (the )?buying signals?)?\b|\bbuying signals?\b|\bover time\b|\btrends?\b/],
@@ -48,11 +48,11 @@ const FILLER = new Set([...COMMON].filter((w) => !/^compan(y|ies)$/.test(w)).con
 const EXAMPLES = [
   'Estimated revenue correlated to industry',
   'Company stage correlated to use case',
-  'How many companies are there by engineering team?',
+  'How many companies are there by engineering team size?',
   'How many companies are in each state?',
 ];
 
-const HELP = 'Try comparing number of companies, number of employees, or estimated revenue with each other, or with goal, task, use case, document type, pages a month, how they do it today, best-fit plan, stage, lead source, month of buying signal, industry, engineering team, company stage, or state.';
+const HELP = 'Try comparing number of companies, headcount, or estimated revenue with each other, or with goal, task, use case, document type, pages a month, how they do it today, best-fit plan, stage, lead source, month of buying signal, industry, engineering team size, company stage, or state.';
 const sorry = (why) => ({ html: `<p>${why} ${HELP}</p>` });
 const lower = (name) => name[0].toLowerCase() + name.slice(1);
 const overall = (m, list) => (m.all ? m.all(list) : sum(list, m.of) / list.length);
