@@ -1,3 +1,4 @@
+import { buyingSection } from '../../js/buying.js';
 import { whyHtml } from '../../js/why.js';
 import { ONBOARDING } from '../../js/accountStatus.js';
 import { TABS, detailsOf } from './timing-data.js';
@@ -44,6 +45,7 @@ ${leadSection(lead, mem)}
       <div class="ci-inline"></div>
 
       ${signalsSection(a.signals)}
+      ${buyingSection(a)}
 ${usageSections(usage)}
 
       ${feedbackSection(mem, a.name)}

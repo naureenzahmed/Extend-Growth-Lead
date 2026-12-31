@@ -23,6 +23,8 @@ import { fromIso } from './queueDialogs.js';
 import { analyticsBox, bindAnalytics } from './analytics.js';
 import { leadFor } from './companies.js';
 import { bindWeekly, weeklyButton, weeklyHtml } from './weekly.js';
+import { PRIORITIES, buyingFits, buyingOptions, howText } from './buyingSignals.js';
+import { buyingCell, buyingOf, buyingText, byBuying, rankTable } from './buying.js';
 import { LAST_DAY, between, demand, ours, quarterStart } from './demand.js';
 
 // Mission Control: every open deal, in three tabs. Clicking a column heading sorts by it, and clicking it
@@ -48,6 +50,7 @@ const COLUMNS = {
   forecast: ['Forecast', (d) => CONTRACTS.indexOf(d.contract), true],
   close: ['Close', (d) => d.close?.getTime() ?? null, false],
   stage: ['Stage', (d) => (d.stage ? STATUSES.indexOf(d.stage) : null), false],
+  buying: ['Buying signal', (d) => d.buying.points || null, true],
   persona: ['Persona', (d) => d.persona || null, false],
   use: ['Use case', (d) => d.use || null, false],
   testing: ['Testing', (d) => d.testing, true],
@@ -65,7 +68,7 @@ const chat = { chat: [], draft: '' }; // Pull analytics
 // The filters, all off. pipeline is the pipeline status (pipelineStatus.js), and without one the Sales tab has the open deals. The last
 // row is about the company: its industry, size (people) and recent activity.
 const NO_FILTERS = {
-  pipeline: '', owner: '', stage: '', contract: '', size: '', persona: '', use: '', flag: '',
+  pipeline: '', owner: '', stage: '', contract: '', size: '', persona: '', use: '', flag: '', buying: '',
   area: '', people: '', engagement: '',
 };
 const ui = { tab: 'sales', sort: 'acv', down: true, limit: PAGE, ...NO_FILTERS };
@@ -133,12 +136,13 @@ function rowHtml(d, mem) {
   return `
     <tr data-co="${d.company}">
       <td><div class="mc-deal"><span class="plg-face sq" style="background:${d.color}" aria-hidden="true">${d.company[0]}</span>
-        <div><a class="mc-name" href="#sales-timing-${d.slug}" data-open="${d.slug}">${dealTitle(d)}</a><span>${d.owner}${d.apiKey ? ' · <em class="plg-chip key" title="They created an API key, the strongest sign they want to buy">API key</em>' : ''}</span>${lead.domain ? `<span>${lead.domain}</span>` : ''}</div></div></td>
+        <div><a class="mc-name" href="#sales-timing-${d.slug}" data-open="${d.slug}">${dealTitle(d)}</a><span>${d.owner}${d.apiKey ? ' · <em class="plg-chip key" title="They created an API key, one of the strongest signs they want to buy">API key</em>' : ''}</span>${lead.domain ? `<span>${lead.domain}</span>` : ''}</div></div></td>
       <td class="mc-acv">${money(d.acv)}</td>
       <td class="mc-forecast">${d.plan ? `<span class="plg-chip ${d.plan}">${PLAN_NAMES[d.plan]}</span>` : '<span class="mc-none">None yet</span>'}</td>
       <td class="mc-forecast"><span class="plg-chip ${d.contract}">${PLAN_NAMES[d.contract]}</span><small>${acvSize(d.acv)}</small></td>
       <td class="mc-close ${thisQuarter(d) ? 'soon' : ''}">${d.close ? shortDate(d.close) : dash}${isLate(d) ? '<span class="plg-chip surge">Past close date</span>' : ''}</td>
       <td class="mc-stage">${stageCell(d)}${reasonHtml(d)}</td>
+      <td class="mc-buying">${buyingCell(d.buying)}</td>
       <td>${d.persona ? `<span class="mc-tag persona">${d.persona}</span>` : dash}</td>
       <td>${d.use ? `<span class="mc-tag extract">${d.use}</span>` : dash}</td>
       <td class="mc-mid"><span class="mc-test ${d.testing >= TESTED ? 'high' : ''}">${d.testing}</span></td>
@@ -191,6 +195,20 @@ function totalsHtml(rows) {
       </dl>`;
 }
 
+// The open deals that are the most ready to buy, whatever the page is filtered by.
+const READY = 5;
+function buyingSection(deals, accounts) {
+  const ranked = deals.map((d) => ({ name: d.company, owner: d.owner, more: `${d.stage}, ${money(d.acv)}`, b: buyingOf(accounts.get(d.slug)) })).filter((x) => x.b.level).sort((x, y) => byBuying(x.b, y.b));
+  const n = (level) => ranked.filter((x) => x.b.level === level).length;
+  return `
+      <section class="wr">
+        <h2 class="h2">Buying Signals</h2>
+        <p class="section-desc">The open deals most ready to buy, ranked by priority: ${Object.keys(PRIORITIES).map((p) => `${n(p)} ${p.toLowerCase()}`).join(', ')}. The filters below don’t change it.</p>
+        ${rankTable(ranked.slice(0, READY), 'Stage and ACV', 'No open deals have a buying signal from the last 30 days.')}
+        <p class="mx-foot">Sample data. ${howText} See what each signal is worth on the <a href="#sales-timing-buying-signals">Timing Engine</a>. To rank every deal, sort the table below by Buying signal.</p>
+      </section>`;
+}
+
 export function renderMission(el, { search, toast }) {
   opened.slug = '';
   const mem = load();
@@ -205,11 +223,12 @@ export function renderMission(el, { search, toast }) {
     const a = accounts.get(d.idle ? d.account : d.slug);
     if (d.idle) { d.slug = a.slug; d.testing = a.points; } // the testing score in the Timing Engine
     d.plan = a ? currentPlan(a) : '';
+    d.buying = buyingOf(a || { name: d.company, signals: [] }); // the same as in the Timing Engine
     d.lead = d.account || leadFor(a); // who to talk to there and why now, the same as on its page
     d.risks ||= [isLate(d) && 'Past close date', isStale(d) && 'Stale', a?.trend === 'down' && 'Usage dropped'].filter(Boolean);
   }
   // Every filter except the ones about the stage: the stage itself, the pipeline status and what needs attention.
-  const fits = (d) => is('owner', d.owner) && is('contract', d.contract) && is('size', acvSize(d.acv)) && is('persona', d.persona) && is('use', d.use) && fitsCompany(d.lead)
+  const fits = (d) => is('owner', d.owner) && is('contract', d.contract) && is('size', acvSize(d.acv)) && is('persona', d.persona) && is('use', d.use) && (!ui.buying || buyingFits(d.buying, ui.buying)) && fitsCompany(d.lead)
     && (!search || d.company.toLowerCase().includes(search));
   const inGroup = (status) => !ui.pipeline || (ui.pipeline === 'won' ? WON.includes(status) : OPEN_STATUSES.includes(status) && ui.pipeline === (isLateStage(status) ? 'late' : 'early'));
   const listed = ['', 'early', 'late'].includes(ui.pipeline) ? DEALS[ui.tab].filter((d) => inGroup(d.stage))
@@ -223,9 +242,9 @@ export function renderMission(el, { search, toast }) {
   const sales = ui.tab === 'sales';
   const signed = others.filter((d) => d.pipeline === 'won');
   const openRows = rows.filter((d) => !d.idle);
-  const closed = ui.pipeline === 'won' ? rows : !sales || ['pipeline', 'stage', 'persona', 'use', 'flag'].some((k) => ui[k]) ? [] : signed.filter((d) => inPeriod(d) && fits(d));
+  const closed = ui.pipeline === 'won' ? rows : !sales || ['pipeline', 'stage', 'persona', 'use', 'flag', 'buying'].some((k) => ui[k]) ? [] : signed.filter((d) => inPeriod(d) && fits(d));
   // For the change from past month: every deal that matches, now or a month ago. What needs attention is only known for today.
-  const history = sales && !ui.flag && !noDeals() && ui.pipeline !== 'lost' && {
+  const history = sales && !ui.flag && !ui.buying && !noDeals() && ui.pipeline !== 'lost' && {
     deals: [...everyDeal.sales.map((d) => ({ ...d, lead: d.account })), ...others.filter((d) => d.days !== undefined)].filter(fits),
     shows: (status) => is('stage', status) && inGroup(status),
   };
@@ -256,6 +275,7 @@ export function renderMission(el, { search, toast }) {
         ${card('Inbound demo requests', demos.length.toLocaleString('en-US'), `this quarter<br />${ours(demos).length} from marketing`)}
       </div>
       ${weeklyHtml(mem)}
+      ${buyingSection(everyDeal.sales, accounts)}
       ${period.view()}
       <section class="mc-stages">
         <h2 class="h2">Value by Stage</h2>
@@ -276,6 +296,7 @@ export function renderMission(el, { search, toast }) {
         ${menu('size', 'Forecast: ACV size', 'All ACV sizes', ACV_SIZES.map(([name]) => name))}
         ${menu('persona', 'Persona', 'All personas', PERSONAS)}
         ${menu('use', 'Use case', 'All use cases', USE_CASES)}
+        ${dropdown('buying', 'Buying signals', buyingOptions, ui.buying, ui.buying)}
         ${menu('area', 'Industry', 'All industries', areas)}
         ${dropdown('people', 'Company size', [['', 'All company sizes'], ...SIZES.map((s) => [s, `${s} people`])], ui.people, ui.people)}
         ${dropdown('engagement', 'Recent activity', [['', 'Any activity'], ...Object.entries(ENGAGEMENT)], ui.engagement, ui.engagement)}
@@ -289,7 +310,7 @@ export function renderMission(el, { search, toast }) {
             const on = ui.sort === k;
             return `<th scope="col" class="mc-h-${k}" ${on ? `aria-sort="${ui.down ? 'descending' : 'ascending'}"` : ''}><button type="button" data-sort="${k}" class="${on ? 'on' : ''}">${name}<i aria-hidden="true">${on ? (ui.down ? '▾' : '▴') : ''}</i></button></th>`;
           }).join('')}<th scope="col" class="mc-h-enroll">Enrollment</th></tr></thead>
-          <tbody>${rows.slice(0, ui.limit).map((d) => rowHtml(d, mem)).join('') || '<tr><td colspan="19" class="empty-row">No ${noun(0)} match. Try a longer time period or fewer filters.</td></tr>'}</tbody>
+          <tbody>${rows.slice(0, ui.limit).map((d) => rowHtml(d, mem)).join('') || '<tr><td colspan="20" class="empty-row">No ${noun(0)} match. Try a longer time period or fewer filters.</td></tr>'}</tbody>
         </table>
       </div>
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
@@ -322,10 +343,10 @@ export function renderMission(el, { search, toast }) {
     redraw(`[data-stage="${d.lead.id}"]`);
   }));
   on('data-export', () => downloadCsv(`mission-control-${ui.tab}.csv`,
-    ['Deal', 'Company', 'Domain', 'Pipeline status', 'Owner', 'Industry', 'Company size', 'ACV', 'Current plan', 'Forecast', 'ACV size', 'Close', 'Stage', 'Persona', 'Use case', 'Testing', 'Days stale', 'Risks', 'Interest', 'Points', 'Why now', 'Best contact', 'Title', 'Buying Committee roles filled', 'History'],
+    ['Deal', 'Company', 'Domain', 'Pipeline status', 'Owner', 'Industry', 'Company size', 'ACV', 'Current plan', 'Forecast', 'ACV size', 'Close', 'Stage', 'Buying priority', 'Buying signals', 'Persona', 'Use case', 'Testing', 'Days stale', 'Risks', 'Interest', 'Points', 'Why now', 'Best contact', 'Title', 'Buying Committee roles filled', 'History'],
     rows.map((d) => {
       const { lead } = d, p = bestContact(lead);
-      return [dealTitle(d), d.company, lead.domain, sales ? PIPELINE[d.pipeline || (isLateStage(d.stage) ? 'late' : 'early')] : '', d.owner, lead.area, lead.size, d.acv, PLAN_NAMES[d.plan] || 'None yet', PLAN_NAMES[d.contract], acvSize(d.acv), d.close ? isoDate(d.close) : '', d.stage, d.persona, d.use, d.testing, d.stale, d.risks.join(', '),
+      return [dealTitle(d), d.company, lead.domain, sales ? PIPELINE[d.pipeline || (isLateStage(d.stage) ? 'late' : 'early')] : '', d.owner, lead.area, lead.size, d.acv, PLAN_NAMES[d.plan] || 'None yet', PLAN_NAMES[d.contract], acvSize(d.acv), d.close ? isoDate(d.close) : '', d.stage, d.buying.level || 'None', buyingText(d.buying), d.persona, d.use, d.testing, d.stale, d.risks.join(', '),
         lead.stage, lead.points, whyNow(lead), p?.name, p?.title, `${coverage(lead)} of 3`, lead.history ? `${historyShort(lead.history)}, ${lead.history.furthest}` : ''];
     })));
   // Enrich works on the companies in the table, as filtered.

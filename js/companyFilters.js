@@ -1,5 +1,6 @@
 import { dropdown, wireDropdowns } from './dropdown.js';
 import { companyLink } from './companyPanel.js';
+import { buyingFits, buyingOptions } from './buyingSignals.js';
 
 // The filters at the top of Activity Mapping in Sales Operations. They apply to the whole page: Pull analytics, the Analysis Table,
 // the correlations and Qualification. Each one is a field of a company in salesPivot.js, and says something the others don't:
@@ -11,6 +12,7 @@ const FILTERS = {
   funding: ['Company stage', 'All company stages'],
   volume: ['Pages a month', 'Any number of pages'],
   setup: ['How they do it today', 'Any current setup'],
+  buying: ['Buying signals'], // by priority or by one signal (buyingSignals.js)
 };
 const picked = Object.fromEntries(Object.keys(FILTERS).map((k) => [k, '']));
 
@@ -28,7 +30,7 @@ const weightOf = (rule) => Number(saved.of[rule.key]) || 0; // 0 is Must match
 const isWeighted = (rules) => rules.some(weightOf);
 
 // A rule is one filter in use: { key, label, fits(company) }.
-const pageRules = () => Object.keys(FILTERS).filter((k) => picked[k]).map((k) => ({ key: k, label: FILTERS[k][0], fits: (c) => c[k] === picked[k] }));
+const pageRules = () => Object.keys(FILTERS).filter((k) => picked[k]).map((k) => ({ key: k, label: FILTERS[k][0], fits: (c) => (k === 'buying' ? buyingFits(c.buying, picked[k]) : c[k] === picked[k]) }));
 // The match score from 0 to 1, or null when the company is left out.
 function scoreOf(c, rules) {
   let got = 0, all = 0;
@@ -90,7 +92,7 @@ export const fitPicked = (list) => { const rules = pageRules(); return list.filt
 export const companyFiltersView = (fields, shown, all) => `
     <section class="cf" aria-label="Filters for this page">
       <div class="mc-filters">
-        ${Object.entries(FILTERS).map(([k, [label, any]]) => dropdown(k, label, [['', any], ...fields[k].order.map((x) => [x, x])], picked[k], picked[k])).join('')}
+        ${Object.entries(FILTERS).map(([k, [label, any]]) => dropdown(k, label, k === 'buying' ? buyingOptions : [['', any], ...fields[k].order.map((x) => [x, x])], picked[k], picked[k])).join('')}
         ${isPicked() ? '<button type="button" class="link-btn" data-clear-all>Clear filters</button>' : ''}
       </div>
       <p role="status">${isPicked() ? `${shown.toLocaleString('en-US')} of ${all.toLocaleString('en-US')} companies match. The filters apply to everything on this page.` : 'The filters apply to everything on this page.'}</p>

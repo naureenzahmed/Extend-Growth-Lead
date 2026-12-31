@@ -38,16 +38,23 @@ export function replyTo(name, signal, mem) {
 export const REPLY_STATES = { late: 'Late now', waiting: 'Waiting, still in time', met: 'Replied in time', missed: 'Replied late' };
 export const replyChip = (r) => (r ? `<span class="plg-chip sla-${r.state}">${r.text}</span>` : '');
 
+// Everyone who asked for a demo, by company. SAMPLE DATA: the time of day. The day is the one on Mission Control.
+let demos;
+export function demoSignals() {
+  if (demos) return demos;
+  demos = new Map();
+  for (const d of demand().demos) demos.set(d.company, [...(demos.get(d.company) || []), { what: DEMO, detail: '', h: (LAST_DAY - d.day) * DAY + rng(`demo-hour-${d.company}`)() * 9 }]);
+  return demos;
+}
+
 // Every signal from the last 7 days that has a limit. Someone without an owner counts for the rep routing would give them to.
 export function replies(mem) {
   const list = everyAccount();
   const all = list.flatMap((a) => a.signals.map((signal) => ({ a, name: a.name, signal, r: replyTo(a.name, signal, mem) })));
   const byName = new Map(list.map((a) => [a.name, a]));
-  // SAMPLE DATA: the time of day of a demo request. The day is the one on Mission Control.
-  for (const d of demand().demos) {
-    const h = (LAST_DAY - d.day) * DAY + rng(`demo-hour-${d.company}`)() * 9;
-    const a = byName.get(d.company);
-    if (a) all.push({ a, name: a.name, signal: { what: DEMO, detail: '', h }, r: replyTo(a.name, { what: DEMO, h }, mem) });
+  for (const [name, signals] of demoSignals()) {
+    const a = byName.get(name);
+    if (a) all.push(...signals.map((signal) => ({ a, name, signal, r: replyTo(name, signal, mem) })));
   }
   return all.filter((x) => x.r).map((x) => ({ ...x, owner: x.a.owner || routeOf({ industry: x.a.industry, size: x.a.size }).rep }));
 }

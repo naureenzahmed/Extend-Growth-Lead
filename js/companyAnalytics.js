@@ -35,7 +35,9 @@ const WORDS = [
   ['metric', 'employees', /\b(number of )?(employees?|head ?count|staff|people)\b|\bcompany sizes?\b|\bsizes?\b/],
   ['metric', 'revenue', /\b(estimated |yearly |annual )?revenues?\b/],
   ['group', 'source', /\b(lead |marketing )?sources?\b|\bwhere (they|leads?) came from\b|\boutbound\b|\bchannels?\b/],
-  ['group', 'month', /\bmonths?( of (the )?buying signals?)?\b|\bbuying signals?\b|\bover time\b|\btrends?\b/],
+  ['group', 'priority', /\b(buying )?priorit(y|ies)\b/],
+  ['group', 'month', /\bmonths?( of (the )?buying signals?)?\b|\bover time\b|\btrends?\b/],
+  ['group', 'signal', /\b(strongest )?(buying )?signals?\b/],
   ['group', 'offering', /\b(best[- ]fit )?offerings?\b|\b(pricing )?plans?\b|\bfit\b/],
   ['group', 'use', /\btasks?\b|\buses?\b/],
   ['group', 'docType', /\b(main )?(document |doc )types?\b/],
@@ -53,7 +55,7 @@ const EXAMPLES = [
   'How many companies are in each state?',
 ];
 
-const HELP = 'Try comparing number of companies, headcount, or estimated revenue with each other, or with use case, task, document type, pages a month, how they do it today, best-fit plan, stage, average spend, buyer title, lead source, month of buying signal, industry, engineering team size, company stage, or state.';
+const HELP = 'Try comparing number of companies, headcount, or estimated revenue with each other, or with use case, task, document type, pages a month, how they do it today, best-fit plan, stage, average spend, buyer title, lead source, month of buying signal, strongest buying signal, buying priority, industry, engineering team size, company stage, or state.';
 const sorry = (why) => ({ html: `<p>${why} ${HELP}</p>` });
 const lower = (name) => name[0].toLowerCase() + name.slice(1);
 const overall = (m, list) => (m.all ? m.all(list) : sum(list, m.of) / list.length);

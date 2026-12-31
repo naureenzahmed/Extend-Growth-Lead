@@ -7,6 +7,7 @@ import { DIMENSIONS as FIELDS, wouldUse } from '../revenue-ops/js/workspaces-dat
 import { createPivot } from '../revenue-ops/js/pivot.js';
 import { firstWorkspaces, priceOf } from '../revenue-ops/js/assumptions.js';
 import { PAID } from './pricingFeatures.js';
+import { NO_SIGNAL, PRIORITIES, RANKED } from './buyingSignals.js';
 import { fitPicked, pickedKey, weighing } from './companyFilters.js';
 
 // The pivot table on Activity Mapping in Sales Operations: one record per company.
@@ -140,6 +141,8 @@ export const COMPANY_DIMENSIONS = {
   spend: { section: PROGRESS, label: 'Average spend a month', order: SPEND.map(([s]) => s) },
   source: { section: PROGRESS, label: 'Lead source', order: LEAD_SOURCES },
   month: { ...month, section: PROGRESS, label: 'Month of buying signal' },
+  priority: { section: PROGRESS, label: 'Buying priority', order: [...Object.keys(PRIORITIES).map((p) => `${p} priority`), NO_SIGNAL] }, // these two come from buying.js
+  signal: { section: PROGRESS, label: 'Strongest buying signal', order: [...RANKED.map((x) => x.what), NO_SIGNAL] },
   buyer: { section: WHERE, label: 'Buyer title', order: [...TITLES, NO_BUYER] },
   area: { section: WHERE, label: 'Industry', order: AREAS.map((a) => a.name) },
   team: { section: WHERE, label: 'Engineering team size', order: TEAMS.map(([t]) => t) },

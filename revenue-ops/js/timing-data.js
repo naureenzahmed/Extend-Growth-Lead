@@ -21,7 +21,7 @@ export const SIGNALS = {
   'usage drop': 'They are using Extend a lot less than before',
   'usage spike (2x+)': 'Their usage at least doubled',
   'company visited the site': 'Someone at the company was on our website',
-  'created API key': 'They are about to build with us, the strongest sign they want to buy',
+  'created API key': 'They are about to build with us, one of the strongest signs they want to buy',
   'created evaluation set': 'A team uploaded documents to measure accuracy on',
   'multiple users active': 'Several people at the company are using Extend',
   'account reactivated': 'They came back after weeks of inactivity',

@@ -1,4 +1,5 @@
 import { renderGuests } from './eventGuests.js';
+import { LAUNCHES } from './launches.js';
 import { ACCOUNTS, TODAY, fmtDate, isoDate } from './data.js';
 import { FIRST, LAST, history } from './history.js';
 import { allDeals } from './deals.js';
@@ -140,13 +141,33 @@ const soonChip = (name) => (name === 'YouTube' ? ' <span class="chip grey tiny">
 // Told apart by colour-blind readers too.
 const PLATFORM_COLORS = { LinkedIn: '#2a78d6', X: '#d9711e', YouTube: '#7b3fa0' };
 const POSTS = [['Case studies', 32], ['Product demos', 22], ['Document processing tips', 24], ['Webinar clips', 13], ['Team and company news', 9]];
+const LAUNCH_POSTS = 'Product and feature launches';
+const POST_TYPES = [...POSTS.map(([n]) => n), LAUNCH_POSTS];
 const REACTIONS = [['Liked', 62], ['Commented', 16], ['Shared', 9], ['Clicked the link', 13]];
 
 let socials;
 const socialEvents = () => (socials ??= history().flatMap(({ account, events }) => {
   const r = rng(`socials-${account.name}`);
-  return events.filter((e) => e.what === 'social').map((e) => ({ account, day: e.day, platform: weighted(r, PLATFORMS), post: weighted(r, POSTS), reaction: weighted(r, REACTIONS) }));
+  const l = rng(`launch-posts-${account.name}`);
+  return events.filter((e) => e.what === 'social').map((e) => {
+    const made = { account, day: e.day, platform: weighted(r, PLATFORMS), post: weighted(r, POSTS), reaction: weighted(r, REACTIONS) };
+    const launch = launchBehind(l, e.day);
+    return launch ? { ...made, post: LAUNCH_POSTS, launch: launch.id } : made;
+  });
 }));
+// SAMPLE DATA: which interactions were with a launch post. Launches get attention for two weeks, and a new product or version gets more than a
+// feature. The launches and their dates are real (launches.js).
+const LAUNCH_DAYS = 14;
+function launchBehind(r, day) {
+  const chance = r(), out = LAUNCHES.filter((x) => day >= dayNumber(x.date) && day < dayNumber(x.date) + LAUNCH_DAYS).map((x) => [x, x.kind === 'New feature' ? 1 : 3]);
+  return chance < Math.min(0.5, total(out, (x) => x[1]) * 0.14) ? weighted(r, out) : null;
+}
+// Every launch in the period, or with interactions in it, the newest first.
+function launchRows(list) {
+  const [from, to] = period.range();
+  return LAUNCHES.map((x) => ({ ...x, list: list.filter((e) => e.launch === x.id) })).filter((x) => x.list.length || (x.date >= from && x.date <= to)).sort((a, b) => b.date.localeCompare(a.date))
+    .map((x) => ({ ...x, name: `<a href="${x.url}" target="_blank" rel="noopener">${x.name} ↗</a>` }));
+}
 
 // How much a list grew this month or quarter (months is 1 or 3) from the one before. Until it is over, it is compared with the same days of the one before.
 function growthOf(list, months) {
@@ -190,13 +211,17 @@ function socialsPart() {
     growthStat('X'),
     growthStat('LinkedIn'),
   ])}
-  ${chart(list.filter((e) => !ui.post || e.post === ui.post), 'Interactions', { of: (e) => e.platform, colors: PLATFORM_COLORS }, `<label class="q-filter"><span>Type of post</span><select class="select small-sq" data-post><option value="">All types</option>${POSTS.map(([n]) => `<option ${n === ui.post ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`)}
+  ${chart(list.filter((e) => !ui.post || e.post === ui.post), 'Interactions', { of: (e) => e.platform, colors: PLATFORM_COLORS }, `<label class="q-filter"><span>Type of post</span><select class="select small-sq" data-post><option value="">All types</option>${POST_TYPES.map((n) => `<option ${n === ui.post ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`)}
   <h2 class="h2 q-h">By platform</h2>
   <p class="section-desc">Where companies interact with us, and what they do there.</p>
   ${table('Platform', group(list, 'platform', PLATFORMS.map(([n]) => n)).map((g) => ({ ...g, name: g.name + soonChip(g.name) })), columns)}
   <h2 class="h2 q-h">By type of post</h2>
   <p class="section-desc">What we post about, by how much companies interact with it.</p>
-  ${table('Type of post', group(list, 'post', POSTS.map(([n]) => n)), columns)}
+  ${table('Type of post', group(list, 'post', POST_TYPES), columns)}
+  <h2 class="h2 q-h">Product and feature launches</h2>
+  <p class="section-desc">What we launched, and how companies reacted to our posts about it in the first ${LAUNCH_DAYS} days.</p>
+  ${table('Launch', launchRows(list), [['Type of launch', (x) => x.kind, 'text'], ['Launched', (x) => fmtDate(dateOf(dayNumber(x.date))), 'text'], ['What’s new', (x) => x.about, 'text'], ...columns], 'No launches in this period.')}
+  <p class="mx-foot">The launches and their dates are real, from our blog, changelog, and GitHub. The interactions are sample data. See what is planned on the <a href="#marketing-calendar">Calendar</a>.</p>
   ${companiesSection('socials', 'Most engaged companies', 'Who to reach out to while our posts are fresh in their mind.', rows, 'Interactions')}
   <p class="mx-foot">Sample data. These are the same interactions as in the Analysis Table on Performance. Growth counts interactions with our posts on that platform.</p>`,
   };

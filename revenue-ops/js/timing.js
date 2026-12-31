@@ -9,6 +9,8 @@ import { dropdown, wireDropdowns } from '../../js/dropdown.js';
 import { companyIn } from '../../js/toc.js';
 import { whyHtml } from '../../js/why.js';
 import { REPLY_STATES, replyChip, replyTo, slaHtml } from '../../js/sla.js';
+import { buyingFits, buyingOptions } from '../../js/buyingSignals.js';
+import { buyingChip, buyingHtml, buyingOf, buyingText, byBuying } from '../../js/buying.js';
 import { renderTimingAccount } from './timing-account.js';
 
 // The Timing Engine: every account that gave us a signal, with who to contact first at the top.
@@ -17,6 +19,7 @@ const PAGE = 25;
 const COLD_LAST = 1e9;
 const SORTS = {
   score: ['Score', 'Highest testing score and most recent signal first', (x, y) => y.score - x.score],
+  buying: ['Buying signals', 'Most ready to buy first', (x, y) => byBuying(x.b, y.b)],
   name: ['Name', 'A to Z', (x, y) => x.a.name.localeCompare(y.a.name)],
   signals: ['Signals', 'Most signals first', (x, y) => y.a.signals.length - x.a.signals.length || y.score - x.score],
   testing: ['Testing', 'Highest testing score first', (x, y) => y.a.points - x.a.points || x.signal.h - y.signal.h],
@@ -33,7 +36,7 @@ const WITHIN = [
   ...Array.from({ length: 11 }, (_, i) => [String(55 - i * 5), `Last ${55 - i * 5} minutes`]),
 ];
 
-const ui = { tab: 'sales', sort: 'score', signal: '', within: '', owner: '', stage: '', reply: '', q: '', limit: PAGE, picked: new Set() };
+const ui = { tab: 'sales', sort: 'score', signal: '', within: '', owner: '', stage: '', reply: '', buying: '', q: '', limit: PAGE, picked: new Set() };
 let backTo = ''; // the account to return to when leaving its page
 
 const today = () => localIso(new Date());
@@ -42,7 +45,7 @@ export const stageChip = (stage) => `<span class="plg-chip upper ${STAGE_LOOK[st
 const button = (attr, value, label, on, extra = '') => `<button type="button" ${attr}="${value}" aria-pressed="${on}" class="${on ? 'on' : ''}" ${extra}>${label}</button>`;
 const menu = (key, label, options) => dropdown(key, label, options, ui[key], ui[key]);
 
-function rowHtml({ a, signal }, mem) {
+function rowHtml({ a, signal, b }, mem) {
   const done = mem.contacted?.[a.name] === today();
   return `
     <article class="tm-row ${a.hot ? 'hot' : 'cold'} ${done ? 'did' : ''}" data-slug="${a.slug}">
@@ -51,7 +54,7 @@ function rowHtml({ a, signal }, mem) {
       <span class="tm-trend" role="img" aria-label="${TREND[a.trend][1]}" title="${TREND[a.trend][1]}">${TREND[a.trend][0]}</span>
       <span class="plg-chip upper tm-temp">${a.hot ? 'Hot' : 'Cold'}</span>
       <div class="tm-who">
-        <p><a class="tm-name" href="#sales-timing-${a.slug}">${a.name}</a>${stageChip(a.stage)}${a.signals.some((s) => s.what === API_KEY) ? '<span class="plg-chip key">API key</span>' : ''}${done ? '<span class="plg-chip done">Contacted today</span>' : ''}${done ? '' : replyChip(replyTo(a.name, signal, mem))}</p>
+        <p><a class="tm-name" href="#sales-timing-${a.slug}">${a.name}</a>${stageChip(a.stage)}${a.signals.some((s) => s.what === API_KEY) ? '<span class="plg-chip key">API key</span>' : ''}${done ? '<span class="plg-chip done">Contacted today</span>' : ''}${buyingChip(b)}${done ? '' : replyChip(replyTo(a.name, signal, mem))}</p>
         <p>${signal.what} <span>— ${signal.detail}</span></p>
       </div>
       <p class="tm-owner">${a.owner ? `Owner: <b>${a.owner}</b>` : '<span class="plg-none">Unassigned</span>'}</p>
@@ -80,7 +83,8 @@ export function renderTiming(el, { search, toast }) {
   const rows = all
     .map((a) => ({ a, signal: ui.signal ? a.signals.find((s) => s.what === ui.signal) : a.signals[0] }))
     .filter(({ a, signal }) => signal && (!ui.within || minutesAgo(signal.h) <= Number(ui.within)) && (!ui.owner || a.owner === (ui.owner === NONE ? '' : ui.owner)) && (!ui.stage || a.stage === ui.stage) && (!ui.reply || replyTo(a.name, signal, mem)?.state === ui.reply) && [q, search].every((x) => !x || a.name.toLowerCase().includes(x)))
-    .map((x) => ({ ...x, score: priority(x.a, x.signal) }))
+    .map((x) => ({ ...x, score: priority(x.a, x.signal), b: buyingOf(x.a) }))
+    .filter((x) => buyingFits(x.b, ui.buying))
     .sort(SORTS[ui.sort][2]);
   const picked = all.filter((a) => ui.picked.has(a.slug));
   const stages = [...new Set(all.map((a) => a.stage))];
@@ -91,6 +95,7 @@ export function renderTiming(el, { search, toast }) {
       <h1>Timing Engine</h1>
       <p class="lede">Who to contact right now, and why. As soon as a lead interacts with our website, ads, social media or anything else of ours, the SDR and the team are pinged on Slack and this page is updated, so they can reach out immediately, while interest is still strong and active. Pick a signal, an owner or how recent it was for a short list, then click a company for its full page.</p>
       ${whyHtml('timing')}
+      ${buyingHtml()}
       ${slaHtml(mem)}
       <h2 class="h2 pg-h">Filters</h2>
       <div class="tm-tabs" role="group" aria-label="Which accounts">
@@ -101,6 +106,7 @@ export function renderTiming(el, { search, toast }) {
         ${menu('within', 'Recent interaction', [['', 'Recent interaction'], ...WITHIN])}
         ${menu('owner', 'Owner', [['', 'All owners'], ...PEOPLE.map((p) => [p, p]), ...(ui.tab === 'plg' ? [[NONE, 'Unassigned']] : [])])}
         ${menu('stage', 'Stage', [['', 'All stages'], ...stages.map((s) => [s, s])])}
+        ${menu('buying', 'Buying signals', buyingOptions)}
         ${menu('reply', 'Reply status', [['', 'Any reply status'], ...Object.entries(REPLY_STATES)])}
       </div>
       <div class="tm-signals" role="group" aria-label="Signal">
@@ -133,8 +139,8 @@ export function renderTiming(el, { search, toast }) {
     toast(`${picked.length} ${picked.length === 1 ? 'account' : 'accounts'} marked contacted today`);
     redraw();
   });
-  on('data-csv', 'click', () => downloadCsv(`timing-engine-${today()}.csv`, ['Company', 'Owner', 'Stage', 'Signal', 'Detail', 'Minutes ago', 'Testing score'],
-    picked.map((a) => { const s = (ui.signal && a.signals.find((x) => x.what === ui.signal)) || a.signals[0]; return [a.name, a.owner || 'Unassigned', a.stage, s.what, s.detail, minutesAgo(s.h), a.points]; })));
+  on('data-csv', 'click', () => downloadCsv(`timing-engine-${today()}.csv`, ['Company', 'Owner', 'Stage', 'Signal', 'Detail', 'Minutes ago', 'Testing score', 'Buying priority', 'Buying points', 'Buying signals'],
+    picked.map((a) => { const s = (ui.signal && a.signals.find((x) => x.what === ui.signal)) || a.signals[0]; const b = buyingOf(a); return [a.name, a.owner || 'Unassigned', a.stage, s.what, s.detail, minutesAgo(s.h), a.points, b.level || 'None', b.points, buyingText(b)]; })));
   el.querySelector('.tm-search').addEventListener('input', (e) => {
     const at = e.target.selectionStart;
     set({ q: e.target.value }, '.tm-search');

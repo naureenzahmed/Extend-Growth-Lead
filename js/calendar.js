@@ -3,6 +3,7 @@ import { allEvents, dateOf } from './marketing.js';
 import { esc } from './accountPage.js';
 import { fromIso, localIso, openDialog } from './queueDialogs.js';
 import { rng } from './rng.js';
+import { KINDS as LAUNCH_KINDS, LAUNCHES, PLANNED } from './launches.js';
 import { load, save } from './store.js';
 import { whyHtml } from './why.js';
 import { CUSTOMERS } from '../revenue-ops/js/customers.js';
@@ -11,7 +12,7 @@ import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 // Conferences and events are the ones on Conferences & Events. What is added or changed here is kept in
 // this browser, by id, in mem.calendar; a deleted item is kept as null so its sample does not come back.
 // Kushal’s posts keep the key koshal, because items already saved in a browser use it.
-const TYPES = { social: 'Extend socials', koshal: 'Kushal’s posts', employee: 'Employee content', blog: 'Company operations blog', email: 'Email', webinar: 'Webinar', launch: 'Product launch', event: 'Conferences and events' };
+const TYPES = { social: 'Extend socials', koshal: 'Kushal’s posts', employee: 'Employee content', blog: 'Company operations blog', email: 'Email', webinar: 'Webinar', launch: 'Product and feature launches', event: 'Conferences and events' };
 // The posts. Each kind has its own section under the calendar: its title, what it is, and who it lists.
 const POSTS = {
   social: { title: 'Extend socials', desc: 'Case studies, product demos, and more from our own accounts.', who: 'Owner', none: 'No posts from our accounts' },
@@ -20,7 +21,8 @@ const POSTS = {
   blog: { title: 'Company operations blog', desc: 'Articles on our own site about how we run the company.', who: 'Owner', none: 'No blog posts' },
 };
 // The types of post on Extend socials. A case study is always on one customer, and a product demo on one product, so their titles are made from those.
-const KINDS = ['Case study', 'Product demo', 'Document processing tip', 'Webinar clip', 'Team news', 'Other'];
+const LAUNCH_POST = 'Product or feature launch';
+const KINDS = ['Case study', 'Product demo', LAUNCH_POST, 'Document processing tip', 'Webinar clip', 'Team news', 'Other'];
 const PRODUCTS = {
   Parse: 'Turns any document into clean text that software can read',
   Extract: 'Pulls the fields and tables a team needs out of a document',
@@ -56,7 +58,15 @@ const BLOGS = ['How we plan our week', 'How we run customer onboarding', 'How we
 const THEIRS = ['What I learned from a customer call', 'How we test accuracy', 'Behind a new feature', 'A customer win', 'A day on the team'];
 const EMAILS = ['Newsletter', 'New customer story', 'Tips for testing accuracy'];
 const WEBINARS = ['Extracting data from long tables', 'Building your first evaluation set', 'Handling scans and handwriting'];
-const LAUNCHES = ['Parse update', 'Extract update', 'Split update', 'Review Agent update'];
+// The launches come from launches.js, and each one has a post on Extend socials the same day. The dates of the past ones are real. The posts, the
+// times, the owner, and the launches still to come are made up.
+const launchItems = () => [...LAUNCHES, ...PLANNED].flatMap((l, i) => {
+  const base = { date: l.date, length: 30, platform: '', owner: MARKETING_OWNER, status: l.date > today() ? 'Idea' : 'Done', notes: `${l.about}${l.example ? '. This is a made-up example, not a real plan.' : ''}` };
+  return [
+    { ...base, id: `l-${l.id}`, time: '10:30', type: 'launch', title: `${l.name}${l.example ? ' (example)' : ''}`, launch: l.kind, url: l.url },
+    { ...base, id: `l-${l.id}-post`, time: '11:30', type: 'social', kind: LAUNCH_POST, title: `Launch post: ${l.name}${l.example ? ' (example)' : ''}`, platform: i % 2 ? 'X' : 'LinkedIn', format: l.kind === 'New feature' ? 'Text post' : 'Video' },
+  ];
+});
 const titleFor = (x) => (x.type === 'social' && x.kind === 'Case study' && x.company ? `Case study on ${x.company}` : x.type === 'social' && x.kind === 'Product demo' && x.product ? `Product demo of ${x.product}` : x.title.trim());
 function samples(year, month) {
   const at = year * 12 + month;
@@ -85,7 +95,6 @@ function samples(year, month) {
     if (day === 1 && (week === 1 || week === 3)) add(d, 'blog', next(BLOGS, blogs++), '14:00');
     if (day === 3 && week % 2) add(d, 'email', pick(EMAILS), '10:00');
     if (day === 4 && week === 3) add(d, 'webinar', pick(WEBINARS), '13:00');
-    if (day === 1 && week === 2) add(d, 'launch', pick(LAUNCHES), '10:30');
   }
   return list;
 }
@@ -115,6 +124,7 @@ function itemsOf(mem, dates) {
   const months = [...new Set(dates.map((d) => d.slice(0, 7)))].map((m) => m.split('-').map(Number));
   return [
     ...months.flatMap(([y, m]) => samples(y, m - 1)).filter((x) => !(x.id in mine)),
+    ...launchItems().filter((x) => !(x.id in mine)),
     ...Object.values(mine).filter(Boolean),
     ...allEvents().map((e) => ({ id: `e-${e.id}`, date: isoDate(dateOf(e.day)), time: '', type: 'event', kind: e.kind, title: e.title, owner: e.team.join(', '), status: e.past ? 'Done' : 'Scheduled', notes: `${e.kind} · ${e.place} · ${e.dates}`, fixed: true })),
   ].filter((x) => x.date >= dates[0] && x.date <= dates.at(-1)).sort((x, y) => x.date.localeCompare(y.date) || (x.time || '').localeCompare(y.time || '') || Object.keys(TYPES).indexOf(x.type) - Object.keys(TYPES).indexOf(y.type));
@@ -125,10 +135,10 @@ const minutes = (time) => { const [h, m] = time.split(':').map(Number); return h
 const clock = (m) => `${Math.floor(m / 60) % 12 || 12}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''} ${m % 1440 < 720 ? 'AM' : 'PM'}`;
 const timeOf = (x) => (x.time ? clock(minutes(x.time)) : 'All day');
 // The type of post, whether it is text or a video, and where it goes. Posts saved before these were kept get them from their title.
-const kindOf = (x) => (x.type === 'social' ? x.kind || KINDS.find((k) => x.title.startsWith(k)) || 'Other' : x.type === 'koshal' ? `${x.platform} post from Kushal` : x.type === 'employee' ? 'Employee post' : TYPES[x.type]);
+const kindOf = (x) => (x.type === 'social' ? x.kind || KINDS.find((k) => x.title.startsWith(k)) || 'Other' : x.type === 'koshal' ? `${x.platform} post from Kushal` : x.type === 'employee' ? 'Employee post' : x.type === 'launch' ? x.launch || LAUNCH_KINDS[0] : TYPES[x.type]);
 const formatOf = (x) => (x.type === 'blog' ? 'Article' : POSTS[x.type] ? x.format || FORMATS[0] : '');
 const whereOf = (x) => (x.type === 'blog' ? 'Our blog' : x.platform);
-const about = (x) => (x.type === 'employee' ? `${esc(x.owner)} on ${x.platform}` : x.type === 'koshal' ? `Kushal on ${x.platform}` : POSTS[x.type] ? `${whereOf(x)} · by ${esc(x.owner)}` : x.type === 'event' ? (x.fixed ? x.kind : 'Event') : TYPES[x.type]);
+const about = (x) => (x.type === 'employee' ? `${esc(x.owner)} on ${x.platform}` : x.type === 'koshal' ? `Kushal on ${x.platform}` : POSTS[x.type] ? `${whereOf(x)} · by ${esc(x.owner)}` : x.type === 'event' ? (x.fixed ? x.kind : 'Event') : kindOf(x));
 const formatHtml = (x) => (formatOf(x) ? `<em class="cal-format ${x.type !== 'blog' && x.format === 'Video' ? 'video' : ''}">${formatOf(x)}</em>` : '');
 const itemHtml = (x, style = '') => `<button type="button" class="cal-item ${x.type} ${x.status.toLowerCase()}" data-item="${x.id}" ${x.fixed ? '' : 'draggable="true"'} style="${style}" title="${esc(x.title)} · ${timeOf(x)}${formatOf(x) ? ` · ${formatOf(x)}` : ''} · ${x.status}">
   <span>${esc(x.title)}</span><small>${x.time ? `${timeOf(x)} · ` : ''}${about(x)}</small>${formatOf(x) || x.status !== 'Done' ? `<div class="cal-tags">${formatHtml(x)}${x.status === 'Done' ? '' : `<em class="cal-format">${x.status}</em>`}</div>` : ''}</button>`;
@@ -152,13 +162,23 @@ const postsHtml = (type, items) => `
         </tr>`).join('') || `<tr><td colspan="6" class="empty-row">${POSTS[type].none} ${ui.view === 'day' ? 'on this day' : `this ${ui.view}`}.</td></tr>`}</tbody>
     </table></div>
   </section>`;
+// The launches the view shows.
+const launchesHtml = (items) => `
+  <section class="cal-posts launch">
+    <div class="plg-sec"><h2 class="h2">Product and feature launches</h2><span>(${items.length})</span><button type="button" class="btn" data-post="launch">Add launch</button></div>
+    <p class="cal-desc"><i></i><span>New products, new versions of the ones we have, and new features.</span></p>
+    <div class="table-wrap"><table class="data cal-table">
+      <thead><tr><th>Date</th><th>Launch</th><th>Type of launch</th><th>What’s new</th><th>Owner</th><th>Status</th></tr></thead>
+      <tbody>${items.map((x) => `<tr><td class="nowrap">${short(x.date)}<small>${timeOf(x)}</small></td><td><button type="button" class="cal-open" data-item="${x.id}">${esc(x.title)}</button></td><td>${kindOf(x)}</td><td>${esc(x.notes || '')}</td><td>${esc(x.owner)}</td><td><span class="plg-chip upper ${LOOK[x.status] || ''}">${x.status}</span></td></tr>`).join('') || `<tr><td colspan="6" class="empty-row">No launches ${ui.view === 'day' ? 'on this day' : `this ${ui.view}`}.</td></tr>`}</tbody>
+    </table></div>
+  </section>`;
 // What opens when an item is clicked: its details, in groups. Rows without anything to say are left out.
 function detailsHtml(x) {
   const c = kindOf(x) === 'Case study' && CUSTOMERS.find((k) => k.company === x.company);
   const group = (name, rows) => { const all = rows.filter(([, v]) => v); return all.length ? `<section><h3>${name}</h3><dl>${all.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>` : ''; };
   return `<div class="cal-details">
-    ${group(POSTS[x.type] ? 'The post' : 'The plan', [
-      [POSTS[x.type] ? 'Type of post' : 'Type', kindOf(x)],
+    ${group(POSTS[x.type] ? 'The post' : x.type === 'launch' ? 'The launch' : 'The plan', [
+      [POSTS[x.type] ? 'Type of post' : x.type === 'launch' ? 'Type of launch' : 'Type', kindOf(x)],
       ['Text or video', formatHtml(x)],
       ['Where', POSTS[x.type] ? whereOf(x) : ''],
       ['Posted by', x.type === 'koshal' ? 'Kushal' : ''],
@@ -168,7 +188,8 @@ function detailsHtml(x) {
     ])}
     ${c ? group('The customer', [['Company', c.company], ['Industry', c.industry], ['Size', c.size], ['Uses Extend to', c.topGoal.goal.toLowerCase()], ['Plan', c.planName]]) : ''}
     ${kindOf(x) === 'Product demo' && x.product ? group('The demo', [['Product', x.product], ['What it shows', PRODUCTS[x.product]]]) : ''}
-    ${x.notes ? `<section><h3>Notes</h3><p>${esc(x.notes)}</p></section>` : ''}
+    ${x.notes ? `<section><h3>${x.type === 'launch' ? 'What’s new' : 'Notes'}</h3><p>${esc(x.notes)}</p></section>` : ''}
+    ${x.type === 'launch' && x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">Read about it ↗</a>` : ''}
     ${x.fixed ? '<a href="#marketing-events">See it on Conferences &amp; Events</a>' : ''}</div>`;
 }
 const options = (list, value) => list.map(([v, name]) => `<option value="${v}" ${v === value ? 'selected' : ''}>${name}</option>`).join('');
@@ -243,8 +264,9 @@ export function renderCalendar(el, { toast }) {
       <div class="cal-types" role="group" aria-label="Show">${tab('', 'Everything', all.length)}${Object.entries(TYPES).map(([k, name]) => tab(k, name, all.filter((x) => x.type === k).length)).join('')}</div>
       ${ui.view === 'month' ? monthHtml(dates, shown) : hoursHtml(dates, shown)}
       ${shown.length || ui.view !== 'month' ? '' : '<p class="cal-empty">Nothing planned this month.</p>'}
+      ${launchesHtml(all.filter((x) => x.type === 'launch'))}
       <div class="cal-two">${Object.keys(POSTS).map((type) => postsHtml(type, all.filter((x) => x.type === type))).join('')}</div>
-      <p class="mx-foot">Sample data. Events come from <a href="#marketing-events">Conferences &amp; Events</a>. What you add or change is kept in this browser only.</p>
+      <p class="mx-foot">Sample data, except the past launches, whose dates are from our blog, changelog, and GitHub. Launches marked “example” are made up. Events come from <a href="#marketing-events">Conferences &amp; Events</a>. What you add or change is kept in this browser only.</p>
     </div>`;
 
   const redraw = (focus) => { renderCalendar(el, { toast }); if (focus) el.querySelector(focus)?.focus({ preventScroll: true }); };
@@ -252,7 +274,7 @@ export function renderCalendar(el, { toast }) {
   const keep = (id, item) => { const m = load(); m.calendar = { ...m.calendar, [id]: item }; save(m); };
 
   function edit(x, isNew) {
-    const f = { ...x, kind: x.kind || (x.type === 'social' && !isNew ? kindOf(x) : KINDS[0]), company: x.company || CUSTOMERS[0].company, product: x.product || Object.keys(PRODUCTS)[0], format: x.format || FORMATS[0] };
+    const f = { ...x, kind: x.kind || (x.type === 'social' && !isNew ? kindOf(x) : KINDS[0]), company: x.company || CUSTOMERS[0].company, product: x.product || Object.keys(PRODUCTS)[0], format: x.format || FORMATS[0], launch: x.launch || LAUNCH_KINDS[0] };
     const { dlg, ready } = openDialog({
       title: isNew ? 'Add to calendar' : 'Change this item', who: isNew ? 'It shows up on the day you pick' : `${TYPES[x.type]} · ${long(x.date)}`, go: 'Save',
       body: `<div class="tl-form cal-form">
@@ -260,6 +282,7 @@ export function renderCalendar(el, { toast }) {
         <div class="tl-two">
           <label>Type<select class="select" name="type">${options(Object.entries(TYPES).filter(([k]) => k !== 'event' || f.type === 'event' || isNew), f.type)}</select></label>
           <label data-kind>Type of post<select class="select" name="kind">${options(KINDS.map((n) => [n, n]), f.kind)}</select></label>
+          <label data-launch>Type of launch<select class="select" name="launch">${options(LAUNCH_KINDS.map((n) => [n, n]), f.launch)}</select></label>
           <label data-company>Company in the case study<select class="select" name="company">${options(CUSTOMERS.map((c) => [c.company, c.company]), f.company)}</select></label>
           <label data-product>Product in the demo<select class="select" name="product">${options(Object.keys(PRODUCTS).map((n) => [n, n]), f.product)}</select></label>
           <label data-format>Text or video<select class="select" name="format">${options(FORMATS.map((n) => [n, n]), f.format)}</select></label>
@@ -288,6 +311,7 @@ export function renderCalendar(el, { toast }) {
       show('platform', POSTS[f.type] && f.type !== 'blog');
       show('format', POSTS[f.type] && f.type !== 'blog');
       show('kind', kind);
+      show('launch', f.type === 'launch');
       show('company', kind === 'Case study');
       show('product', kind === 'Product demo');
       show('title', !made);

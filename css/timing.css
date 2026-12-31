@@ -97,3 +97,12 @@
 .sla-what small { display: block; font-size: 13px; color: var(--muted); }
 .sla-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 0 20px; align-items: start; }
 @media (max-width: 1100px) { .sla-two { grid-template-columns: minmax(0, 1fr); } }
+
+/* Buying signals (js/buying.js), on the Timing Engine and Mission Control */
+.by-what::first-letter { text-transform: uppercase; }
+.by-what { display: inline-block; }
+.by-table .by-list { white-space: normal; min-width: 220px; }
+.mc-buying small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.by-table .by-bar { width: 26%; }
+.by-table .by-bar i { display: block; height: 10px; border-radius: 0 4px 4px 0; background: #1c1917; }
+.by-map { margin: 26px 0; }
