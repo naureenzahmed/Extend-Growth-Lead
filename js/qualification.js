@@ -1,16 +1,16 @@
-import { DEALS, BANT, DEAL_STAGES, REPS, ME, AREA_NAMES } from './data.js';
-import { placeOf } from './companyPanel.js';
+import { DEALS, BANT, DEAL_STAGES, REPS, ME } from './data.js';
+import { shownCompanies } from './salesPivot.js';
 
 const PIPELINES = { live: 'Live pipeline', won: 'Closed won', lost: 'Closed lost', all: 'All deals' };
 const REACHED = { '': 'Any stage', ...Object.fromEntries(DEAL_STAGES.slice(1).map((s) => [s, `${s} or later`])) };
 const SMALL = 10; // Below this many deals, show counts instead of a percentage.
 
-const ui = { pipeline: 'live', book: 'everyone', area: '', reached: '' };
+const ui = { pipeline: 'live', book: 'everyone', reached: '' };
 
-function deals(search) {
-  return DEALS.filter((d) => (ui.pipeline === 'all' || d.pipeline === ui.pipeline)
+// companies has the ones that fit the filters at the top of the page, by name.
+function deals(search, companies) {
+  return DEALS.filter((d) => companies.has(d.name) && (ui.pipeline === 'all' || d.pipeline === ui.pipeline)
     && (ui.book === 'everyone' || d.rep === ME)
-    && (!ui.area || d.area === ui.area)
     && (!ui.reached || DEAL_STAGES.indexOf(d.reached) >= DEAL_STAGES.indexOf(ui.reached))
     && (!search || d.name.toLowerCase().includes(search) || d.rep.toLowerCase().includes(search)));
 }
@@ -42,14 +42,15 @@ function rateCell(list, el) {
 
 // A section of Activity Mapping, so its headings start at h2.
 export function renderQualification(el, { search }) {
-  const list = deals(search);
+  const companies = new Map(shownCompanies().map((c) => [c.name, c]));
+  const list = deals(search, companies);
   const answered = list.filter((d) => BANT.some((b) => d.answers[b].v !== 'blank'));
   const tallies = BANT.map((b) => ({ el: b, ...tally(answered, b) }));
 
   const reps = REPS.map((r) => ({ r, d: answered.filter((x) => x.rep === r) })).filter((x) => x.d.length);
-  const byState = new Map();
-  answered.forEach((d) => { const at = placeOf(d.name); byState.set(at, [...(byState.get(at) || []), d]); });
-  const states = [...byState].map(([i, d]) => ({ i, d })).sort((x, y) => y.d.length - x.d.length);
+  const byArea = new Map();
+  answered.forEach((d) => { const { area } = companies.get(d.name); byArea.set(area, [...(byArea.get(area) || []), d]); });
+  const areas = [...byArea].map(([i, d]) => ({ i, d })).sort((x, y) => y.d.length - x.d.length);
 
   const sel = (key, label, options) => `
     <label class="q-filter"><span>${label}</span>
@@ -62,7 +63,6 @@ export function renderQualification(el, { search }) {
     <div class="q-filters">
       ${sel('pipeline', 'Deals', PIPELINES)}
       ${sel('book', 'Book', { everyone: 'Everyone', mine: 'My deals' })}
-      ${sel('area', 'Industry', { '': 'All industries', ...Object.fromEntries(AREA_NAMES.map((n) => [n, n])) })}
       ${sel('reached', 'Reached', REACHED)}
     </div>
 
@@ -100,12 +100,12 @@ export function renderQualification(el, { search }) {
       </table>
     </div>
 
-    <h3 class="h2 q-h">By state</h3>
+    <h3 class="h2 q-h">By industry</h3>
     <div class="table-wrap">
       <table class="data q-table">
-        <thead><tr><th>State</th><th class="r">Qualified</th>${BANT.map((b) => `<th class="r">${b}</th>`).join('')}</tr></thead>
+        <thead><tr><th>Industry</th><th class="r">Qualified</th>${BANT.map((b) => `<th class="r">${b}</th>`).join('')}</tr></thead>
         <tbody>
-          ${states.length ? states.map(({ i, d }) => `<tr><td>${i}</td><td class="r muted">${d.length}</td>${BANT.map((b) => rateCell(d, b)).join('')}</tr>`).join('') : '<tr><td colspan="6" class="empty-row">No deals match.</td></tr>'}
+          ${areas.length ? areas.map(({ i, d }) => `<tr><td>${i}</td><td class="r muted">${d.length}</td>${BANT.map((b) => rateCell(d, b)).join('')}</tr>`).join('') : '<tr><td colspan="6" class="empty-row">No deals match.</td></tr>'}
         </tbody>
       </table>
     </div>

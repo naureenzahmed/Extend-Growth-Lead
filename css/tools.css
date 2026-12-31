@@ -164,3 +164,8 @@
   .plg-sec:has(.fb-add, .fb-search) { flex-wrap: wrap; }
   .plg-sec > .fb-search { width: 100%; }
 }
+
+/* The filters at the top of Activity Mapping (js/companyFilters.js) */
+.cf { margin: 22px 0 0; }
+.cf .mc-filters { margin-bottom: 8px; }
+.cf p { margin: 0; font-size: 15px; color: var(--muted); }

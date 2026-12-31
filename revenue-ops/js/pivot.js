@@ -67,11 +67,13 @@ export const strengthOf = (v) => (v == null ? 'not enough data' : v >= 0.5 ? 've
 
 // Makes one pivot table. Each page has its own records (a function), fields, values and starting layout.
 // totalsChoice: false drops the Grand totals checkbox, and the totals always show.
+// everything gives the records before the page's own filters, for "120 of 1,509".
+// weighing gives each filter a weight and each record a match score, as in js/companyFilters.js.
 // toolbar is shown above the table ({ view, bind(card, redraw) }); recordsKey changes whenever it changes the records.
 // Fields and values can have a section, the heading they are listed under, and within, which indents a field under the one before.
 // topNote is shown under the Strongest relationships heading.
 // noun is what one record is, linkedExample a pair of fields tied together by definition.
-export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIONS, measures: MEASURES, start, noun, intro, note, topNote = '', linkedExample, linked = BY_DEFINITION, toolbar = null, recordsKey = () => '', totalsChoice = true, title = 'Pivot table', fieldsTitle = 'PivotTable fields' }) {
+export function createPivot({ storeKey: STORE_KEY, records, everything = records, weighing = null, dimensions: DIMENSIONS, measures: MEASURES, start, noun, intro, note, topNote = '', linkedExample, linked = BY_DEFINITION, toolbar = null, recordsKey = () => '', totalsChoice = true, title = 'Pivot table', fieldsTitle = 'PivotTable fields' }) {
   const DEFAULT = { ...DEFAULTS, ...start };
   let state = load();
 
@@ -107,7 +109,13 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
 
   // ---------- Correlation ----------
 
-  const filteredRecs = () => records().filter((r) => state.filterFields.every((f) => !state.filters[f] || state.filters[f].includes(r[f])));
+  // Every filter in use, for weighing: the page's own, then the ones in this table.
+  const rules = () => [...weighing.rules(), ...state.filterFields.filter((f) => state.filters[f]).map((f) => ({ key: `table-${f}`, label: `${DIMENSIONS[f].label} (table)`, fits: (r) => state.filters[f].includes(r[f]) }))];
+  const filteredRecs = () => {
+    if (!weighing) return records().filter((r) => state.filterFields.every((f) => !state.filters[f] || state.filters[f].includes(r[f])));
+    const all = rules();
+    return everything().filter((r) => { r.match = weighing.scoreOf(r, all); return r.match !== null; });
+  };
 
   const byDefinition = (a, b) => linked.has(`${a}|${b}`) || linked.has(`${b}|${a}`);
 
@@ -185,8 +193,8 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
   // ---------- Pivot engine ----------
 
   function compute() {
-    const { rows, cols, filterFields, filters, value } = state;
-    const recs = records().filter((r) => filterFields.every((f) => !filters[f] || filters[f].includes(r[f])));
+    const { rows, cols, value } = state;
+    const recs = filteredRecs();
     const cells = new Map();
     const tree = new Map();       // level-1 value -> Set of level-2 values
     const colVals = new Set();
@@ -347,7 +355,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
 
     return `
       <div class="pv-meta">
-        <span>${recs.length.toLocaleString('en-US')} of ${records().length.toLocaleString('en-US')} ${noun}${filtered.length ? ` · ${filtered.join(' · ')}` : ''}${pctNote}</span>
+        <span>${recs.length.toLocaleString('en-US')} of ${everything().length.toLocaleString('en-US')} ${noun}${filtered.length ? ` · ${filtered.join(' · ')}` : ''}${pctNote}</span>
       </div>
       ${corrField && cols[0] ? `
       <div class="pv-corrline">
@@ -368,7 +376,8 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
           <tbody>${body}</tbody>
         </table>
       </div>
-      ${recs.length ? '' : `<p class="pv-empty">No ${noun} match these filters.</p>`}`;
+      ${recs.length ? '' : `<p class="pv-empty">No ${noun} match these filters.</p>`}
+      ${weighing ? weighing.best(recs, rules()) : ''}`;
   }
 
   // ---------- Fields panel ----------
@@ -481,6 +490,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
           </label>
         </div>
       </div>
+      ${weighing ? weighing.panel(rules()) : ''}
 
       <div class="pv-options">
         <label class="pv-stack">
@@ -570,6 +580,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
 
     panel.addEventListener('change', (e) => {
       const t = e.target;
+      if (weighing?.change(t)) return;
       if (t.matches('[data-dim]')) update(() => (t.checked ? placeDim(t.dataset.dim, 'rows') : placeDim(t.dataset.dim, 'list')));
       else if (t.matches('[data-measure]')) update(() => setMeasure(t.dataset.measure));
       else if (t.matches('[data-agg]')) update(() => { state.value.agg = t.value; if (!pctAllowed()) state.showAs = 'value'; });
@@ -593,7 +604,7 @@ export function createPivot({ storeKey: STORE_KEY, records, dimensions: DIMENSIO
       const t = e.target.closest('button');
       if (!t) return;
       if (t.matches('[data-remove]')) update(() => placeDim(t.dataset.remove, 'list'));
-      else if (t.matches('[data-reset]')) update(() => { state = structuredClone(DEFAULT); });
+      else if (t.matches('[data-reset]')) { update(() => { state = structuredClone(DEFAULT); }); weighing?.reset(); }
       else if (t.matches('[data-filter-all]')) update(() => { delete state.filters[t.dataset.filterAll]; state.openFilter = t.dataset.filterAll; });
       else if (t.matches('[data-filter-none]')) update(() => { state.filters[t.dataset.filterNone] = []; state.openFilter = t.dataset.filterNone; });
     });

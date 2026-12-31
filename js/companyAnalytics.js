@@ -4,7 +4,8 @@
 // so when it doesn't know one. It is not an AI and never guesses.
 
 import { analyticsBox, bindAnalytics, correlation, strength } from './analytics.js';
-import { companies, COMPANY_DIMENSIONS as DIMENSIONS } from './salesPivot.js';
+import { shownCompanies as companies, COMPANY_DIMENSIONS as DIMENSIONS } from './salesPivot.js';
+import { isPicked } from './companyFilters.js';
 import { understand, high, result, FILLER as COMMON } from '../revenue-ops/js/customer-analytics.js';
 import { cramersV, strengthOf } from '../revenue-ops/js/pivot.js';
 
@@ -24,12 +25,17 @@ const METRICS = {
 
 // Longer phrases come first, so "lead source" is not read as just "lead".
 const WORDS = [
+  ['group', 'team', /\b(size of )?(the |their )?(engineering|engineers?|technical|developer) ?(teams?)?( sizes?)?\b/],
+  ['group', 'funding', /\b(company|funding) stages?\b|\bstages? of (the )?compan(y|ies)\b|\bfund(ing|ed)\b/],
+  ['group', 'volume', /\b(number of )?pages?( (a|per|each) month)?\b|\b(document |page )?volumes?\b/],
+  ['group', 'setup', /\b(current )?set-?ups?\b|\bhow they do it( today)?\b|\bcurrent (tools?|process)\b/],
+  ['group', 'useCase', /\buse cases?\b/],
   ['metric', 'employees', /\b(number of )?(employees?|headcount|staff|people)\b|\bcompany sizes?\b|\bsizes?\b/],
   ['metric', 'revenue', /\b(estimated |yearly |annual )?revenues?\b/],
   ['group', 'source', /\b(lead |marketing )?sources?\b|\bwhere (they|leads?) came from\b|\boutbound\b|\bchannels?\b/],
   ['group', 'month', /\bmonths?( of (the )?buying signals?)?\b|\bbuying signals?\b|\bover time\b|\btrends?\b/],
   ['group', 'offering', /\b(best[- ]fit )?offerings?\b|\b(pricing )?plans?\b|\bfit\b/],
-  ['group', 'use', /\buses?( cases?)?\b/],
+  ['group', 'use', /\btasks?\b|\buses?\b/],
   ['group', 'goal', /\bgoals?\b|\bneeds?\b/],
   ['group', 'docType', /\b(main )?(document |doc )types?\b/],
   ['group', 'stage', /\b(sales |pipeline )?stages?\b|\bhow far along\b/],
@@ -41,16 +47,16 @@ const FILLER = new Set([...COMMON].filter((w) => !/^compan(y|ies)$/.test(w)).con
 
 const EXAMPLES = [
   'Estimated revenue correlated to industry',
-  'Lead source correlated to stage',
-  'Number of employees correlated to estimated revenue',
+  'Company stage correlated to use case',
+  'How many companies are there by engineering team?',
   'How many companies are in each state?',
 ];
 
-const HELP = 'Try comparing number of companies, number of employees, or estimated revenue with each other, or with goal, use, document type, best-fit plan, stage, lead source, month of buying signal, industry, or state.';
+const HELP = 'Try comparing number of companies, number of employees, or estimated revenue with each other, or with goal, task, use case, document type, pages a month, how they do it today, best-fit plan, stage, lead source, month of buying signal, industry, engineering team, company stage, or state.';
 const sorry = (why) => ({ html: `<p>${why} ${HELP}</p>` });
 const lower = (name) => name[0].toLowerCase() + name.slice(1);
 const overall = (m, list) => (m.all ? m.all(list) : sum(list, m.of) / list.length);
-const from = (n, more = '') => `From all ${whole(n)} companies in the Analysis Table.${more}`;
+const from = (n, more = '') => `From ${isPicked() ? `the ${whole(n)} ${n === 1 ? 'company' : 'companies'} that match the filters` : `all ${whole(n)} companies in the Analysis Table`}.${more}`;
 
 function groupsOf(list, field) {
   const sets = new Map(DIMENSIONS[field].order.map((v) => [v, []]));
@@ -117,7 +123,7 @@ function groupByGroup(x, y) {
   const part = shown(x === 'month' ? rows : rows.sort((p, q) => q.value - p.value), x);
   return result({
     title: `${a.label} and ${b.label.toLowerCase()}`,
-    text: tied ? 'These two are linked by definition, since each use belongs to one goal.'
+    text: tied ? 'These two are linked by definition, since each task belongs to one goal.'
       : `${name === 'none' ? 'There is no clear link' : `There is a ${name} link`} between the two (${(v || 0).toFixed(2)} on a scale from 0 to 1).`,
     first: a.label, second: 'Companies', third: `Most common ${b.label.toLowerCase()}`,
     rows: part.rows, show: whole, from: from(list.length, part.more),
@@ -125,6 +131,7 @@ function groupByGroup(x, y) {
 }
 
 export function answer(text) {
+  if (!companies().length) return { html: '<p>No companies match the filters, so there is nothing to compare.</p>' };
   const { metrics: found, groups, unknown } = understand(text, WORDS, FILLER);
   if (unknown.length) return sorry(`I can’t pull that from the companies, since I don’t know “${esc(unknown.slice(0, 3).join(' '))}” here.`);
   // "companies" is often just part of the sentence, as in "the revenue of companies".
