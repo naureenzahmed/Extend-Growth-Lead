@@ -1,4 +1,5 @@
 import { ME } from './data.js';
+import { aeOf } from './team.js';
 import { renderMission } from './mission.js';
 import { renderCalculator } from './calculator.js';
 import { renderDeck, renderPager } from './collateral.js';
@@ -63,7 +64,7 @@ const VIEWS = {
     icon: '<circle cx="8" cy="8" r="3"/><path d="M3 18c.5-3 2.5-5 5-5s4.5 2 5 5"/><circle cx="15" cy="9" r="2.3"/><path d="M14 13.5c2.3 0 4 1.7 4.5 4.5"/>',
   },
   performance: {
-    label: 'Performance', render: renderPerformance,
+    label: 'SQL and MQL Performance', render: renderPerformance,
     icon: '<path d="M3 3v16h16"/><path d="M7 15v-3M11 15V8M15 15v-5"/>',
   },
   admin: {
@@ -176,7 +177,7 @@ function renderShell(root, page, view) {
         <button class="btn menu-btn" type="button" aria-expanded="false">Menu</button>
         ${searchBox(page === 'sales' ? state.search : '')}
         ${sideMenu(SECTIONS, page, view)}
-        <div class="side-foot"><div>${ME}</div><div>Sample data · HubSpot not connected</div></div>
+        <div class="side-foot"><div>${aeOf(ME)}</div><div>Sample data · HubSpot not connected</div></div>
       </aside>
       <main class="main" id="view"></main>
     </div>`;

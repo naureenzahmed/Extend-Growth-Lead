@@ -398,6 +398,13 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 /* ---------- Qualification ---------- */
 .pf-moves .section-desc { margin: 4px 0 0; }
 .pf-moves .pd { margin: 16px 0; }
+.q-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 24px; margin: 4px 0 18px; color: var(--muted); font-size: 14px; }
+.q-top :is(label, div) > span { display: block; margin-bottom: 8px; }
+.q-top .seg button { color: var(--text); }
+.q-top .seg button + button { border-left: 1px solid var(--line); }
+.q-top .seg button.on { color: #fff; }
+.q-key { display: flex; align-items: center; gap: 9px; margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.q-key i { width: 18px; height: 18px; border: 1px solid var(--line); border-radius: 6px; }
 .q-filters { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin: 4px 0 26px; }
 .q-filter { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
 .stat-row.q-cards { margin: 0 0 12px; }
@@ -657,7 +664,7 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 
 /* ---------- The charts on Performance that share a row (js/performance.js) ---------- */
 /* Every column has the same five rows (heading, options, chart, extras, notes), so the charts line up. */
-.pf-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 20px; margin-top: 44px; }
+.pf-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 20px; margin-top: 44px; }
 .pf-row > section { display: grid; grid-row: span 5; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0; align-content: start; }
 .pf-row .h2 { margin: 0 0 10px; }
 .pf-tools { margin-bottom: 14px; }

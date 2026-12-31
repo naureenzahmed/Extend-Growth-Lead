@@ -1,10 +1,11 @@
-import { ACCOUNTS, AREAS, PLAN_LIST, STAGES, fitOf } from './data.js';
+import { ACCOUNTS, AREAS, PLAN_LIST, SLOTS, STAGES, fitOf } from './data.js';
 import { STAGE_RANK } from './shared.js';
 import { rng } from './rng.js';
+import { PERSONAS } from './missionData.js';
 import { placeOf } from './companyPanel.js';
 import { DIMENSIONS as FIELDS, wouldUse } from '../revenue-ops/js/workspaces-data.js';
 import { createPivot } from '../revenue-ops/js/pivot.js';
-import { firstWorkspaces } from '../revenue-ops/js/assumptions.js';
+import { firstWorkspaces, priceOf } from '../revenue-ops/js/assumptions.js';
 import { PAID } from './pricingFeatures.js';
 import { fitPicked, pickedKey, weighing } from './companyFilters.js';
 
@@ -64,6 +65,21 @@ export const VOLUME_NAMES = VOLUMES.map(([v]) => v);
 // The same details for a company that is not on the target list yet (pullCompanies.js).
 export const profileOf = (a, employees) => ({ state: placeOf(a.name), funding: fundingOf(a.name, employees), volume: band(pagesOf(a.name, employees), VOLUMES), setup: setupOf(a.name, engineers(a, employees)) });
 
+// What a company would pay us in its first year: the monthly price on the home page for each workspace it starts
+// with. The price is the one of the plan that fits it. A deal written by hand (missionData.js) has its own. A company that comes through a partner is on the partner's Enterprise plan.
+export const yearlyPrice = (account, company) => account.acv ?? firstWorkspaces(company.employees) * priceOf(fitOf(account).key) * 12;
+// The same as the ACV on Mission Control, for one month.
+const SPEND = [['Under $1,000', 999], ['$1,000 to $1,999', 1999], ['$2,000 to $4,999', 4999], ['$5,000 to $9,999', 9999], ['$10,000 or more', Infinity]];
+
+// The job title of the buyer on the Buying Committee. A direct match comes before the closest title we have.
+const NO_BUYER = 'No buyer found yet';
+const isBuyer = (s) => s.id.endsWith('-buyer');
+const TITLES = [...new Set([...SLOTS.filter(isBuyer).flatMap((s) => s.titles), ...PERSONAS])];
+function buyerOf(a) {
+  const buyers = a.people.filter((p) => p.slotId.endsWith('-buyer'));
+  return (buyers.find((p) => !p.fallback) || buyers[0])?.title || NO_BUYER;
+}
+
 // In the same order as ACCOUNTS.
 let cache;
 export function companies() {
@@ -94,10 +110,11 @@ export function companies() {
       month: like.month,
       companies: 1,
       employees,
+      spend: band(Math.round(yearlyPrice(a, { employees }) / 12), SPEND),
       revenue: Math.round(employees * (150 + r() * 200)) * 1000,
     };
   });
-  cache.forEach((c, i) => { c.state = placeOf(ACCOUNTS[i].name); }); // it can be changed in the company panel
+  cache.forEach((c, i) => { c.state = placeOf(ACCOUNTS[i].name); c.buyer = buyerOf(ACCOUNTS[i]); }); // these can change on other pages
   return cache;
 }
 
@@ -120,16 +137,25 @@ export const COMPANY_DIMENSIONS = {
   setup: { section: KIND, label: 'How they do it today', order: SETUPS },
   offering: { section: PROGRESS, label: 'Best-fit plan', order: PLAN_LIST },
   stage: { section: PROGRESS, label: 'Stage', order: [...STAGES].sort((a, b) => STAGE_RANK[a] - STAGE_RANK[b]) },
+  spend: { section: PROGRESS, label: 'Average spend a month', order: SPEND.map(([s]) => s) },
   source: { section: PROGRESS, label: 'Lead source', order: LEAD_SOURCES },
   month: { ...month, section: PROGRESS, label: 'Month of buying signal' },
+  buyer: { section: WHERE, label: 'Buyer title', order: [...TITLES, NO_BUYER] },
   area: { section: WHERE, label: 'Industry', order: AREAS.map((a) => a.name) },
   team: { section: WHERE, label: 'Engineering team size', order: TEAMS.map(([t]) => t) },
   funding: { section: WHERE, label: 'Company stage', order: FUNDED },
   state: { section: WHERE, label: 'State', order: [...new Set(companies().map((c) => c.state))].sort() },
 };
 
+const STORE = 'gtm-ops-sales-pivot-2';
+// A layout saved before the buyer title and average spend filters were added gets them too, once.
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE));
+  if (saved && !saved.hasBuyer) localStorage.setItem(STORE, JSON.stringify({ ...saved, hasBuyer: true, filterFields: [...new Set([...(saved.filterFields || []), 'buyer', 'spend'])] }));
+} catch { /* storage blocked: the starting layout has them */ }
+
 export const salesPivot = createPivot({
-  storeKey: 'gtm-ops-sales-pivot-2', // a new name, since layouts saved before had Goal, which is now Use case
+  storeKey: STORE, // a new name, since layouts saved before had Goal, which is now Use case
   records: shownCompanies,
   everything: companies,
   recordsKey: pickedKey,
@@ -142,13 +168,13 @@ export const salesPivot = createPivot({
     revenue: { section: 'Money', label: 'Estimated revenue', format: 'money', aggs: ['sum', 'average', 'min', 'max'] },
     match: { section: 'Match', label: 'Match score', format: 'percent', aggs: ['average', 'min', 'max'] }, // from the filter weights
   },
-  start: { filterFields: ['state', 'source'], rows: ['useCase'], cols: ['stage'], value: { measure: 'companies', agg: 'count' } },
+  start: { hasBuyer: true, filterFields: ['buyer', 'spend', 'state', 'source'], rows: ['useCase'], cols: ['stage'], value: { measure: 'companies', agg: 'count' } },
   title: 'Analysis Table',
   fieldsTitle: 'Analysis Table fields',
   totalsChoice: false,
   noun: 'companies',
   intro: 'Slice companies by what they would use us for, the pricing plan that fits them, how far along they are, and who and where they are',
-  note: 'Sample data. Estimated revenue is each company’s own revenue for one year. A match score is the weights of the filters a company fits, out of the weights of all of them.',
+  note: 'Sample data. Estimated revenue is each company’s own revenue for one year. Average spend a month is what a company would pay us, from its ACV on Mission Control. Buyer title is the buyer on the Buying Committee. A match score is the weights of the filters a company fits, out of the weights of all of them.',
   linkedExample: 'task and use case',
-  linked: new Set(['use|useCase']),
+  linked: new Set(['use|useCase', 'offering|spend']),
 });

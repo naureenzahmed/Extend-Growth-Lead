@@ -19,7 +19,7 @@ export function wireDropdowns(el, pick) {
   el.querySelectorAll('.plg-drop').forEach((drop) => {
     const [button, list] = drop.children;
     const items = [...list.children];
-    const open = () => { closeMenus(); list.hidden = false; button.setAttribute('aria-expanded', 'true'); (items.find((x) => x.getAttribute('aria-checked') === 'true') || items[0]).focus({ preventScroll: true }); };
+    const open = () => { closeMenus(); list.hidden = false; button.setAttribute('aria-expanded', 'true'); const now = items.find((x) => x.getAttribute('aria-checked') === 'true') || items[0]; list.scrollTop = now.offsetTop - list.clientHeight / 2; now.focus({ preventScroll: true }); };
     button.addEventListener('click', () => (list.hidden ? open() : closeMenus()));
     drop.addEventListener('keydown', (e) => {
       if (e.key === 'Tab') { closeMenus(); return; }

@@ -1,5 +1,5 @@
 import { CUSTOMERS } from '../revenue-ops/js/customers.js';
-import { FIRST, STATUSES, statusOf } from './accountStatus.js';
+import { MEETING, SIGNED, STATUSES, statusOf } from './accountStatus.js';
 import { JOURNEY, int, pct, pastStage, stageMoves } from './funnel.js';
 import { rng } from './rng.js';
 
@@ -15,7 +15,7 @@ const INTERACTIONS = [
   { key: 'ads', name: 'Ad interactions', desc: 'Clicked one of our Google or LinkedIn ads', chance: 0.29, most: 4 },
 ];
 
-// The companies that got further showed these more often: chance is for one that is only an MQL, then an SQL, then one that reached Active engagement.
+// The companies that got further showed these more often: chance is for one that is only an MQL, then one without a first meeting yet, then one that had it.
 const BUYING = [
   { key: 'demo', name: 'Requesting a demo', desc: 'Filled in the demo form or asked for one', chance: [0.03, 0.12, 0.42], most: 2 },
   { key: 'quote', name: 'Asking for a quote', desc: 'Asked what it would cost for their number of pages', chance: [0.02, 0.07, 0.34], most: 2 },
@@ -44,7 +44,8 @@ function interactionsOf({ name, events }) {
 
 function buyingOf({ name, stage }) {
   const r = rng(`buying-${name}`);
-  const level = Math.min(2, JOURNEY.indexOf(stage));
+  const at = JOURNEY.indexOf(stage);
+  const level = at >= JOURNEY.indexOf(MEETING) ? 2 : at ? 1 : 0;
   return Object.fromEntries(BUYING.map((t) => { const on = r() < t.chance[level]; const times = 1 + Math.floor(r() ** 2 * t.most); return [t.key, on ? times : 0]; }));
 }
 
@@ -65,7 +66,7 @@ function signalTable(all, signals, first, noneDesc, goal, reached) {
 export function leadStepsView(leads, mem) {
   const moves = stageMoves(leads, mem);
   const [mql] = moves;
-  const signed = moves[JOURNEY.indexOf('Client signed and closed')].reached;
+  const signed = moves[JOURNEY.indexOf(SIGNED)].reached;
   const all = qualified(leads, mem).map((c) => ({ ...c, did: { ...interactionsOf(c), ...buyingOf(c) } }));
   return `
     <div class="stat-row fn-stats">
@@ -77,7 +78,7 @@ export function leadStepsView(leads, mem) {
     <p class="mx-foot" style="max-width:900px">Sample data, for every company on record. A company can have more than one kind of interaction, so the rows add up to more than the total.</p>
 
     <h2 class="h2 q-h">Buying signals</h2>
-    <p class="section-desc">What companies did that shows they may be ready to buy, and how many of them reached Active engagement.</p>
-    ${signalTable(all, BUYING, 'What they did', 'No sign yet that they want to buy', FIRST, 'Reached Active engagement')}
+    <p class="section-desc">What companies did that shows they may be ready to buy, and how many of them booked a first meeting and demo.</p>
+    ${signalTable(all, BUYING, 'What they did', 'No sign yet that they want to buy', MEETING, 'Booked a first meeting')}
     <p class="mx-foot" style="max-width:900px">Sample data, for the same ${int(mql.reached)} companies as Marketing signals. A company can show more than one buying signal, so the rows add up to more than the total.</p>`;
 }

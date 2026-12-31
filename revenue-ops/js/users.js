@@ -146,7 +146,7 @@ function listHtml() {
       </span>
     </div>
     ${list.length ? list.map(cardHtml).join('') : '<div class="card empty-view">No companies match these filters.</div>'}
-    <p class="note">Sample data. The companies are our customers, and the ones on Mission Control at Client signed and closed, or Onboarding and account management, that start next. The customers, their users, setup, and potential are made up. Potential is what a company would pay in a year if everything it could track had a workspace, or the workspaces it starts with if it is just starting.</p>`;
+    <p class="note">Sample data. The companies are our customers, and the ones on Mission Control at Closed won deal or Onboarding, that start next. The customers, their users, setup, and potential are made up. Potential is what a company would pay in a year if everything it could track had a workspace, or the workspaces it starts with if it is just starting.</p>`;
 }
 
 export function usersView() {

@@ -17,8 +17,8 @@
 .mc-stages .table-wrap { margin-top: 8px; }
 .mc .wp-stages.data td { padding: 5px 14px; font-size: 14px; line-height: 1.35; }
 .mc .wp-stages.data th { padding: 8px 14px 6px; font-size: 12px; }
-.mc .wp-stages .wp-up { color: #2f7048; }
-.mc .wp-stages .wp-down { color: #b3261e; }
+:is(.mc .wp-stages, .ad-quality) .wp-up { color: #2f7048; }
+:is(.mc .wp-stages, .ad-quality) .wp-down { color: #b3261e; }
 .mc .wp-stages .wp-bar { height: 8px; }
 .mc .wp-stages .wp-total td { font-weight: 500; border-top: 1px solid var(--line); }
 .mc-totals { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 0 16px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }

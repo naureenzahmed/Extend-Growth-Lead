@@ -1,4 +1,4 @@
-import { ACCOUNT, DEMO, FIRST, ONBOARDING, STATUSES, SIGNED, statusOf } from './accountStatus.js';
+import { COMMITMENT, MEETING, ONBOARDING, OUTREACH, PRICING, REPLY, SIGNED, STATUSES, statusOf } from './accountStatus.js';
 import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 
 // "How deals move from stage to stage" on Performance: how many companies reached each stage, and how many
@@ -8,9 +8,9 @@ import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 export const JOURNEY = ['MQL', 'SQL', ...STATUSES];
 const at = (stage) => JOURNEY.indexOf(stage);
 
-// How far a past deal got, from the history on the target list. "Reached legal" counts as Commitment to pay.
-const FURTHEST = { 'was qualified': 'SQL', 'meeting booked': FIRST, 'meeting happened': DEMO, 'reached scoping': ACCOUNT, 'reached pricing': 'Pricing negotiations' };
-export const pastStage = (a) => FURTHEST[a.history.furthest] || 'Commitment to pay';
+// How far a past deal got, from the history on the target list. "Reached legal" counts as Commitment to purchase.
+const FURTHEST = { 'was qualified': REPLY, 'meeting booked': MEETING, 'meeting happened': MEETING, 'reached scoping': MEETING, 'reached pricing': PRICING };
+export const pastStage = (a) => FURTHEST[a.history.furthest] || COMMITMENT;
 
 // leads is one { account, mql, sql } per company; mem is what this browser remembers.
 export function stageMoves(leads, mem) {
@@ -34,9 +34,9 @@ export function stageMoves(leads, mem) {
 export const pct = (v) => `${Math.round(v * 100)}%`;
 export const int = (v) => v.toLocaleString('en-US');
 
-// The deal stages, from Active engagement on. What comes before is in Marketing signals and Buying signals (leadSteps.js).
+// The deal stages, from Outreach sent on. What comes before is in Marketing signals and Buying signals (leadSteps.js).
 export function funnelView(leads, mem) {
-  const rows = stageMoves(leads, mem).slice(at(FIRST));
+  const rows = stageMoves(leads, mem).slice(at(OUTREACH));
   const rated = rows.filter((r) => r.rate !== null);
   const worst = rated.reduce((low, r) => (r.rate < low.rate ? r : low));
   const best = rated.reduce((high, r) => (r.rate > high.rate ? r : high));
@@ -48,7 +48,7 @@ export function funnelView(leads, mem) {
     <div class="stat-row three fn-stats">
       <div class="stat"><span>Biggest drop</span><b>${worst.stage} to ${next(worst)}</b><small>Only ${pct(worst.rate)} move on: ${int(worst.moved)} of ${int(worst.reached)} companies</small></div>
       <div class="stat"><span>Best step</span><b>${best.stage} to ${next(best)}</b><small>${pct(best.rate)} move on: ${int(best.moved)} of ${int(best.reached)} companies</small></div>
-      <div class="stat"><span>Active engagement to signed client</span><b>${pct(signed / top)}</b><small>${int(signed)} of ${int(top)} companies</small></div>
+      <div class="stat"><span>Outreach sent to closed won deal</span><b>${pct(signed / top)}</b><small>${int(signed)} of ${int(top)} companies</small></div>
     </div>
     <div class="table-wrap">
       <table class="data fn-table">

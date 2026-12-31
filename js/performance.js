@@ -7,6 +7,7 @@ import { createPerformancePivot } from './performancePivot.js';
 import { createPeriod, dayNumber, bars } from './period.js';
 import { allMeetings, peopleAt, EARNED_BY } from './meetings.js';
 import { load } from './store.js';
+import { openDeals } from './openDeals.js';
 import { funnelView } from './funnel.js';
 import { leadStepsView } from './leadSteps.js';
 import { bindTestLog } from './testLog.js';
@@ -152,7 +153,7 @@ export function renderPerformance(el) {
   const stages = stageHistory(book, bookKey);
 
   el.innerHTML = `
-    <h1>Performance</h1>
+    <h1>SQL and MQL Performance</h1>
     ${whyHtml('performance')}
     ${pivot.view()}
 
@@ -161,7 +162,7 @@ export function renderPerformance(el) {
     ${leadStepsView(pivot.leads, load())}
 
     <h2 class="h2 q-h">How deals move from stage to stage</h2>
-    <p class="section-desc">From Active engagement on: the percentage of companies that move from each stage to the next, and where we win and lose the most.</p>
+    <p class="section-desc">From Outreach sent on: the percentage of companies that move from each stage to the next, and where we win and lose the most.</p>
     ${funnelView(pivot.leads, load())}
 
     <h2 class="h2 q-h">Log of tests and results</h2>
@@ -195,7 +196,7 @@ export function renderPerformance(el) {
       <summary><span class="caret" aria-hidden="true">▶</span> ${ACTIVITY[ui.act]} as a table</summary>
       <div class="table-wrap" data-bars-table></div>
     </details></div>
-    <p class="mx-foot">These are the same sequences that are counted in the Analysis Table, and on Enrichment and Sequencing, which lists them by GTM associate and also shows the rest of the team. Warm and cold show the number of accounts we reached out to, so an account that was called, emailed, or messaged several times only counts once in each bar. Warm means the account is above Unaware today, not on the day we reached out.</p>
+    <p class="mx-foot">These are the same sequences that are counted in the Analysis Table, and on Enrichment and Sequencing, which also shows the rest of the team. Warm and cold show the number of accounts we reached out to, so an account that was called, emailed, or messaged several times only counts once in each bar. Warm means the account is above Unaware today, not on the day we reached out.</p>
     </section>
 
     <section>
@@ -212,6 +213,19 @@ export function renderPerformance(el) {
     </section>
 
     <section>
+    <h2 class="h2">Who we are meeting, by role title</h2>
+    <div class="pf-tools"><p class="section-desc">The same people, by the job they do.</p></div>
+    <div class="pf-card pf-bars">
+      <div class="pf-name">People met per month</div>
+      <div data-roles></div>
+      <p class="mx-foot">Click a band to download the people in it.</p>
+      <p class="mx-foot">${MONTHS[MONTHS.length - 1].name} is still in progress.</p>
+    </div>
+    <div></div>
+    <p class="mx-foot">Close titles are counted together: Head of Engineering includes VPs and directors of engineering and the heads of dev, AI, and data, and Lead Engineer includes the other engineers. Other roles are mostly product, operations, and founders. The totals are the same as by influence.</p>
+    </section>
+
+    <section>
     <h2 class="h2">Meetings booked, and what earned them</h2>
     <div class="pf-tools">
     <p class="section-desc">Pick a type of meeting, and what earned it.</p>
@@ -224,7 +238,7 @@ export function renderPerformance(el) {
       <p class="mx-foot">${MONTHS[MONTHS.length - 1].name} is still in progress.</p>
     </div>
     <div class="pf-grid three" data-disc-stats></div>
-    <p class="mx-foot">These are the same companies as in How deals move from stage to stage, by the date each meeting was booked. ${EARLIER} includes the clients in Growth Operations. Implementation calls and reviews with signed clients are not included. A discovery meeting is a first meeting or a cold call, and it puts a company at Active engagement. A demo is credited to whatever earned the discovery meeting. Signal-led means the account was already above Unaware when its discovery meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot. The Analysis Table only counts discovery meetings, and starts on 1 January 2025.</p>
+    <p class="mx-foot">These are the same companies as in How deals move from stage to stage, by the date each meeting was booked. ${EARLIER} includes the clients in Growth Operations. Implementation calls and reviews with signed clients are not included. A discovery meeting is the first meeting. It and the demo are one stage, First meeting and demo booked, so a company there has both, with the demo a day or two later. A demo is credited to whatever earned the discovery meeting. Signal-led means the account was already above Unaware when its discovery meeting was booked. Cold means it was not. Not scored yet means the account did not have a stage at that point. The stage is our own score, not the one in HubSpot. The Analysis Table only counts discovery meetings, and starts on 1 January 2025.</p>
     </section>
     </div>
   `;
@@ -232,10 +246,14 @@ export function renderPerformance(el) {
   pivot.bind(el);
   bindTestLog(el.querySelector('[data-tests]'));
 
+  openDeals(load()); // gives the person we talk to at each open deal the title they have on Mission Control
   const people = peopleMet(ui.book);
   const met = MONTHS.map((m, i) => ({ label: m.label, values: SEATS.map((_, k) => people[i].filter((p) => p.seat === k).length) }));
   bandChart(el.querySelector('[data-met]'), met, SEATS, 'People met per month by influence', (mi, si) => downloadCsv(`people-met-${MONTHS[mi].full.toLowerCase().replace(' ', '-')}-${SEATS[si].name.toLowerCase().replace(/ /g, '-')}.csv`,
     ['Person', 'Company', 'Seat', 'Month'], people[mi].filter((p) => p.seat === si).map((p) => [p.name, p.company, SEATS[si].name, MONTHS[mi].full])));
+  const byRole = MONTHS.map((m, i) => ({ label: m.label, values: ROLES.map((r) => people[i].filter((p) => roleOf(p.title) === r).length) }));
+  bandChart(el.querySelector('[data-roles]'), byRole, ROLES, 'People met per month by role title', (mi, ri) => downloadCsv(`people-met-${MONTHS[mi].full.toLowerCase().replace(' ', '-')}-${ROLES[ri].name.toLowerCase().replace(/ /g, '-')}.csv`,
+    ['Person', 'Title', 'Company', 'Role', 'Month'], people[mi].filter((p) => roleOf(p.title) === ROLES[ri]).map((p) => [p.name, p.title, p.company, ROLES[ri].name, MONTHS[mi].full])));
   drawDiscovery(el);
   drawTeam(el);
   teamPeriod.bind(el.querySelector('.pf-team'), () => drawTeam(el));
@@ -332,6 +350,17 @@ const SEATS = [
   { name: 'Influencer', color: '#c0bdba' },
   { name: 'No seat', color: '#e8e7e6' },
 ];
+// The typical roles we sell to. A person is in the first one whose words are in their title.
+const ROLES = [
+  { name: 'CTO', color: '#4f8fdb', words: /\bCTO\b|Chief Technology/ },
+  { name: 'Head of Engineering', color: '#d9711e', words: /(Head|VP|Director) of (Engineering|Dev|AI|Data)\b/ },
+  { name: 'Security', color: '#4fa77a', words: /Security/ },
+  { name: 'Lead Engineer', color: '#d9a343', words: /Engineer\b/ },
+  { name: 'Head of Finance', color: '#d98fa0', words: /Finance/ },
+  { name: 'Procurement', color: '#1f4e96', words: /Procurement/ },
+  { name: 'Other roles', color: '#cfccc9', words: /./ },
+];
+const roleOf = (title) => ROLES.find((r) => r.words.test(title || 'None'));
 const ORIGINS = [
   { name: 'Signal-led', color: '#1a1715' },
   { name: 'Cold', color: '#a6a3a0' },
@@ -399,6 +428,9 @@ function bandChartAt(W, host, cols, series, label, onBand) {
   const max = Math.max(1, ...totals);
   const slot = (W - L - R) / cols.length;
   const bw = Math.min(54, slot * 0.62);
+  // Every other label when two next to each other would touch.
+  const wide = (label) => Math.max(...label.split(' ').map((w) => w.length)) * 7.4;
+  const every = cols.some((c, k) => k && (wide(c.label) + wide(cols[k - 1].label)) / 2 > slot) ? 2 : 1;
   const y = (v) => T + (1 - v / max) * (H - T - B);
   host.innerHTML = `
     <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">
@@ -417,7 +449,7 @@ function bandChartAt(W, host, cols, series, label, onBand) {
         }).join('');
         return `<g>${bands}
           <text x="${cx}" y="${y(totals[i]) - 8}" text-anchor="middle" class="pf-bar-val">${totals[i]}</text>
-          ${under(c.label, cx, H - 24)}</g>`;
+          ${i % every ? '' : under(c.label, cx, H - 24)}</g>`;
       }).join('')}
     </svg>
     <div class="pf-legend">${series.map((x) => `<span><i style="background:${x.color}"></i>${x.name}</span>`).join('')}</div>`;

@@ -1,5 +1,5 @@
 import { ACCOUNTS, TODAY, bestContact, fitOf } from './data.js';
-import { FIRST, ODDS, SIGNED, STATUSES } from './accountStatus.js';
+import { OUTREACH, ODDS, SIGNED, STATUSES } from './accountStatus.js';
 import { allDeals, daysBack, yearlyPrice } from './deals.js';
 import { companies } from './salesPivot.js';
 import { pipelineOf } from './pipelineStatus.js';
@@ -18,7 +18,7 @@ let uses;
 const useOf = (name) => { uses ||= new Map(companies().map((c) => [c.name, c.useCase])); return uses.get(name); };
 
 // SAMPLE DATA: what data.js does not say about a deal. How many days until it closes depends on how far along it is.
-const DAYS = [[60, 150], [40, 100], [35, 85], [25, 70], [10, 45], [3, 25]];
+const DAYS = [[60, 150], [50, 120], [30, 85], [10, 45], [3, 25]];
 const CLOSES = Object.fromEntries(DAYS.map((days, i) => [STATUSES[i], days]));
 function madeUp(a, status, days) {
   const r = rng(`mission-${a.name}`);
@@ -62,7 +62,7 @@ export function otherCompanies(mem) {
       company: a.name, kind: 'New Business', idle: true, pipeline: pipelineOf(a, deal, mem), account: a, apiKey: a.apiKey, owner: aeOf(a.owner),
       acv: value, value, expected: deal?.expected || 0, odds: ODDS[status] || 0, contract: fitOf(a).key, status, stage: status, from: deal?.from, days: deal?.days,
       close: status === SIGNED ? daysBack(deal.days) : null, persona: bestContact(a)?.title, use: all[i].useCase, testing: 0,
-      stale: touched.length ? Math.max(0, Math.round((TODAY - Math.max(...touched)) / 864e5)) : null, color: madeUp(a, FIRST, 0).color, risks: [],
+      stale: touched.length ? Math.max(0, Math.round((TODAY - Math.max(...touched)) / 864e5)) : null, color: madeUp(a, OUTREACH, 0).color, risks: [],
     }];
   });
 }

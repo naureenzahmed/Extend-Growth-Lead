@@ -1,6 +1,6 @@
 import { SIGNUPS, SIGNUP_BY_SLUG, REACTIVATION, SCORES, OWNERS, TEST_NAMES, COMM_NAMES, colorOf } from './plgData.js';
 import { load } from './store.js';
-import { DAY, cap, remember } from './accountPage.js';
+import { DAY, agoText, cap, remember } from './accountPage.js';
 import { dropdown, wireDropdowns } from './dropdown.js';
 import { companyIn } from './toc.js';
 import { whyHtml } from './why.js';
@@ -24,7 +24,6 @@ let searchAt = ''; // what was in the search box when the account page opened
 const STAR = '<svg class="plg-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.2 3 6.3 6.9.9-5 4.8 1.2 6.8L12 17.7 5.9 21l1.2-6.8-5-4.8 6.9-.9Z"/></svg>';
 
 export const scoreOf = (a, mem) => mem.plg?.score?.[a.name] || a.score;
-export const agoText = (h) => (h < DAY ? `${Math.max(1, Math.round(h))}h ago` : `${Math.floor(h / DAY)}d ago`);
 
 const pill = (attr, value, label, on) => `<button type="button" class="plg-pill ${on ? 'on' : ''}" ${attr}="${value}" aria-pressed="${on}">${label}</button>`;
 const menu = (key, label, options) => dropdown(key, label, options, ui[key], ui[key] && key !== 'sort');

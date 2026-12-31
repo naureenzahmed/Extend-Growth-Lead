@@ -2,7 +2,7 @@ import { TODAY, fmtDate, isoDate } from './data.js';
 import { dayNumber } from './period.js';
 import { emailsStarted } from './history.js';
 import { rng } from './rng.js';
-import { TEAM } from './team.js';
+import { ACCOUNT_EXECUTIVES, GTM_LEADS, TEAM as PEOPLE, aeOf } from './team.js';
 import { load, save } from './store.js';
 import { openRun, localIso, fromIso } from './queueDialogs.js';
 import { goToDeals } from './mission.js';
@@ -10,10 +10,18 @@ import { goToDeals } from './mission.js';
 // Sequencing: who is sending this week, how that has moved, and each rep's weekly run.
 // Every figure is generated sample data until HubSpot and LinkedIn Sales Navigator are connected.
 
+// The owners first, as on Performance, each with everything sent by the GTM associates they work with (from), then the rest of the team.
+const TEAM = [
+  ...ACCOUNT_EXECUTIVES.map((name) => {
+    const from = PEOPLE.filter((p) => aeOf(p.name) === name);
+    return { name, from, on: from.some((p) => p.on), noLinkedin: from.every((p) => p.noLinkedin) };
+  }),
+  ...PEOPLE.filter((p) => !GTM_LEADS.includes(p.name)),
+];
 const UNASSIGNED = { name: 'Unassigned', email: 0.4, linkedin: 0, unassigned: true };
 const EVERYONE = [...TEAM, UNASSIGNED];
 
-// One colour per rep, in the order of js/team.js. The order matters: neighbours in a bar stay easy to
+// One colour per rep, in the order of TEAM above, so the owners have the same colours as on Performance. The order matters: neighbours in a bar stay easy to
 // tell apart, including for colour-blind readers. Add a colour here when someone joins the team.
 const COLORS = [
   '#4f8fdb', '#d9711e', '#4fa77a', '#d9a343', '#d98fa0', '#1f4e96', '#9a8ad8', '#ec4647',
@@ -44,7 +52,7 @@ const monday = (d) => addDays(d, -((d.getDay() + 6) % 7));
 const START = day(TODAY.getFullYear() - 1, 0, 1);
 const RUN_LIVE = addDays(TODAY, -22);
 
-const ACTIVITY = new Map(EVERYONE.map((rep) => {
+const activityOf = (rep) => {
   const r = rng(`sequencing-${rep.name}`);
   const days = [];
   let busy = [1, 1];
@@ -60,15 +68,16 @@ const ACTIVITY = new Map(EVERYONE.map((rep) => {
     const pulled = would ? Math.floor(r() * 6) : 0;
     days.push({ d, email, sent, accepted, replies, would, pulled });
   }
-  return [rep, days];
-}));
+  return days;
+};
+const ACTIVITY = new Map(EVERYONE.map((rep) => [rep, rep.from ? rep.from.flatMap(activityOf) : activityOf(rep)]));
 
-// Total of one measure for some reps, from one day up to but not including another. A GTM associate's email
+// Total of one measure for some reps, from one day up to but not including another. An owner's email
 // sequences are the ones on Performance, so both pages always show the same.
 function total(reps, metric, from, to) {
   const [first, end] = [from, to].map((d) => dayNumber(isoDate(d)));
   return reps.reduce((n, rep) => {
-    const started = metric === 'email' && emailsStarted().get(rep.name);
+    const started = metric === 'email' && rep.from?.flatMap((p) => emailsStarted().get(p.name));
     return n + (started ? started.filter((d) => d >= first && d < end).length
       : ACTIVITY.get(rep).reduce((m, x) => (x.d >= from && x.d < to ? m + x[metric] : m), 0));
   }, 0);
@@ -179,7 +188,7 @@ function drawOverTime(el) {
     </div>
     <div class="pf-legend sq-legend" role="group" aria-label="Reps on the charts">${SERIES.map((s) => `<button type="button" class="sq-name${ui.hidden.has(s.name) ? ' off' : ''}" data-rep="${s.name}" aria-pressed="${ui.focus === s.name}"><i style="background:${s.color}"></i>${s.name}</button>`).join('')}</div>
     <div class="sq-two">
-      ${chartCard('email', 'HubSpot', periods, 'We count each sequence when it starts in HubSpot and credit it to whoever owned the contact at the time. If the contact had no owner, it shows as Unassigned. The GTM associates’ sequences are the same ones that are on Performance.')}
+      ${chartCard('email', 'HubSpot', periods, 'We count each sequence when it starts in HubSpot and credit it to whoever owned the contact at the time. If the contact had no owner, it shows as Unassigned. The owners’ sequences are the same ones that are on SQL and MQL Performance.')}
       ${chartCard('sent', 'LinkedIn Sales Navigator', periods, 'From each rep’s LinkedIn Sales Navigator account, across all their sequences. A quarter is the sum of its three months.')}
     </div>
     <section class="sq-card sq-table">
@@ -342,8 +351,10 @@ function repTable(periods) {
 /* ---------- Weekly run ---------- */
 const initials = (name) => name.replace(/\(.*?\)/g, '').trim().split(/\s+/).map((w) => w[0]).filter((_, i, a) => i === 0 || i === a.length - 1).join('');
 
+// What this browser kept for a rep, or for a GTM associate they work with from before the owners were shown here.
+const saved = (kept, r) => [r, ...(r.from || [])].map((p) => kept?.[p.name]).find((x) => x !== undefined);
 // Whether a rep's weekly run is on. A switch made on the page is kept in this browser.
-const isOn = (r, mem) => mem.runOn?.[r.name] ?? Boolean(r.on);
+const isOn = (r, mem) => saved(mem.runOn, r) ?? Boolean(r.on);
 
 function runRow(r, i, on) {
   return `
@@ -367,7 +378,7 @@ function openRepRun(r, { toast, drawRuns }) {
     drawRuns();
   };
   const channel = (key, sent, cap) => {
-    const on = mem.runs?.[r.name]?.[key];
+    const on = saved(mem.runs, r)?.[key];
     return { sent: num(sent), cap: cap * WORKDAYS, last: on ? `last enrolled ${fmtDate(fromIso(on))}` : '' };
   };
   openRun({
@@ -380,7 +391,7 @@ function openRepRun(r, { toast, drawRuns }) {
     onDeals: () => { turn(true); goToDeals(); },
     onSwitch: (on) => { turn(on); openRepRun(r, { toast, drawRuns }); },
     onEnroll: (key, campaign) => {
-      mem.runs = { ...mem.runs, [r.name]: { ...mem.runs?.[r.name], [key]: localIso(new Date()) } };
+      mem.runs = { ...mem.runs, [r.name]: { ...saved(mem.runs, r), [key]: localIso(new Date()) } };
       turn(true);
       toast(`People enrolled in ${campaign}${key === 'email' ? ` for ${r.name}` : ''} (sample data, not sent to HubSpot)`);
     },

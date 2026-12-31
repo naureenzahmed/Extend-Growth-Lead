@@ -1,5 +1,6 @@
+import { COMMITMENT, OUTREACH, PRICING, REPLY } from '../../js/accountStatus.js';
 import { API_KEY, PEOPLE, SIGNALS, TABS, accountBySlug, countsOf, everyAccount, priority, timingAccounts } from './timing-data.js';
-import { DAY } from '../../js/accountPage.js';
+import { agoText, minutesAgo } from '../../js/accountPage.js';
 import { opened } from '../../js/missionData.js';
 import { load, save } from '../../js/store.js';
 import { downloadCsv } from '../../js/shared.js';
@@ -22,14 +23,19 @@ const SORTS = {
   cooling: ['Cooling', 'Biggest drop in usage first', (x, y) => y.a.drop - x.a.drop || (x.a.drop ? x.signal.h - y.signal.h : 0) || (x.a.hot ? COLD_LAST : 0) - (y.a.hot ? COLD_LAST : 0) || y.score - x.score],
 };
 const TREND = { up: ['↗', 'Usage is going up'], flat: ['∘', 'Usage is steady'], down: ['↘', 'Usage is going down'] };
-const STAGE_LOOK = { 'Pricing negotiations': 'done', 'Commitment to pay': 'done', Customer: 'seq', 'Active engagement': 'week' };
+const STAGE_LOOK = { [PRICING]: 'done', [COMMITMENT]: 'done', Customer: 'seq', [OUTREACH]: 'week', [REPLY]: 'week' };
 const NONE = 'none';
 
-const ui = { tab: 'sales', sort: 'score', signal: '', owner: '', stage: '', q: '', limit: PAGE, picked: new Set() };
+// The Recent interaction filter, in minutes: every hour from 24 to 1, then every 5 minutes.
+const WITHIN = [
+  ...Array.from({ length: 24 }, (_, i) => [String((24 - i) * 60), i === 23 ? 'Last hour' : `Last ${24 - i} hours`]),
+  ...Array.from({ length: 11 }, (_, i) => [String(55 - i * 5), `Last ${55 - i * 5} minutes`]),
+];
+
+const ui = { tab: 'sales', sort: 'score', signal: '', within: '', owner: '', stage: '', q: '', limit: PAGE, picked: new Set() };
 let backTo = ''; // the account to return to when leaving its page
 
 const today = () => localIso(new Date());
-const daysText = (h) => (h < DAY ? 'today' : `${Math.floor(h / DAY)}d`);
 export const stageChip = (stage) => `<span class="plg-chip upper ${STAGE_LOOK[stage] || ''}">${stage}</span>`;
 
 const button = (attr, value, label, on, extra = '') => `<button type="button" ${attr}="${value}" aria-pressed="${on}" class="${on ? 'on' : ''}" ${extra}>${label}</button>`;
@@ -48,7 +54,7 @@ function rowHtml({ a, signal }, mem) {
         <p>${signal.what} <span>— ${signal.detail}</span></p>
       </div>
       <p class="tm-owner">${a.owner ? `Owner: <b>${a.owner}</b>` : '<span class="plg-none">Unassigned</span>'}</p>
-      <p class="tm-when">Signal: ${daysText(signal.h)}</p>
+      <p class="tm-when">Signal: ${agoText(signal.h)}</p>
       <p class="tm-points"><b>${a.points}</b>Testing score</p>
     </article>`;
 }
@@ -72,7 +78,7 @@ export function renderTiming(el, { search, toast }) {
   // With a signal picked, each row shows that signal, even if a newer one came after it.
   const rows = all
     .map((a) => ({ a, signal: ui.signal ? a.signals.find((s) => s.what === ui.signal) : a.signals[0] }))
-    .filter(({ a, signal }) => signal && (!ui.owner || a.owner === (ui.owner === NONE ? '' : ui.owner)) && (!ui.stage || a.stage === ui.stage) && [q, search].every((x) => !x || a.name.toLowerCase().includes(x)))
+    .filter(({ a, signal }) => signal && (!ui.within || minutesAgo(signal.h) <= Number(ui.within)) && (!ui.owner || a.owner === (ui.owner === NONE ? '' : ui.owner)) && (!ui.stage || a.stage === ui.stage) && [q, search].every((x) => !x || a.name.toLowerCase().includes(x)))
     .map((x) => ({ ...x, score: priority(x.a, x.signal) }))
     .sort(SORTS[ui.sort][2]);
   const picked = all.filter((a) => ui.picked.has(a.slug));
@@ -82,7 +88,7 @@ export function renderTiming(el, { search, toast }) {
     <div class="plg tm">
       <input type="search" class="tm-search" placeholder="Search accounts…  ⌘K" aria-label="Search accounts" value="${ui.q.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" />
       <h1>Timing Engine</h1>
-      <p class="lede">Who to contact today, and why. Pick a signal or an owner for a short list, then click a company for its full page.</p>
+      <p class="lede">Who to contact right now, and why. As soon as a lead interacts with our website, ads, social media or anything else of ours, the SDR and the team are pinged on Slack and this page is updated, so they can reach out immediately, while interest is still strong and active. Pick a signal, an owner or how recent it was for a short list, then click a company for its full page.</p>
       ${whyHtml('timing')}
       <h2 class="h2 pg-h">Filters</h2>
       <div class="tm-tabs" role="group" aria-label="Which accounts">
@@ -90,6 +96,7 @@ export function renderTiming(el, { search, toast }) {
       </div>
       <div class="tm-bar">
         <div class="tm-sort" role="group" aria-label="Sort"><span class="plg-label">Sort</span>${Object.entries(SORTS).map(([k, [name, title]]) => button('data-sort', k, name, ui.sort === k, `title="${title}"`)).join('')}</div>
+        ${menu('within', 'Recent interaction', [['', 'Recent interaction'], ...WITHIN])}
         ${menu('owner', 'Owner', [['', 'All owners'], ...PEOPLE.map((p) => [p, p]), ...(ui.tab === 'plg' ? [[NONE, 'Unassigned']] : [])])}
         ${menu('stage', 'Stage', [['', 'All stages'], ...stages.map((s) => [s, s])])}
       </div>
@@ -123,8 +130,8 @@ export function renderTiming(el, { search, toast }) {
     toast(`${picked.length} ${picked.length === 1 ? 'account' : 'accounts'} marked contacted today`);
     redraw();
   });
-  on('data-csv', 'click', () => downloadCsv(`timing-engine-${today()}.csv`, ['Company', 'Owner', 'Stage', 'Signal', 'Detail', 'Days ago', 'Testing score'],
-    picked.map((a) => { const s = (ui.signal && a.signals.find((x) => x.what === ui.signal)) || a.signals[0]; return [a.name, a.owner || 'Unassigned', a.stage, s.what, s.detail, Math.floor(s.h / DAY), a.points]; })));
+  on('data-csv', 'click', () => downloadCsv(`timing-engine-${today()}.csv`, ['Company', 'Owner', 'Stage', 'Signal', 'Detail', 'Minutes ago', 'Testing score'],
+    picked.map((a) => { const s = (ui.signal && a.signals.find((x) => x.what === ui.signal)) || a.signals[0]; return [a.name, a.owner || 'Unassigned', a.stage, s.what, s.detail, minutesAgo(s.h), a.points]; })));
   el.querySelector('.tm-search').addEventListener('input', (e) => {
     const at = e.target.selectionStart;
     set({ q: e.target.value }, '.tm-search');

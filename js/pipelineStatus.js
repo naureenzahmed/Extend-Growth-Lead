@@ -1,7 +1,7 @@
-import { STATUSES } from './accountStatus.js';
+import { PRICING, STATUSES } from './accountStatus.js';
 
 // The pipeline status of a company, for the filter on Mission Control. Every company has exactly one.
-const LATE_FROM = STATUSES.indexOf('Pricing negotiations'); // from here on an open deal is late stage
+const LATE_FROM = STATUSES.indexOf(PRICING); // from here on an open deal is late stage
 export const PIPELINE = {
   untouched: 'No outreach done',
   call: 'Need to call outbound',

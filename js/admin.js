@@ -1,6 +1,8 @@
-import { ACCOUNTS, CONTACTS, NO_CONTACT, REPS } from './data.js';
+import { ACCOUNTS, CONTACTS, NO_CONTACT } from './data.js';
+import { ACCOUNT_EXECUTIVES as REPS } from './team.js';
 import { downloadCsv } from './shared.js';
 import { whyHtml } from './why.js';
+import { rng } from './rng.js';
 import { STACK } from '../revenue-ops/js/assumptions.js';
 
 // What was picked here is kept in this browser.
@@ -26,6 +28,14 @@ function quality() {
   ];
 }
 
+// How much each issue grew or shrank in the past month. SAMPLE DATA: how many records had it a month ago.
+// These are problems, so fewer is good: going down is green and going up is red.
+function changeOf({ issue, rows }) {
+  const before = Math.max(1, Math.round(rows.length * (0.82 + rng(`quality-${issue}`)() * 0.42)));
+  const pct = Math.round((rows.length / before - 1) * 100);
+  return pct ? `<span class="${pct > 0 ? 'wp-down' : 'wp-up'}">${pct > 0 ? '+' : '−'}${Math.abs(pct)}%</span>` : '<span class="dash">0%</span>';
+}
+
 /* ---------- Senders ---------- */
 // Who can send on each channel. A sender with off: true is not connected, so it cannot send.
 // engaged is the sequences each rep's sender is in. SAMPLE DATA.
@@ -37,14 +47,14 @@ const SENDERS = {
   linkedin: {
     title: 'LinkedIn Sales Navigator Sender',
     desc: 'Which LinkedIn account each rep sends from in Sales Navigator and the sequences it is in.',
-    options: REPS.map((name) => ({ name, off: name === 'GTM Associate 6' })),
-    engaged: [[FOLLOW_UP, FIRST_TOUCH], [WENT_QUIET], [FOLLOW_UP, WENT_QUIET, FIRST_TOUCH], [FIRST_TOUCH], [FOLLOW_UP], [FIRST_TOUCH], [WENT_QUIET, FIRST_TOUCH]],
+    options: REPS.map((name) => ({ name })),
+    engaged: [[FOLLOW_UP, FIRST_TOUCH], [WENT_QUIET], [FOLLOW_UP, WENT_QUIET, FIRST_TOUCH], [FIRST_TOUCH], [FOLLOW_UP]],
   },
   email: {
     title: 'Email/HubSpot Sender',
     desc: 'Which mailbox sends for each rep through HubSpot and the sequences it is in.',
     options: REPS.map((_, i) => ({ name: mailbox(i) })),
-    engaged: [[FIRST_TOUCH], [FOLLOW_UP, WENT_QUIET], [FOLLOW_UP], [WENT_QUIET, FIRST_TOUCH], [FOLLOW_UP, FIRST_TOUCH], [WENT_QUIET], [FOLLOW_UP]],
+    engaged: [[FIRST_TOUCH], [FOLLOW_UP, WENT_QUIET], [FOLLOW_UP], [WENT_QUIET, FIRST_TOUCH], [FOLLOW_UP, FIRST_TOUCH]],
   },
 };
 
@@ -98,10 +108,11 @@ export function renderAdmin(el, { toast }) {
     ${senderSection('email')}
 
     <h2 class="h2 q-h">Data quality</h2>
+    <p class="section-desc">Green means fewer records have the issue than a month ago, and red means more do. The changes are sample data.</p>
     <div class="table-wrap">
-      <table class="data">
-        <thead><tr><th>Issue</th><th class="r">Records</th><th></th></tr></thead>
-        <tbody>${dq.map((d, i) => `<tr><td>${d.issue}</td><td class="r">${d.rows.length.toLocaleString()}</td><td class="r"><button class="record-btn" type="button" data-dq="${i}">CSV</button></td></tr>`).join('')}</tbody>
+      <table class="data ad-quality">
+        <thead><tr><th>Issue</th><th class="r">Records</th><th class="r">Change from past month</th><th></th></tr></thead>
+        <tbody>${dq.map((d, i) => `<tr><td>${d.issue}</td><td class="r">${d.rows.length.toLocaleString()}</td><td class="r">${changeOf(d)}</td><td class="r"><button class="record-btn" type="button" data-dq="${i}">CSV</button></td></tr>`).join('')}</tbody>
       </table>
     </div>
   `;

@@ -79,12 +79,12 @@ const t = (type, ...hours) => hours.map((h) => ({ type, h }));
 const tests = (...groups) => groups.flat().sort((x, y) => x.h - y.h);
 const comm = (h, type, text) => ({ h, type, text });
 const FIRST = [
-  { name: 'Lumen Ledger', score: 'High', lastH: 1, signupH: 33.3 * DAY, quietDays: 21, users: 3, owner: OWNERS[0], industry: 'Fintech', size: 48, samples: 40,
+  { name: 'Lumen Ledger', score: 'High', lastH: 0.25, signupH: 33.3 * DAY, quietDays: 21, users: 3, owner: OWNERS[0], industry: 'Fintech', size: 48, samples: 40,
     uses: ['extract', 'classify', 'parse'], cares: ['accuracy', 'latency'], start: 'AI-assisted code', heard: 'LinkedIn', credits: 12400, keyH: 73,
-    tests: tests(t('run', 1, 26, 74, 101, 235, 295), t('feature', 50)), visits: { h: 78, n: 3 },
+    tests: tests(t('run', 0.25, 26, 74, 101, 235, 295), t('feature', 50)), visits: { h: 78, n: 3 },
     comms: [comm(54, 'sent', 'Maya replied to their onboarding email'), comm(134, 'opened', 'They opened the extraction accuracy guide'), comm(208, 'sent', 'Theo shared the extraction accuracy guide'), comm(640, 'sent', 'Theo sent a check-in email'), comm(742, 'opened', 'They opened the onboarding email'), comm(790, 'sent', 'Maya sent the onboarding email')],
     feedback: [{ id: 'EXT-1042', what: REQUESTS[0] }], next: 'Offer a working session on table extraction accuracy while their evaluation is still running.' },
-  { name: 'Pinecrest Health', score: 'Medium', lastH: 2, signupH: 52, users: 1, industry: 'Healthcare', size: 120, uses: ['parse'], cares: ['accuracy'], start: 'Dashboard', heard: 'X', tests: tests(t('run', 2, 27, 49)), comms: [] },
+  { name: 'Pinecrest Health', score: 'Medium', lastH: 0.75, signupH: 52, users: 1, industry: 'Healthcare', size: 120, uses: ['parse'], cares: ['accuracy'], start: 'Dashboard', heard: 'X', tests: tests(t('run', 0.75, 27, 49)), comms: [] },
   { name: 'Saltbox Studio', score: 'Not a fit', lastH: 3, signupH: 3, users: 1, industry: 'Design', size: 4, uses: [], cares: [], tests: [], comms: [] },
   { name: 'Harborview Lending', score: 'High', lastH: 4, signupH: 150, users: 1, owner: OWNERS[1], industry: 'Lending', size: 210, samples: 25, uses: ['classify', 'extract', 'split', 'verify'], cares: ['cost efficiency'], start: 'API', heard: 'Google', tests: tests(t('run', 4, 30, 77, 140), t('feature', 52)), comms: [comm(28, 'opened', 'They opened the onboarding email'), comm(76, 'sent', 'Jordan sent the onboarding email')] },
   { name: 'Fennel Labs', score: 'Check', lastH: 5, signupH: 31, users: 1, industry: 'Software', size: 9, uses: ['extract'], cares: ['long tables'], start: 'AI-assisted code', heard: 'Claude', tests: tests(t('run', 5, 29)), comms: [] },

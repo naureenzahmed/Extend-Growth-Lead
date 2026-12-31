@@ -25,6 +25,8 @@ const METRICS = {
 
 // Longer phrases come first, so "lead source" is not read as just "lead".
 const WORDS = [
+  ['group', 'buyer', /\b(job )?titles?( of (the )?buyers?)?\b|\bbuyers?( job)?( titles?)?\b/],
+  ['group', 'spend', /\b(average |monthly )?spend(ing)?( (a|per|each) month)?\b/],
   ['group', 'team', /\b(size of )?(the |their )?(engineering|engineers?|technical|developer) ?(teams?)?( sizes?)?\b/],
   ['group', 'funding', /\b(company|funding) stages?\b|\bstages? of (the )?compan(y|ies)\b|\bfund(ing|ed)\b/],
   ['group', 'volume', /\b(number of )?pages?( (a|per|each) month)?\b|\b(document |page )?volumes?\b/],
@@ -51,7 +53,7 @@ const EXAMPLES = [
   'How many companies are in each state?',
 ];
 
-const HELP = 'Try comparing number of companies, headcount, or estimated revenue with each other, or with use case, task, document type, pages a month, how they do it today, best-fit plan, stage, lead source, month of buying signal, industry, engineering team size, company stage, or state.';
+const HELP = 'Try comparing number of companies, headcount, or estimated revenue with each other, or with use case, task, document type, pages a month, how they do it today, best-fit plan, stage, average spend, buyer title, lead source, month of buying signal, industry, engineering team size, company stage, or state.';
 const sorry = (why) => ({ html: `<p>${why} ${HELP}</p>` });
 const lower = (name) => name[0].toLowerCase() + name.slice(1);
 const overall = (m, list) => (m.all ? m.all(list) : sum(list, m.of) / list.length);

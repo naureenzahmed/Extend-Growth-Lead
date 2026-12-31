@@ -1,16 +1,12 @@
-import { ACCOUNTS, TODAY, committee, fitOf } from './data.js';
-import { DEMO, KEY, STATUSES, SIGNED, WON, ODDS, statusOf } from './accountStatus.js';
-import { companies } from './salesPivot.js';
+import { ACCOUNTS, TODAY, committee } from './data.js';
+import { PRICING, STATUSES, SIGNED, WON, ODDS, statusOf } from './accountStatus.js';
+import { companies, yearlyPrice } from './salesPivot.js';
+export { yearlyPrice };
 import { rng } from './rng.js';
-import { firstWorkspaces, priceOf } from '../revenue-ops/js/assumptions.js';
 
 // Every company with a status on Mission Control is a deal, so Mission Control and Performance agree.
 
 export const OPEN_STATUSES = STATUSES.filter((s) => !WON.includes(s));
-
-// What a company would pay us in its first year: the monthly price on the home page for each workspace it starts
-// with. The price is the one of the plan that fits it. A deal written by hand (missionData.js) has its own. A company that comes through a partner is on the partner's Enterprise plan.
-export const yearlyPrice = (account, company) => account.acv ?? firstWorkspaces(company.employees) * priceOf(fitOf(account).key) * 12;
 
 // "This week" is today and the six days before it.
 export const WEEK = 7;
@@ -18,7 +14,7 @@ export const daysBack = (n) => { const d = new Date(TODAY); d.setDate(d.getDate(
 
 // A deal is at risk when any of these is true.
 export const STUCK_DAYS = 30;
-const LATE = new Set(OPEN_STATUSES.slice(OPEN_STATUSES.indexOf(DEMO) + 1));
+const LATE = new Set(OPEN_STATUSES.slice(OPEN_STATUSES.indexOf(PRICING)));
 const noDecisionMaker = (a) => committee(a).find((r) => r.key === 'dm').state === 'gap';
 const risksOf = (a, status, days) => [
   days > STUCK_DAYS && 'Stuck in stage',
@@ -32,8 +28,7 @@ function sampleMove(a, status) {
   // A signed client keeps its old name here, so the made up dates stay the same.
   const r = rng(`deal-${a.name}-${status === SIGNED ? 'Sale' : status}`);
   const recent = r() < 0.18;
-  // A company at "API key generated" got there the day it created its key.
-  const days = status === KEY && a.apiKey !== undefined ? a.apiKey : Math.max(a.stale || 0, recent ? Math.floor(r() * WEEK) : WEEK + Math.floor(r() ** 2.5 * 45));
+  const days = Math.max(a.stale || 0, recent ? Math.floor(r() * WEEK) : WEEK + Math.floor(r() ** 2.5 * 45));
   const at = STATUSES.indexOf(status);
   const back = OPEN_STATUSES.includes(STATUSES[at + 1]) && at > 0 && r() < 0.15;
   return { days, from: back ? STATUSES[at + 1] : STATUSES[at - 1] || null };

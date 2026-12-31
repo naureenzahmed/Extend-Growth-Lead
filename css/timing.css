@@ -16,6 +16,7 @@
 
 .tm .plg-menu { min-width: 156px; }
 .tm .plg-menu:not(.on) { background-color: var(--card); border-color: var(--line); color: var(--text); }
+.tm .plg-options { max-height: 440px; overflow-y: auto; }
 .tm .plg-options button:is(:hover, :focus-visible) { background: #2f6fe0; color: #fff; }
 
 /* A row. The company's link covers all of it, with the checkbox above. */
@@ -41,7 +42,7 @@
 .tm-name:focus-visible::after { outline: 2px solid var(--blue); outline-offset: 2px; }
 .tm-owner { color: var(--muted); font-size: 16px; white-space: nowrap; }
 .tm-owner b { font-weight: 500; color: var(--text); }
-.tm-when { font-family: var(--mono); font-size: 15px; color: var(--muted); white-space: nowrap; min-width: 124px; }
+.tm-when { font-family: var(--mono); font-size: 15px; color: var(--muted); white-space: nowrap; min-width: 178px; }
 .tm-points { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); text-align: right; white-space: nowrap; min-width: 118px; }
 .tm-points b { display: block; font-family: var(--sans); font-size: 26px; line-height: 1.1; font-weight: 500; color: #1d6b43; }
 

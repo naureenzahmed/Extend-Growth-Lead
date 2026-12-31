@@ -109,6 +109,7 @@
 .plg .plg-item + .plg-item { border-top: 1px solid var(--line); }
 .plg-item time { font-family: var(--mono); color: var(--muted); flex: 0 0 76px; }
 .plg-item p { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.plg-item.plg-signal time { flex-basis: 98px; white-space: nowrap; }
 .plg-signal p span { color: var(--muted); }
 .plg-signal > b { font-family: var(--mono); font-weight: 400; color: var(--muted); width: 34px; text-align: right; }
 .plg-person { display: grid; grid-template-columns: 1fr 1.6fr auto; color: var(--muted); }

@@ -35,12 +35,13 @@ const WHY = {
   timing: {
     goal: 'What we’re working on right now to close as soon as possible, and monitoring account activity.',
     points: [
+      ['A Slack ping to the SDR and the team as soon as a lead interacts with us', 'We reach out while interest is still strong'],
       ['Spikes and drops in usage', 'We reach out while it still matters'],
       ['Several people at a company using Extend, or a team creating an evaluation set', 'We spot serious interest early'],
       ['Companies creating an API key', 'We reach the most ready buyers first'],
       ['Companies hiring for document AI roles', 'We know who has the need and the budget'],
       ['Accounts coming back after weeks of inactivity', 'We get a second chance at the deal'],
-      ['Filters by signal and by owner', 'A short list for each rep'],
+      ['Filters by signal, by owner and by how recent the interaction was', 'A short list for each rep'],
     ],
   },
   company: {

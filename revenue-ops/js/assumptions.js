@@ -84,14 +84,13 @@ export const STACK = {
 
 // The sales process on the home page. The stages are the ones every page uses (js/accountStatus.js), and this says what each one means.
 const STAGE_MEANS = {
-  'Active engagement': 'They responded and keep interacting with us, such as replying, visiting the website, or bringing in a colleague. Understand which documents slow them down and how they handle them today.',
-  'Demo meeting': 'Show Extend on their own documents, with the right people in the meeting.',
-  'Created account': 'They created an account and are testing on their own documents. Agree on the accuracy that would make it a success.',
-  'API key generated': 'They created an API key, the strongest sign that someone there is about to build with us.',
-  'Pricing negotiations': 'Agree on the plan, how many workspaces they need, the price, and the terms.',
-  'Commitment to pay': 'They said yes to the price, and the decision maker confirmed it.',
-  'Client signed and closed': 'The contract is signed, and the deal is closed.',
-  'Onboarding and account management': 'Set up their first workspaces, train the team, and stay in touch so they keep growing with us.',
+  'Outreach sent': 'We sent the first email or LinkedIn message, or called them, and we are waiting to hear back.',
+  'Positive reply': 'They answered and want to know more. Understand which documents slow them down and how they handle them today.',
+  'First meeting and demo booked': 'Show Extend on their own documents, with the right people in the meeting, and agree on the accuracy that would make it a success.',
+  'Pricing discussions and negotiations': 'Agree on the plan, how many workspaces they need, the price, and the terms.',
+  'Commitment to purchase': 'They said yes to the price, and the decision maker confirmed it.',
+  'Closed won deal': 'The contract is signed, and the deal is closed.',
+  Onboarding: 'Set up their first workspaces, train the team, and stay in touch so they keep growing with us.',
 };
 
 const money = (v) => '$' + Math.round(v).toLocaleString('en-US');

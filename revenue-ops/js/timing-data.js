@@ -2,10 +2,10 @@
 // job posting and HubSpot data once connected. The Sales tab is the open deals on Mission Control,
 // and the PLG tab starts with the companies in the PLG Inbox, so a company is the same one everywhere.
 import { rng } from '../../js/rng.js';
-import { DAY } from '../../js/accountPage.js';
+import { DAY, minutesAgo } from '../../js/accountPage.js';
 import { COLORS, DOCS, SIGNUPS, colorOf as plgColor } from '../../js/plgData.js';
 import { customerDealsAt } from '../../js/missionData.js';
-import { ACCOUNT, KEY, WON } from '../../js/accountStatus.js';
+import { OUTREACH, WON } from '../../js/accountStatus.js';
 import { openDeals } from '../../js/openDeals.js';
 import { companies, roundOf } from '../../js/salesPivot.js';
 import { ACCOUNTS, NO_CONTACT, REPS, fitOf } from '../../js/data.js';
@@ -34,13 +34,14 @@ const STRENGTH = { [DROP]: 68, [SPIKE]: 72, [API_KEY]: 76, [VISIT]: 41, [EVALS]:
 
 // with is how many accounts of that kind have a signal. The ones in Sales, Target and Nurture are the companies on the target list, so those
 // have no counts here. most is the highest testing score of the generated ones.
+const SIGNED_UP = 'Signed up'; // for the ones who started by themselves, so nobody is selling to them yet
 export const TABS = {
   sales: { name: 'Sales', signals: [EVALS, USERS, HIRING, BACK, SPIKE] }, // one for every open deal, so it has no counts here
   target: { name: 'Target', stages: ['Target'], signals: [VISIT, HIRING, FUNDING] },
   nurture: { name: 'Nurture', stages: ['Nurture'], signals: [VISIT, HIRING, FUNDING, DROP] },
-  plg: { name: 'PLG', with: 1210, most: 9, stages: [ACCOUNT], signals: [DROP, SPIKE, VISIT, API_KEY, EVALS, USERS, BACK] },
+  plg: { name: 'PLG', with: 1210, most: 9, stages: [SIGNED_UP], signals: [DROP, SPIKE, VISIT, API_KEY, EVALS, USERS, BACK] },
   customers: { name: 'Customers', with: 188, most: 9, stages: ['Customer'], signals: [DROP, SPIKE, EVALS, USERS, BACK, VISIT] },
-  yc: { name: 'YC', with: 72, most: 12, stages: ['Active engagement'], signals: [VISIT, API_KEY, EVALS, HIRING, USERS, SPIKE] },
+  yc: { name: 'YC', with: 72, most: 12, stages: [OUTREACH], signals: [VISIT, API_KEY, EVALS, HIRING, USERS, SPIKE] },
 };
 
 /* ---------- Written by hand ---------- */
@@ -145,8 +146,14 @@ function finish(a, tab) {
     a.signals = [{ ...a.main, watch: a.main.what === DROP }, ...others].map((s) => ({ strength: STRENGTH[s.what] + Math.floor(r() * 7) - 3, ...s })).sort((x, y) => x.h - y.h);
     if (a.slug === 'meridale-insurance') a.signals[0].strength = 68;
   }
-  // Everyone with an API key is that far, as on the target list.
-  if (!a.customer && a.signals.some((s) => s.what === API_KEY) && ['plg', 'yc'].includes(tab)) a.stage = KEY;
+  // SAMPLE DATA: what happened in the last day, down to 5 minutes ago. API keys and visits that data.js gives a date keep it.
+  if (!a.signup) {
+    const soon = rng(`timing-soon-${a.name}`);
+    for (const s of a.signals) if (s.h === DAY && !(a.account && [API_KEY, VISIT].includes(s.what))) s.h = minutesAgo(DAY * soon() ** 2.2) / 60;
+    a.signals.sort((x, y) => x.h - y.h);
+  }
+  // An API key means they signed up.
+  if (!a.customer && a.signals.some((s) => s.what === API_KEY) && ['plg', 'yc'].includes(tab)) a.stage = SIGNED_UP;
   a.drop = a.drop || 0;
   a.trend = a.signals.some((s) => s.what === SPIKE) ? 'up' : a.drop ? 'down' : 'flat';
   return a;
@@ -154,7 +161,7 @@ function finish(a, tab) {
 
 // A company in the PLG Inbox, as shown here. It has the same signals, testing score and owner in both places.
 const fromInbox = (s) => ({
-  name: s.name, stage: s.keyH === undefined ? ACCOUNT : KEY, owner: (s.owner || '').split(' + ')[0], points: s.points, hot: s.temp === 'Hot', industry: s.industry, size: s.size, color: plgColor(s),
+  name: s.name, stage: SIGNED_UP, owner: (s.owner || '').split(' + ')[0], points: s.points, hot: s.temp === 'Hot', industry: s.industry, size: s.size, color: plgColor(s),
   signup: s, signals: s.signals.map((x) => ({ ...x, what: x.what === 'company website visit' ? VISIT : x.what })),
 });
 

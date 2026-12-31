@@ -1,5 +1,5 @@
 import { ACCOUNTS, TODAY, isoDate } from './data.js';
-import { DEMO, FIRST, STATUSES, statusOf } from './accountStatus.js';
+import { MEETING, STATUSES, statusOf } from './accountStatus.js';
 import { aeOf } from './team.js';
 import { allDeals } from './deals.js';
 import { pastStage } from './funnel.js';
@@ -8,10 +8,8 @@ import { LEAD_SOURCES } from './salesPivot.js';
 import { rng } from './rng.js';
 import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 
-// Every discovery meeting (or cold call, when a company reaches Active engagement) and demo meeting we ever had: one of each for every company that got that
-// far. They are the same companies "How deals move from stage to stage" counts, so the totals always match.
-
-export const TYPES = { [FIRST]: 'discovery', [DEMO]: 'demo' };
+// Every discovery meeting, which is the first one, and demo we ever had: one of each for every company that reached First meeting and demo booked,
+// with the demo a day or two later. They are the same companies "How deals move from stage to stage" counts, so the totals always match.
 
 // What can earn a meeting, and how often it does: the lead sources in the Analysis Table on Activity Mapping,
 // plus people who looked around the website or signed up on it.
@@ -32,7 +30,9 @@ function upTo(stage, day, lead) {
   const days = [day];
   for (let i = STATUSES.indexOf(stage); i > 0; i--) days.unshift(days[0] - 3 - Math.floor(r() * 11));
   const si = days[0] < SCORED_FROM || origin > 0.5 ? 2 : origin < 0.22 ? 0 : 1; // signal-led, cold, not scored yet
-  return days.map((d, i) => ({ ...lead, type: TYPES[STATUSES[i]], day: d, si, source })).filter((m) => m.type);
+  const first = days[STATUSES.indexOf(MEETING)];
+  if (first === undefined) return [];
+  return [['discovery', first], ['demo', first + 1 + Math.floor(r() * 2)]].filter(([, d]) => d <= LAST).map(([type, d]) => ({ ...lead, type, day: d, si, source }));
 }
 
 // mem is what this browser remembers, so a status picked on Mission Control counts here too.
@@ -63,6 +63,6 @@ const SEAT = { dm: 0, buyer: 1, inf: 2 };
 export function peopleAt(m) {
   if (!m.account) return [];
   const r = rng(`attended-${m.company}-${m.type}`);
-  const came = m.account.people.filter(() => r() < 0.6).map((p) => ({ name: p.name, seat: r() < 0.62 ? 3 : SEAT[p.slotId.split('-').pop()] ?? 2 }));
-  return came.length ? came : [{ name: m.account.people[0].name, seat: 3 }];
+  const came = m.account.people.filter(() => r() < 0.6).map((p) => ({ name: p.name, title: p.title, seat: r() < 0.62 ? 3 : SEAT[p.slotId.split('-').pop()] ?? 2 }));
+  return came.length ? came : [{ name: m.account.people[0].name, title: m.account.people[0].title, seat: 3 }];
 }

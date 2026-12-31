@@ -74,14 +74,14 @@ const slot = (line, key, role, titles) => ({
 
 export const SLOTS = [
   slot('brand', 'dm', 'decision maker', ['Chief Technology Officer', 'VP of Engineering', 'VP of Product', 'Head of Engineering']),
-  slot('brand', 'buyer', 'buyer', ['Director of Engineering', 'Business Operations Manager', 'Director of Document Operations']),
-  slot('brand', 'inf', 'influencer', ['Software Engineer', 'AI Product Manager', 'Data Engineer', 'QA Engineer']),
+  slot('brand', 'buyer', 'buyer', ['Director of Engineering', 'Head of Finance', 'Procurement Manager']),
+  slot('brand', 'inf', 'influencer', ['Lead Engineer', 'AI Product Manager', 'Data Engineer', 'Security Engineer']),
   slot('agency', 'dm', 'decision maker', ['Chief Executive Officer', 'VP of Client Services', 'Head of Services', 'Managing Director']),
   slot('agency', 'buyer', 'buyer', ['Client Services Director', 'Operations Manager', 'Director of Engineering']),
   slot('agency', 'inf', 'influencer', ['Solutions Engineer', 'Implementation Manager', 'Machine Learning Engineer', 'Data Analyst']),
   slot('partner', 'dm', 'decision maker', ['Founder', 'Chief Executive Officer', 'Co-founder', 'Chief Operating Officer']),
   slot('partner', 'buyer', 'buyer', ['Operations Manager', 'Office Manager', 'Finance Manager']),
-  slot('partner', 'inf', 'influencer', ['Operations Lead', 'Product Manager', 'Sales Manager', 'QA Engineer']),
+  slot('partner', 'inf', 'influencer', ['Operations Lead', 'Product Manager', 'Sales Manager', 'Security Engineer']),
 ];
 
 export const REPS = GTM_LEADS;
@@ -325,7 +325,7 @@ export function isoDate(d) {
 // Deals, each with a qualification answer for budget, authority, need and timeline.
 // Each answer is 'yes', 'no', 'unclear' (something written, but not a yes or a no) or 'blank' (nothing written yet).
 export const BANT = ['Budget', 'Authority', 'Need', 'Timeline'];
-export const DEAL_STAGES = ['Active engagement', 'Demo meeting', 'Pricing negotiations', 'Commitment to pay']; // how far these deals got, from the stages in accountStatus.js
+export const DEAL_STAGES = ['Positive reply', 'First meeting and demo booked', 'Pricing discussions and negotiations', 'Commitment to purchase']; // how far these deals got, from the stages in accountStatus.js
 const BANT_YES = { Budget: 0.22, Authority: 0.37, Need: 0.86, Timeline: 0.14 };
 const REP_TILT = [-0.06, 0.02, -0.08, 0.2, 0.05, -0.02, 0.08];
 

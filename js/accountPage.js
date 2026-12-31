@@ -4,6 +4,13 @@ import { openDialog } from './queueDialogs.js';
 // Parts of the company page (revenue-ops/js/timing-account.js). Notes and Watching are kept by company name.
 export const DAY = 24; // times are in hours before now
 export const dateOf = (h) => new Date(Date.now() - h * 36e5);
+// How long ago, in minutes: steps of 5 up to an hour, and whole hours up to 24. Both round up, so something 7 hours ago or less is
+// what "Last 7 hours" on the Timing Engine finds.
+export const minutesAgo = (h) => { const m = Math.round(h * 60); return m <= 60 ? Math.max(5, Math.ceil(m / 5) * 5) : Math.ceil(m / 60) * 60; };
+export const agoText = (h) => {
+  const m = minutesAgo(h), days = Math.floor(h / DAY);
+  return m < 60 ? `${m} min ago` : m <= DAY * 60 ? `${m / 60} hr ago` : `${days} ${days === 1 ? 'day' : 'days'} ago`;
+};
 export const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const cap = (s) => s[0].toUpperCase() + s.slice(1);
 export const day = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -47,7 +54,7 @@ const whenOf = (s) => (s.watch ? ['wait', 'Watching'] : s.h <= 7 * DAY ? ['week'
 export const signalsSection = (signals) => `
       ${head('Signals', `${signals.filter((s) => s.h <= 14 * DAY).length} in 14d`)}
       ${list(signals.map((s) => `
-        <div class="plg-item plg-signal"><time>${monthDay(s.h)}</time><p>${s.what} <span>— ${s.detail}</span></p>
+        <div class="plg-item plg-signal"><time>${s.h <= DAY ? agoText(s.h) : monthDay(s.h)}</time><p>${s.what} <span>— ${s.detail}</span></p>
           <span class="plg-chip upper ${whenOf(s)[0]}">${whenOf(s)[1]}</span><b title="Signal strength, out of 100">${s.strength}</b></div>`), 'Nothing in the last 14 days.')}`;
 
 // Log note, One pager, the apps and Watching. pager is a list of [label, text]; redraw takes what to put the keyboard on.

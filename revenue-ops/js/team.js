@@ -235,7 +235,7 @@ export function teamView() {
         </div>
       </div>
       <div class="bw-grid">${TEAM.map(memberHtml).join('')}</div>
-      <p class="note">Sample data. The companies starting soon are the ones on Mission Control at Client signed and closed, or Onboarding and account management.</p>
+      <p class="note">Sample data. The companies starting soon are the ones on Mission Control at Closed won deal or Onboarding.</p>
     </section>
 
     <section class="card">

@@ -16,10 +16,10 @@ const ago = (days) => isoDate(daysBack(days));
 // SAMPLE DATA: made up tests, until the team adds its own. The companies in each one are never more than the
 // charts on this page show for the same dates.
 const SAMPLES = {
-  'sample-1': { name: 'Standard contract terms with online signing', stage: 'Pricing negotiations', owner: ACCOUNT_EXECUTIVES[2], start: ago(22), end: '', before: [4, 2], after: [4, 3], learned: 'Still collecting results.' },
-  'sample-2': { name: 'Results on one sample document before we ask for a meeting', stage: 'SQL', owner: ACCOUNT_EXECUTIVES[0], start: ago(85), end: ago(39), before: [27, 7], after: [26, 14], learned: 'Everyone now sends the sample results first.' },
-  'sample-3': { name: 'Security documents sent ahead of the demo meeting', stage: 'Active engagement', owner: ACCOUNT_EXECUTIVES[3], start: ago(127), end: ago(53), before: [5, 2], after: [6, 4], learned: 'It looks promising, so we will run it again with more companies.' },
-  'sample-4': { name: 'LinkedIn message first instead of an email', stage: 'SQL', owner: ACCOUNT_EXECUTIVES[1], start: ago(183), end: ago(137), before: [28, 5], after: [29, 6], learned: 'The order did not matter, so each person can choose.' },
+  'sample-1': { name: 'Standard contract terms with online signing', stage: 'Pricing discussions and negotiations', owner: ACCOUNT_EXECUTIVES[2], start: ago(22), end: '', before: [4, 2], after: [4, 3], learned: 'Still collecting results.' },
+  'sample-2': { name: 'Results on one sample document before we ask for a meeting', stage: 'Positive reply', owner: ACCOUNT_EXECUTIVES[0], start: ago(85), end: ago(39), before: [27, 7], after: [26, 14], learned: 'Everyone now sends the sample results first.' },
+  'sample-3': { name: 'Security documents sent ahead of the demo meeting', stage: 'Positive reply', owner: ACCOUNT_EXECUTIVES[3], start: ago(127), end: ago(53), before: [5, 2], after: [6, 4], learned: 'It looks promising, so we will run it again with more companies.' },
+  'sample-4': { name: 'LinkedIn message first instead of an email', stage: 'Outreach sent', owner: ACCOUNT_EXECUTIVES[1], start: ago(183), end: ago(137), before: [28, 5], after: [29, 6], learned: 'The order did not matter, so each person can choose.' },
   'sample-5': { name: 'Longer signup form that asks about the AI tools they track', stage: 'MQL', owner: ACCOUNT_EXECUTIVES[1], start: ago(239), end: ago(193), before: [66, 31], after: [64, 18], learned: 'We went back to the short form and ask about that on the call.' },
   'sample-6': { name: 'Same-day call to every new MQL', stage: 'MQL', owner: ACCOUNT_EXECUTIVES[0], start: ago(309), end: ago(263), before: [62, 15], after: [60, 26], learned: 'New MQLs are now called the day they come in.' },
 };
