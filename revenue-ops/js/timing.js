@@ -10,7 +10,7 @@ import { companyIn } from '../../js/toc.js';
 import { whyHtml } from '../../js/why.js';
 import { REPLY_STATES, replyChip, replyTo, slaHtml } from '../../js/sla.js';
 import { buyingFits, buyingOptions } from '../../js/buyingSignals.js';
-import { buyingChip, buyingHtml, buyingOf, buyingText, byBuying } from '../../js/buying.js';
+import { buyingCell, buyingOf, buyingText, byBuying, readyHtml, signalsHtml } from '../../js/buying.js';
 import { renderTimingAccount } from './timing-account.js';
 
 // The Timing Engine: every account that gave us a signal, with who to contact first at the top.
@@ -45,22 +45,29 @@ export const stageChip = (stage) => `<span class="plg-chip upper ${STAGE_LOOK[st
 const button = (attr, value, label, on, extra = '') => `<button type="button" ${attr}="${value}" aria-pressed="${on}" class="${on ? 'on' : ''}" ${extra}>${label}</button>`;
 const menu = (key, label, options) => dropdown(key, label, options, ui[key], ui[key]);
 
+// The columns of Who to contact: its heading, and the way of sorting that a click on it picks, if there is one.
+const COLUMNS = [['Company', 'name'], ['Hot or cold'], ['Stage'], ['Latest signal', 'signals'], ['When', 'recent'], ['Buying signals', 'buying'], ['Our reply'], ['Usage'], ['Testing score', 'testing'], ['Owner']];
+const headHtml = (shown) => `<thead><tr>
+          <th class="tm-pick"><label class="tm-check"><input type="checkbox" data-pick-all aria-label="Select every account shown" ${shown.length && shown.every(({ a }) => ui.picked.has(a.slug)) ? 'checked' : ''} /></label></th>
+          ${COLUMNS.map(([name, sort]) => `<th scope="col" class="${name === 'Testing score' ? 'r' : ''}" ${sort && ui.sort === sort ? `aria-sort="${sort === 'name' || sort === 'recent' ? 'ascending' : 'descending'}"` : ''}>${sort ? `<button type="button" class="${ui.sort === sort ? 'on' : ''}" data-sort="${sort}" title="${SORTS[sort][1]}">${name}${ui.sort === sort ? ` <i aria-hidden="true">${sort === 'name' || sort === 'recent' ? '▴' : '▾'}</i>` : ''}</button>` : name}</th>`).join('')}</tr></thead>`;
+
 function rowHtml({ a, signal, b }, mem) {
   const done = mem.contacted?.[a.name] === today();
+  const [arrow, usage] = TREND[a.trend];
   return `
-    <article class="tm-row ${a.hot ? 'hot' : 'cold'} ${done ? 'did' : ''}" data-slug="${a.slug}">
-      <label class="tm-check"><input type="checkbox" data-pick="${a.slug}" aria-label="Select ${a.name}" ${ui.picked.has(a.slug) ? 'checked' : ''} /></label>
-      <span class="plg-face sq" style="background:${a.color}" aria-hidden="true">${a.name[0]}</span>
-      <span class="tm-trend" role="img" aria-label="${TREND[a.trend][1]}" title="${TREND[a.trend][1]}">${TREND[a.trend][0]}</span>
-      <span class="plg-chip upper tm-temp">${a.hot ? 'Hot' : 'Cold'}</span>
-      <div class="tm-who">
-        <p><a class="tm-name" href="#sales-timing-${a.slug}">${a.name}</a>${stageChip(a.stage)}${a.signals.some((s) => s.what === API_KEY) ? '<span class="plg-chip key">API key</span>' : ''}${done ? '<span class="plg-chip done">Contacted today</span>' : ''}${buyingChip(b)}${done ? '' : replyChip(replyTo(a.name, signal, mem))}</p>
-        <p>${signal.what} <span>— ${signal.detail}</span></p>
-      </div>
-      <p class="tm-owner">${a.owner ? `Owner: <b>${a.owner}</b>` : '<span class="plg-none">Unassigned</span>'}</p>
-      <p class="tm-when">Signal: ${agoText(signal.h)}</p>
-      <p class="tm-points"><b>${a.points}</b>Testing score</p>
-    </article>`;
+          <tr class="${done ? 'did' : ''}" data-slug="${a.slug}">
+            <td class="tm-pick"><label class="tm-check"><input type="checkbox" data-pick="${a.slug}" aria-label="Select ${a.name}" ${ui.picked.has(a.slug) ? 'checked' : ''} /></label></td>
+            <td><div class="tm-co"><span class="plg-face sq" style="background:${a.color}" aria-hidden="true">${a.name[0]}</span><div><a class="tm-name" href="#sales-timing-${a.slug}">${a.name}</a>${a.signals.some((s) => s.what === API_KEY) ? '<span class="plg-chip key">API key</span>' : ''}</div></div></td>
+            <td><span class="plg-chip upper tm-temp ${a.hot ? 'hot' : 'cold'}">${a.hot ? 'Hot' : 'Cold'}</span></td>
+            <td>${stageChip(a.stage)}</td>
+            <td class="tm-signal"><b class="by-what">${signal.what}</b><small>${signal.detail}</small></td>
+            <td class="nowrap">${agoText(signal.h)}</td>
+            <td class="mc-buying">${buyingCell(b)}</td>
+            <td>${done ? '<span class="plg-chip done">Contacted today</span>' : replyChip(replyTo(a.name, signal, mem)) || '<span class="mc-none">None due</span>'}</td>
+            <td class="nowrap" title="${usage}"><span class="tm-trend" aria-hidden="true">${arrow}</span> ${{ up: 'Up', flat: 'Steady', down: 'Down' }[a.trend]}</td>
+            <td class="r"><b class="tm-points">${a.points}</b></td>
+            <td>${a.owner || '<span class="plg-none">Unassigned</span>'}</td>
+          </tr>`;
 }
 
 export function renderTiming(el, { search, toast }) {
@@ -95,7 +102,7 @@ export function renderTiming(el, { search, toast }) {
       <h1>Timing Engine</h1>
       <p class="lede">Who to contact right now, and why. As soon as a lead interacts with our website, ads, social media or anything else of ours, the SDR and the team are pinged on Slack and this page is updated, so they can reach out immediately, while interest is still strong and active. Pick a signal, an owner or how recent it was for a short list, then click a company for its full page.</p>
       ${whyHtml('timing')}
-      ${buyingHtml()}
+      ${readyHtml()}
       ${slaHtml(mem)}
       <h2 class="h2 pg-h">Filters</h2>
       <div class="tm-tabs" role="group" aria-label="Which accounts">
@@ -117,12 +124,15 @@ export function renderTiming(el, { search, toast }) {
         <span role="status">${picked.length ? `${picked.length} selected` : `${rows.length.toLocaleString('en-US')} ${rows.length === 1 ? 'account' : 'accounts'}`}</span>
         ${picked.length ? '<button class="btn dark" type="button" data-did>Mark contacted today</button><button class="btn" type="button" data-csv>Export CSV</button><button class="link-btn" type="button" data-clear>Clear</button>' : ''}
       </div>
-      ${rows.slice(0, ui.limit).map((x) => rowHtml(x, mem)).join('') || '<div class="empty-view">No accounts match.</div>'}
+      ${rows.length ? `<div class="table-wrap tm-table"><table class="data">
+        ${headHtml(rows.slice(0, ui.limit))}
+        <tbody>${rows.slice(0, ui.limit).map((x) => rowHtml(x, mem)).join('')}</tbody></table></div>` : '<div class="empty-view">No accounts match.</div>'}
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
+      ${signalsHtml()}
     </div>`;
 
   // Redraws, then puts the keyboard back where it was.
-  const redraw = (focus) => { renderTiming(el, { search, toast }); if (focus) el.querySelector(focus)?.focus({ preventScroll: true }); };
+  const redraw = (focus) => { const left = el.querySelector('.tm-table')?.scrollLeft || 0; renderTiming(el, { search, toast }); const box = el.querySelector('.tm-table'); if (box) box.scrollLeft = left; if (focus) el.querySelector(focus)?.focus({ preventScroll: true }); };
   const on = (attr, event, fn) => el.querySelectorAll(`[${attr}]`).forEach((x) => x.addEventListener(event, () => fn(x.getAttribute(attr), x)));
   const set = (change, focus) => { Object.assign(ui, { limit: PAGE }, change); redraw(focus); };
   on('data-tab', 'click', (tab) => { ui.picked.clear(); set({ tab, stage: '', owner: ui.owner === NONE ? '' : ui.owner }, `[data-tab="${tab}"]`); });
@@ -130,6 +140,9 @@ export function renderTiming(el, { search, toast }) {
   on('data-signal', 'click', (s) => set({ signal: ui.signal === s ? '' : s }, `[data-signal="${s}"]`));
   wireDropdowns(el, (key, value) => set({ [key]: value }, `[data-menu="${key}"]`));
   on('data-pick', 'change', (s, x) => { if (x.checked) ui.picked.add(s); else ui.picked.delete(s); redraw(`[data-pick="${s}"]`); });
+  on('data-pick-all', 'change', (_, x) => { rows.slice(0, ui.limit).forEach(({ a }) => { if (x.checked) ui.picked.add(a.slug); else ui.picked.delete(a.slug); }); redraw('[data-pick-all]'); });
+  // Clicking anywhere on a row opens the company, except on something with a click of its own.
+  el.querySelectorAll('.tm-table tr[data-slug]').forEach((row) => row.addEventListener('click', (e) => { if (!e.target.closest('a, label, input') && !getSelection().toString()) row.querySelector('.tm-name').click(); }));
   on('data-more', 'click', () => { ui.limit += PAGE; redraw(); });
   on('data-clear', 'click', () => { ui.picked.clear(); redraw(); });
   on('data-did', 'click', () => {

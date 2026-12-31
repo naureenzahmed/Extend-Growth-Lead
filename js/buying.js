@@ -40,7 +40,6 @@ export function buyingOf(a) {
 export const byBuying = (x, y) => y.points - x.points || (x.list[0]?.rank || 99) - (y.list[0]?.rank || 99) || (x.list[0]?.h || 0) - (y.list[0]?.h || 0);
 const pointsText = (n) => String(Number(n.toFixed(2)));
 const levelChip = (level, text = level) => `<span class="plg-chip ${LOOK[level]}">${text}</span>`;
-export const buyingChip = (b) => (b.level ? `<span class="plg-chip ${LOOK[b.level]}" title="Buying signals: ${b.list.map((s) => s.what).join(', ')}">${b.level} priority</span>` : '');
 // The strongest signal, how many more there are, and the priority.
 export const buyingCell = (b) => (b.level ? `${levelChip(b.level)}<small title="${b.list.map((s) => s.what).join(', ')}">${b.list[0].what}${b.list.length > 1 ? `, +${b.list.length - 1} more` : ''}</small>` : '<span class="mc-none">None</span>');
 export const buyingText = (b) => b.list.map((s) => s.what).join(', ');
@@ -48,23 +47,30 @@ export const buyingText = (b) => b.list.map((s) => s.what).join(', ');
 // rows are { name, owner, b, more }, where more is the last column. They come ranked.
 export const rankTable = (rows, last, none) => `
         <div class="table-wrap"><table class="data by-table">
-          <thead><tr><th class="r">Rank</th><th>Company</th><th>Priority</th><th>Buying signals</th><th class="r">Points</th><th>Latest</th><th>Owner</th><th>${last}</th><th>What to do</th></tr></thead>
-          <tbody>${rows.map(({ name, owner, b, more }, i) => `<tr><td class="r">${i + 1}</td><td><b>${companyLink(name)}</b></td><td>${levelChip(b.level)}</td><td class="by-list">${buyingText(b)}</td><td class="r"><b>${pointsText(b.points)}</b></td><td class="nowrap">${agoText(Math.min(...b.list.map((s) => s.h)))}</td><td>${owner || 'Unassigned'}</td><td>${more}</td><td>${b.list[0].act}</td></tr>`).join('') || `<tr><td colspan="9">${none}</td></tr>`}</tbody></table></div>`;
+          <thead><tr><th class="r">Rank</th><th>Company</th><th>Owner</th><th>Priority</th><th>Buying signals</th><th class="r">Points</th><th>Latest</th><th>${last}</th><th>What to do</th></tr></thead>
+          <tbody>${rows.map(({ name, owner, b, more }, i) => `<tr><td class="r">${i + 1}</td><td><b>${companyLink(name)}</b></td><td>${owner || 'Unassigned'}</td><td>${levelChip(b.level)}</td><td class="by-list">${buyingText(b)}</td><td class="r"><b>${pointsText(b.points)}</b></td><td class="nowrap">${agoText(Math.min(...b.list.map((s) => s.h)))}</td><td>${more}</td><td>${b.list[0].act}</td></tr>`).join('') || `<tr><td colspan="9">${none}</td></tr>`}</tbody></table></div>`;
 
 const SHOWN = 10;
-// The section on the Timing Engine: what each signal is worth, and the companies with the most points.
-export function buyingHtml() {
-  const all = everyAccount().map((a) => ({ a, name: a.name, owner: a.owner, more: TABS[a.tab].name, b: buyingOf(a) })).filter((x) => x.b.level).sort((x, y) => byBuying(x.b, y.b));
+// The two sections on the Timing Engine: at the top, the companies with the most points, and at the bottom of the page, what each signal is worth.
+const ranked = () => everyAccount().map((a) => ({ a, name: a.name, owner: a.owner, more: TABS[a.tab].name, b: buyingOf(a) })).filter((x) => x.b.level).sort((x, y) => byBuying(x.b, y.b));
+export function readyHtml() {
+  const all = ranked();
+  return `
+      <h2 class="h2 pg-h">Most Ready to Buy</h2>
+      <p class="section-desc">The companies with the strongest buying signals, and what to do about each one.</p>
+      ${rankTable(all.slice(0, SHOWN), 'Group', 'No buying signals in the last 30 days.')}
+      <p class="mx-foot">Sample data. A company’s points are added up from its signals. Showing the top ${SHOWN} of ${all.length.toLocaleString('en-US')} companies. To see the others, use the Buying signals sort or filter below. What each signal is worth is in <a href="#sales-timing-buying-signals">Buying Signals</a>, at the bottom of the page.</p>`;
+}
+export function signalsHtml() {
+  const all = ranked();
   const showing = (what) => all.filter((x) => x.b.list.some((s) => s.what === what)).length;
   return `
       <h2 class="h2 pg-h">Buying Signals</h2>
-      <p class="section-desc">What tells us a company is ready to buy, strongest first, including what engineers usually do before they buy a tool.</p>
+      <p class="section-desc">Everything that tells us a company is ready to buy, strongest first, including what engineers usually do before they buy a tool.</p>
       <div class="table-wrap"><table class="data by-table">
         <thead><tr><th class="r">Rank</th><th>Buying signal</th><th>Priority</th><th class="r">Points</th><th>Why it matters</th><th>What to do</th><th>Usually from</th><th>Where we would see it</th><th class="r">Companies in 30 days</th></tr></thead>
         <tbody>${RANKED.map((x) => `<tr><td class="r">${x.rank}</td><td><b class="by-what">${x.what}</b></td><td>${levelChip(levelOf(x.points))}</td><td class="r">${x.points}</td><td>${x.why}</td><td>${x.act}</td><td>${x.engineer ? '<span class="plg-chip key">Engineers</span>' : 'Anyone'}</td><td>${x.from}</td><td class="r">${showing(x.what).toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table></div>
-      <h3 class="h2 q-h">Most ready to buy</h3>
-      ${rankTable(all.slice(0, SHOWN), 'Group', 'No buying signals in the last 30 days.')}
-      <p class="mx-foot">Sample data. A company’s points are added up from its signals. ${howText} The order and points are a starting point. We don’t track these yet, so which companies have them is made up: ${RANKED.filter((x) => x.sample).map((x) => x.what).join(', ')}. A usage drop is not here because it is a warning, not a reason to buy. Showing the top ${SHOWN} of ${all.length.toLocaleString('en-US')} companies. To see the others, use the Buying signals sort or filter below.</p>`;
+      <p class="mx-foot">Sample data. ${howText} The order and points are a starting point. We don’t track these yet, so which companies have them is made up: ${RANKED.filter((x) => x.sample).map((x) => x.what).join(', ')}. A usage drop is not here because it is a warning, not a reason to buy.</p>`;
 }
 
 // The section on a company's page.
