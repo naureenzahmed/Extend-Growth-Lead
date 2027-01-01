@@ -128,7 +128,7 @@ function table(rows) {
         </tr>`).join('') : empty(7, 'Everyone the classifier found is linked.')}</tbody>`;
   }
   if (ui.tab === 'oneRole') {
-    return `<thead><tr><th>Priority</th><th>Account</th><th>Missing</th><th>Stage</th><th>Why now</th><th>Owner</th><th></th></tr></thead>
+    return `<thead><tr><th>Priority</th><th>Account</th><th>Missing</th><th>Interest</th><th>Why now</th><th>Owner</th><th></th></tr></thead>
       <tbody>${slice.length ? slice.map(({ a, c, p }) => {
         const gap = c.find((r) => r.state === 'gap');
         return `<tr>
@@ -161,7 +161,7 @@ function exportRows(rows) {
     downloadCsv('enrichment-already-in-hubspot.csv', ['Priority', 'Account', 'Size', 'Person', 'Title', 'Slot it fills', 'Owner'],
       rows.map(({ u, a, s, p }) => [p, a.name, a.size, u.name, u.title, slotName(s), ownerOf(a)]));
   } else if (ui.tab === 'oneRole') {
-    downloadCsv('enrichment-missing-one-role.csv', ['Priority', 'Account', 'Industry', 'Size', 'Missing', 'Stage', 'Owner'],
+    downloadCsv('enrichment-missing-one-role.csv', ['Priority', 'Account', 'Industry', 'Size', 'Missing', 'Interest', 'Owner'],
       rows.map(({ a, c, p }) => [p, a.name, a.area, a.size, c.find((r) => r.state === 'gap').name, a.stage, ownerOf(a)]));
   } else {
     downloadCsv('enrichment-no-contacts.csv', ['Account', 'Domain', 'Industry', 'Best fit', 'Size', 'Owner'],

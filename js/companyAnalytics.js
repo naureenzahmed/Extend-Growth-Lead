@@ -28,7 +28,7 @@ const WORDS = [
   ['group', 'buyer', /\b(job )?titles?( of (the )?buyers?)?\b|\bbuyers?( job)?( titles?)?\b/],
   ['group', 'spend', /\b(average |monthly )?spend(ing)?( (a|per|each) month)?\b/],
   ['group', 'team', /\b(size of )?(the |their )?(engineering|engineers?|technical|developer) ?(teams?)?( sizes?)?\b/],
-  ['group', 'funding', /\b(company|funding) stages?\b|\bstages? of (the )?compan(y|ies)\b|\bfund(ing|ed)\b/],
+  ['group', 'funding', /\b(company|funding) (stages?|rounds?)\b|\bstages? of (the )?compan(y|ies)\b|\bfund(ing|ed)\b/],
   ['group', 'volume', /\b(number of )?pages?( (a|per|each) month)?\b|\b(document |page )?volumes?\b/],
   ['group', 'setup', /\b(current )?set-?ups?\b|\bhow they do it( today)?\b|\bcurrent (tools?|process)\b/],
   ['group', 'useCase', /\buse cases?\b|\bgoals?\b|\bneeds?\b/],
@@ -41,7 +41,7 @@ const WORDS = [
   ['group', 'offering', /\b(best[- ]fit )?offerings?\b|\b(pricing )?plans?\b|\bfit\b/],
   ['group', 'use', /\btasks?\b|\buses?\b/],
   ['group', 'docType', /\b(main )?(document |doc )types?\b/],
-  ['group', 'stage', /\b(sales |pipeline )?stages?\b|\bhow far along\b/],
+  ['group', 'stage', /\b(levels? of )?interest( levels?)?\b|\b(sales |pipeline )?stages?\b|\bhow far along\b/],
   ['group', 'area', /\bindustr(y|ies)\b|\bsectors?\b|\bverticals?\b/],
   ['group', 'state', /\bstates?\b|\blocations?\b|\bwhere they are\b|\bgeograph(y|ies)\b/],
   ['metric', 'companies', /\b(number of )?(companies|company|accounts?|leads?|prospects?)\b/],
@@ -50,12 +50,12 @@ const FILLER = new Set([...COMMON].filter((w) => !/^compan(y|ies)$/.test(w)).con
 
 const EXAMPLES = [
   'Estimated revenue correlated to industry',
-  'Company stage correlated to use case',
+  'Funding round correlated to use case',
   'How many companies are there by engineering team size?',
   'How many companies are in each state?',
 ];
 
-const HELP = 'Try comparing number of companies, headcount, or estimated revenue with each other, or with use case, task, document type, pages a month, how they do it today, best-fit plan, stage, average spend, buyer title, lead source, month of buying signal, strongest buying signal, buying priority, industry, engineering team size, company stage, or state.';
+const HELP = 'Try comparing number of companies, headcount, or estimated revenue with each other, or with use case, task, document type, pages a month, how they do it today, best-fit plan, interest, average spend, buyer title, lead source, month of buying signal, strongest buying signal, buying priority, industry, engineering team size, funding round, or state.';
 const sorry = (why) => ({ html: `<p>${why} ${HELP}</p>` });
 const lower = (name) => name[0].toLowerCase() + name.slice(1);
 const overall = (m, list) => (m.all ? m.all(list) : sum(list, m.of) / list.length);

@@ -56,7 +56,7 @@ const TITLES = ['Chief Technology Officer', 'VP of Engineering', 'Head of Engine
 const personAt = (c) => ({ name: anonName(`pull-${c.name}`), title: TITLES[Math.floor(rng(`pull-title-${c.name}`)() * TITLES.length)] });
 // credits is the cost for each company, odds how often it is found, and person marks what needs the decision maker first.
 const DATA = {
-  funding: { name: 'Company stage', desc: 'Seed, Series A, and so on', credits: 2, odds: 0.85, of: (c) => c.funding, group: 'Company' },
+  funding: { name: 'Funding round', desc: 'Seed, Series A, and so on', credits: 2, odds: 0.85, of: (c) => c.funding, group: 'Company' },
   revenue: { name: 'Estimated revenue', desc: 'For a year, from public sources', credits: 2, odds: 0.7, of: (c) => money(c.revenue), group: 'Company' },
   growth: { name: 'Headcount growth', desc: 'Over the last 12 months', credits: 2, odds: 0.75, of: (c) => `${c.growth > 0 ? '+' : c.growth < 0 ? '−' : ''}${Math.abs(c.growth)}%`, group: 'Company' },
   setup: { name: 'How they process documents', desc: 'By hand, OCR software, or their own tool', credits: 2, odds: 0.8, of: (c) => c.setup, on: true, group: 'Company' },
@@ -115,7 +115,7 @@ function formHtml() {
         <fieldset class="pl-set"><legend>Headcount</legend>${chips('size', SIZES)}</fieldset>
         <div class="pl-fields">
           ${select('state', 'Location', 'Any state', PLACE_NAMES)}
-          ${select('funding', 'Company stage', 'Any stage', FUNDED)}
+          ${select('funding', 'Funding round', 'Any round', FUNDED)}
           ${select('setup', 'How they process documents today', 'Any way', SETUPS)}
           ${select('volume', 'Pages a month', 'Any number', VOLUME_NAMES)}
           <label class="pl-field"><span>Words in their description</span><input class="q-input" type="text" name="words" value="${esc(ui.words)}" placeholder="invoices, claims forms" /></label>

@@ -76,11 +76,11 @@ const WHY = {
     goal: 'Know which companies to go after next.',
     points: [
       ['The size of each industry, and how much of it we have reached', 'We see where to reach more'],
-      ['Heat map of our territories', 'We find new leads faster'],
-      ['Pull analytics, filters, correlations, and qualification', 'Higher hit rates'],
-      ['Filters by use case, engineering team size, company stage, and current setup', 'We find companies like our best ones'],
+      ['Engagement by industry, and what type it is', 'We use what works in each industry'],
+      ['Pull analytics, filters, and correlations', 'Higher hit rates'],
+      ['Filters by use case, engineering team size, funding round, and current setup', 'We find companies like our best ones'],
       ['Buying signals, by priority or one at a time', 'We contact companies while they are deciding'],
-      ['Results by stage, rep, and industry', 'We fill the gaps in our coverage'],
+      ['Deals by stage, and qualification by rep and industry', 'We fill the gaps in our coverage'],
     ],
   },
   enrichment: {

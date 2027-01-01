@@ -40,7 +40,7 @@ export function stageHeat(search) {
       <p class="section-desc">Every deal on the Sales tab of Mission Control, plus the signed ones, for the companies that match the filters above.</p>
       <div class="table-wrap">
         <table class="data q-table">
-          <thead><tr><th>Stage</th>${COLUMNS.map(([name]) => `<th class="r">${name}</th>`).join('')}</tr></thead>
+          <thead><tr><th>Deal stage</th>${COLUMNS.map(([name]) => `<th class="r">${name}</th>`).join('')}</tr></thead>
           <tbody>${rows.filter((r) => !r.won).map(rowHtml).join('')}${total('Total still open', open)}${rows.filter((r) => r.won).map(rowHtml).join('')}</tbody>
           <tfoot>${total('Total, open and signed', deals)}</tfoot>
         </table>

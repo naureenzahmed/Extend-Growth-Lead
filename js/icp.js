@@ -13,7 +13,8 @@ const PARTS = [
   { name: 'Engineering team', most: 25, of: (c) => ({ 'No engineers': 0, '1 to 5 engineers': 12 })[c.team] ?? 25, text: (c) => c.team },
 ];
 const DOCUMENT_HEAVY = ['Fintech', 'Insurance', 'Healthcare', 'Health tech', 'Logistics', 'Real estate', 'Accounting and tax', 'Legal tech'];
-const BANDS = [['Strong fit', 75, 'green'], ['Good fit', 50, 'amber'], ['Low fit', 0, 'grey']];
+export const STRONG = 75;
+const BANDS = [['Strong fit', STRONG, 'green'], ['Good fit', 50, 'amber'], ['Low fit', 0, 'grey']];
 
 let byName;
 export function icpFit(name) {

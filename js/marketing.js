@@ -97,7 +97,7 @@ function companyRows(list) {
     .sort((a, b) => b.list.length - a.list.length || b.account.points - a.account.points);
 }
 const companyColumns = (what) => [
-  ['Stage', (f) => stageHtml(f.account), 'text'],
+  ['Interest', (f) => stageHtml(f.account), 'text'],
   [what, (f) => int(f.list.length)],
   ['Most recent', (f) => fmtDate(dateOf(f.last)), 'text'],
   ['Owner', (f) => ownerOf(f.account.name, f.account.owner), 'text'],
@@ -130,7 +130,7 @@ function periodPage(el, label, why, body) {
   period.bind(el, draw);
   draw();
 }
-const companyCsv = (name, rows, what) => () => [`${name}-${period.range().join('-to-')}.csv`, ['Company', 'Stage', 'Points', what, 'Most recent', 'Owner'],
+const companyCsv = (name, rows, what) => () => [`${name}-${period.range().join('-to-')}.csv`, ['Company', 'Interest', 'Points', what, 'Most recent', 'Owner'],
   rows.map((f) => [f.account.name, f.account.stage, f.account.points, f.list.length, isoDate(dateOf(f.last)), ownerOf(f.account.name, f.account.owner)])];
 
 /* ---------- Online Engagement: socials ---------- */
@@ -754,7 +754,7 @@ export function renderEvents(el, { toast }) {
     </div>
     ${table('Company', shown.slice(0, PAGE), [
       ['Met at', (m) => m.event.title, 'text'],
-      ['Stage', (m) => stageHtml(m.account), 'text'],
+      ['Interest', (m) => stageHtml(m.account), 'text'],
       ['Followed up', (m) => (m.followed ? 'Yes' : '<span class="chip bad tiny">Not yet</span>'), 'text'],
       ['Owner', (m) => ownerOf(m.account.name, m.account.owner), 'text'],
     ], 'No companies yet for these filters.')}
@@ -763,6 +763,6 @@ export function renderEvents(el, { toast }) {
   el.querySelectorAll('[data-pick]').forEach((box) => box.addEventListener('change', () => { ui[box.dataset.pick] = box.value; renderEvents(el, { toast }); el.querySelector(`[data-pick="${box.dataset.pick}"]`).focus({ preventScroll: true }); }));
   renderGuests(el.querySelector('[data-guests]'), list, toast);
   el.querySelector('[data-event]').addEventListener('change', (e) => { ui.event = e.target.value; renderEvents(el, { toast }); el.querySelector('[data-event]').focus({ preventScroll: true }); });
-  el.querySelector('[data-csv]').addEventListener('click', () => downloadCsv(`companies-met-${isoDate(TODAY)}.csv`, ['Company', 'Met at', 'Date', 'Stage', 'Followed up', 'Owner'],
+  el.querySelector('[data-csv]').addEventListener('click', () => downloadCsv(`companies-met-${isoDate(TODAY)}.csv`, ['Company', 'Met at', 'Date', 'Interest', 'Followed up', 'Owner'],
     shown.map((m) => [m.account.name, m.event.title, isoDate(dateOf(m.event.day)), m.account.stage, m.followed ? 'Yes' : 'Not yet', ownerOf(m.account.name, m.account.owner)])));
 }

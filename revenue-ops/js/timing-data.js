@@ -275,7 +275,7 @@ function place(account, tab) {
   if (account.visits) seen(VISIT, Math.max(1, Math.round((Date.now() - account.lastVisit) / 864e5)), { detail: `${account.highIntent ? 'pricing page' : 'blog'}, ${account.visits} ${account.visits === 1 ? 'visit' : 'visits'}` });
   if (account.kind === 'quiet' && r() < 0.6) { seen(DROP, days(), { watch: true }); a.drop = a.signals.at(-1).drop; a.points = 2 + Math.floor(r() * 8); }
   if (account.people.length && r() < (a.signals.length ? 0.3 : 0.45)) {
-    const round = r() < 0.7 ? '' : roundOf(a.name, a.size); // the one for its company stage on Activity Mapping
+    const round = r() < 0.7 ? '' : roundOf(a.name, a.size); // the one for its funding round on Activity Mapping
     seen(round ? FUNDING : HIRING, days(), round && { detail: `${round} announced` });
   }
   a.signals.sort((x, y) => x.h - y.h);

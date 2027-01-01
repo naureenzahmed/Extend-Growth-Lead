@@ -320,40 +320,6 @@ export function isoDate(d) {
   return d.toISOString().slice(0, 10);
 }
 
-// Deals, each with a qualification answer for budget, authority, need and timeline.
-// Each answer is 'yes', 'no', 'unclear' (something written, but not a yes or a no) or 'blank' (nothing written yet).
-export const BANT = ['Budget', 'Authority', 'Need', 'Timeline'];
-export const DEAL_STAGES = ['Positive reply', 'First meeting and demo booked', 'Pricing discussions and negotiations', 'Commitment to purchase']; // how far these deals got, from the stages in accountStatus.js
-const BANT_YES = { Budget: 0.22, Authority: 0.37, Need: 0.86, Timeline: 0.14 };
-const REP_TILT = [-0.06, 0.02, -0.08, 0.2, 0.05, -0.02, 0.08];
-
-export const DEALS = Array.from({ length: 420 }, (_, k) => {
-  const a = ACCOUNTS[int(0, ACCOUNTS.length - 1)];
-  const repIdx = int(0, REPS.length - 1);
-  const r = rand();
-  const pipeline = r < 0.6 ? 'live' : r < 0.75 ? 'won' : 'lost';
-  const stageRoll = rand();
-  const reached = DEAL_STAGES[stageRoll < 0.45 ? 0 : stageRoll < 0.72 ? 1 : stageRoll < 0.9 ? 2 : 3];
-  const waiting = rand() < 0.14;
-  const answers = {};
-  BANT.forEach((el) => {
-    if (waiting) { answers[el] = { v: 'blank' }; return; }
-    const u = rand();
-    if (u < 0.02) { answers[el] = { v: 'unclear' }; return; }
-    const pYes = Math.max(0.02, Math.min(0.97, BANT_YES[el] + REP_TILT[repIdx] * (el === 'Need' ? 0.3 : 1) + (pipeline === 'won' ? 0.25 : 0)));
-    answers[el] = { v: rand() < pYes ? 'yes' : 'no', prose: rand() < 0.15 };
-  });
-  return {
-    id: `d${k}`,
-    name: a.name,
-    rep: REPS[repIdx],
-    area: rand() < 0.08 ? null : a.area,
-    pipeline,
-    reached,
-    answers,
-  };
-});
-
 // The companies with a deal written by hand (missionData.js). They come last, so the sample data above stays the same.
 NEW_BUSINESS.forEach((d, k) => {
   const r = rng(`account-${d.company}`);

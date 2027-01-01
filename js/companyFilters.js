@@ -4,12 +4,12 @@ import { buyingFits, buyingOptions } from './buyingSignals.js';
 
 // The filters at the top of Activity Mapping in Sales Operations. They apply to the whole page: Pull analytics, the Analysis Table,
 // the correlations and Qualification. Each one is a field of a company in salesPivot.js, and says something the others don't:
-// company size is left out because the engineering team, company stage and pages a month already follow from it.
+// company size is left out because the engineering team, funding round and pages a month already follow from it.
 const FILTERS = {
   useCase: ['Use case', 'All use cases'],
   area: ['Industry', 'All industries'],
   team: ['Engineering team size', 'Any engineering team size'],
-  funding: ['Company stage', 'All company stages'],
+  funding: ['Funding round', 'All funding rounds'],
   volume: ['Pages a month', 'Any number of pages'],
   setup: ['How they do it today', 'Any current setup'],
   buying: ['Buying signals'], // by priority or by one signal (buyingSignals.js)

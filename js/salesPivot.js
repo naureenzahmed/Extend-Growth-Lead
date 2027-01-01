@@ -11,7 +11,7 @@ import { NO_SIGNAL, PRIORITIES, RANKED } from './buyingSignals.js';
 import { fitPicked, pickedKey, weighing } from './companyFilters.js';
 
 // The pivot table on Activity Mapping in Sales Operations: one record per company.
-// Stage, size, industry and offering are the ones on the target list, and state is the one in the company panel.
+// Interest (stage in the code), size, industry and offering are the ones on the target list, and state is the one in the company panel.
 // SAMPLE DATA: the rest is made up, starting from what the company would most likely use a workspace for.
 
 const EMPLOYEES = { '1–10': [2, 10], '11–50': [11, 50], '51–200': [51, 200], '201+': [201, 600] };
@@ -137,7 +137,7 @@ export const COMPANY_DIMENSIONS = {
   volume: { section: KIND, label: 'Pages a month', order: VOLUMES.map(([v]) => v) },
   setup: { section: KIND, label: 'How they do it today', order: SETUPS },
   offering: { section: PROGRESS, label: 'Best-fit plan', order: PLAN_LIST },
-  stage: { section: PROGRESS, label: 'Stage', order: [...STAGES].sort((a, b) => STAGE_RANK[a] - STAGE_RANK[b]) },
+  stage: { section: PROGRESS, label: 'Interest', order: [...STAGES].sort((a, b) => STAGE_RANK[a] - STAGE_RANK[b]) },
   spend: { section: PROGRESS, label: 'Average spend a month', order: SPEND.map(([s]) => s) },
   source: { section: PROGRESS, label: 'Lead source', order: LEAD_SOURCES },
   month: { ...month, section: PROGRESS, label: 'Month of buying signal' },
@@ -146,7 +146,7 @@ export const COMPANY_DIMENSIONS = {
   buyer: { section: WHERE, label: 'Buyer title', order: [...TITLES, NO_BUYER] },
   area: { section: WHERE, label: 'Industry', order: AREAS.map((a) => a.name) },
   team: { section: WHERE, label: 'Engineering team size', order: TEAMS.map(([t]) => t) },
-  funding: { section: WHERE, label: 'Company stage', order: FUNDED },
+  funding: { section: WHERE, label: 'Funding round', order: FUNDED },
   state: { section: WHERE, label: 'State', order: [...new Set(companies().map((c) => c.state))].sort() },
 };
 
