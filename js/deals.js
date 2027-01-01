@@ -16,7 +16,7 @@ export const daysBack = (n) => { const d = new Date(TODAY); d.setDate(d.getDate(
 export const STUCK_DAYS = 30;
 export const STALE_DAYS = 14; // two weeks without anything moving
 const LATE = new Set(OPEN_STATUSES.slice(OPEN_STATUSES.indexOf(PRICING)));
-const noDecisionMaker = (a) => committee(a).find((r) => r.key === 'dm').state === 'gap';
+export const noDecisionMaker = (a) => committee(a).find((r) => r.key === 'dm').state === 'gap';
 const risksOf = (a, status, days) => [
   days > STUCK_DAYS && 'Stuck in stage',
   a.kind === 'quiet' && 'Went quiet',

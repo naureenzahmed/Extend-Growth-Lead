@@ -1,5 +1,5 @@
 // Pull analytics, on Activity Mapping in Sales Operations: type what to compare and get it back from the same
-// companies as the Analysis Table below it. The box is the one on Mission Control (analytics.js), and it reads
+// companies as the Analysis Table above it. The box is the one on Mission Control (analytics.js), and it reads
 // questions the same way as the one on Activity Mapping by Workspaces: it looks for words it knows, and says
 // so when it doesn't know one. It is not an AI and never guesses.
 

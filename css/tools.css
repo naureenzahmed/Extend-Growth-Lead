@@ -176,3 +176,8 @@
 table.data td.pr-text { min-width: 210px; max-width: 340px; white-space: normal; line-height: 1.45; }
 .pr-gates .wp-bar-col { width: 14%; }
 .pr-seg { margin: 0 0 12px; flex-wrap: wrap; }
+
+/* Market Analysis on Activity Mapping */
+.ma .wp-bar-col { width: 10%; min-width: 80px; }
+.ma-docs { display: block; margin-top: 2px; color: var(--muted); font-size: 13px; }
+table.data td.ma-do { max-width: 460px; }

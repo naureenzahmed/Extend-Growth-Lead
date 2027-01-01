@@ -37,7 +37,7 @@ const WHY = {
   timing: {
     goal: 'What we’re working on right now to close as soon as possible, and monitoring account activity.',
     points: [
-      ['A Slack ping to the SDR and the team as soon as a lead interacts with us', 'We reach out while interest is still strong'],
+      ['A Slack ping to the account executive and the team as soon as a lead interacts with us', 'We reach out while interest is still strong'],
       ['Spikes and drops in usage', 'We reach out while it still matters'],
       ['Several people at a company using Extend, or a team creating an evaluation set', 'We spot serious interest early'],
       ['Companies creating an API key', 'We reach the most ready buyers first'],
@@ -67,14 +67,15 @@ const WHY = {
     goal: 'Run every deal the same way, and know exactly where it gets stuck.',
     points: [
       ['How long deals wait at each stage, compared to a target', 'We see where deals stall and what to do about it'],
-      ['Clear policies, with a name next to each one', 'Every rep knows the rules and is held to them'],
-      ['Every step from a quote to a signed contract', 'No deal waits because nobody knew what came next'],
-      ['The extra steps for enterprise deals: security, legal, and procurement', 'We start the slow ones early'],
+      ['Clear policies, with who is accountable for each one', 'Every rep knows the rules and is held to them'],
+      ['Every step from a quote to booking onboarding', 'No deal waits because nobody knew what came next'],
+      ['The extra steps for enterprise deals: security, privacy, and procurement', 'We start the slow ones early'],
     ],
   },
   matrix: {
     goal: 'Know which companies to go after next.',
     points: [
+      ['The size of each industry, and how much of it we have reached', 'We see where to reach more'],
       ['Heat map of our territories', 'We find new leads faster'],
       ['Pull analytics, filters, correlations, and qualification', 'Higher hit rates'],
       ['Filters by use case, engineering team size, company stage, and current setup', 'We find companies like our best ones'],

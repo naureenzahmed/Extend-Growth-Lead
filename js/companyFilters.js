@@ -55,7 +55,7 @@ export const weighing = {
         ${rules.length ? `<p class="pv-hint">Must match leaves out companies that don’t fit. The other weights keep them in, with a match score.</p>
         ${rules.map((r) => `<label class="pv-weight"><span>${r.label}</span><select data-weight="${r.key}">${Object.entries(WEIGHTS).map(([v, name]) => `<option value="${v}" ${(weightOf(r) || 'must') === (Number(v) || 'must') ? 'selected' : ''}>${name}</option>`).join('')}</select></label>`).join('')}
         ${isWeighted(rules) ? `<label class="pv-weight least"><span>Lowest match score to show</span><select data-least>${LEAST.map(([n, name]) => `<option value="${n}" ${n === saved.least ? 'selected' : ''}>${name}</option>`).join('')}</select></label>` : ''}`
-    : '<p class="pv-hint">Pick a filter at the top of the page or in this table, then set how much it counts.</p>'}
+    : '<p class="pv-hint">Pick a filter above or in this table, then set how much it counts.</p>'}
       </div>`,
   // The companies that fit best, under the table.
   best: (list, rules) => {
@@ -95,7 +95,7 @@ export const companyFiltersView = (fields, shown, all) => `
         ${Object.entries(FILTERS).map(([k, [label, any]]) => dropdown(k, label, k === 'buying' ? buyingOptions : [['', any], ...fields[k].order.map((x) => [x, x])], picked[k], picked[k])).join('')}
         ${isPicked() ? '<button type="button" class="link-btn" data-clear-all>Clear filters</button>' : ''}
       </div>
-      <p role="status">${isPicked() ? `${shown.toLocaleString('en-US')} of ${all.toLocaleString('en-US')} companies match. The filters apply to everything on this page.` : 'The filters apply to everything on this page.'}</p>
+      <p role="status">${isPicked() ? `${shown.toLocaleString('en-US')} of ${all.toLocaleString('en-US')} companies match. The filters apply to everything below.` : 'The filters apply to everything below.'}</p>
     </section>`;
 
 export function bindCompanyFilters(el, redraw) {
