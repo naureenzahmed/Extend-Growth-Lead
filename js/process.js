@@ -1,4 +1,4 @@
-import { ACCOUNT_EXECUTIVES, MANAGER_OF } from './team.js';
+import { ACCOUNT_EXECUTIVES } from './team.js';
 import { COMMITMENT, MEETING, ONBOARDING, OUTREACH, PRICING as PRICE_STAGE, REPLY, SIGNED, STATUSES, WON, statusOf } from './accountStatus.js';
 import { OPEN_STATUSES, STALE_DAYS, STUCK_DAYS, allDeals } from './deals.js';
 import { openDeals } from './openDeals.js';
@@ -14,7 +14,7 @@ import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { PRICING, commitmentOf } from '../revenue-ops/js/assumptions.js';
 
-// Deal Process: how long each stage takes and where deals stall, the policies every rep follows, and the steps from a quote to a signed
+// Deal Process: how long each stage takes and where deals stall, the policies every rep follows, the deals that need attention, and the steps from a quote to a signed
 // contract, with the longer ones for enterprise deals. The deals, stages and days are the ones on Mission Control.
 
 // ASSUMPTIONS: how many days a deal should stay at each stage, and what to do when it stays longer. Edit them here.
@@ -26,30 +26,37 @@ const GATES = {
   [COMMITMENT]: [7, 'Ask legal for one list of open points, and agree on a signing date.'],
 };
 
-// ASSUMPTIONS: the policies. broken is how a deal breaks one. The last two are checked by a person, since no deal has the data for them.
+// The policies. A person checks them, since no deal has the data for them yet.
 const ofMax = (plan) => `${PRICING[plan].most}% on ${PLAN_NAMES[plan]}`;
-const midnight = () => new Date().setHours(0, 0, 0, 0);
 const POLICIES = [
-  { key: 'stale', name: `Something happens on every open deal at least every ${STALE_DAYS} days`, short: 'No recent activity', who: 'Account executive', missed: 'The rep contacts them that day, or closes the deal', broken: (d) => d.stale >= STALE_DAYS },
-  { key: 'stuck', name: `No deal stays at one stage for more than ${STUCK_DAYS} days`, short: 'Stuck at a stage', who: 'Account executive', missed: 'The rep and their manager agree on a plan with a date', broken: (d) => d.days > STUCK_DAYS },
-  { key: 'late', name: 'Every close date is in the future', short: 'Past close date', who: 'Account executive', missed: 'The rep sets a new date and writes down why it moved', broken: (d) => d.close < midnight() },
-  { key: 'dm', name: 'We know the decision maker before we discuss the price', short: 'No decision maker', who: 'Account executive', missed: 'No quote goes out until we know who decides', broken: (d) => d.risks.includes('No decision maker') },
-  { key: 'discount', name: `No discount is over ${ofMax('growth')} or ${ofMax('enterprise')}, and a manager approves anything over half of that`, who: 'GTM manager', missed: 'The quote is withdrawn and sent again' },
-  { key: 'quote', name: 'A quote goes out the same day as the pricing call', who: 'Account executive', missed: 'The manager asks what held it up at the next one-on-one' },
+  { name: 'SDRs take all cold outbound', who: 'SDR', missed: 'The account executive hands the company to an SDR', check: 'Who sent the first message' },
+  { name: 'Account executives lead every discussion from the demo meeting until the contract is signed', who: 'Account executive', missed: 'The manager puts the account executive back in the lead that day', check: 'Who ran each meeting' },
+  { name: 'We reach out to inbound interest within one business day', who: 'Account executive', missed: 'It goes to the rep with the most open hours', check: 'When they contacted us, and when we first replied' },
+  { name: `No discount is over ${ofMax('growth')} or ${ofMax('enterprise')}, and a manager approves anything over half of that`, who: 'GTM manager', missed: 'The quote is withdrawn and sent again', check: 'The discount on each quote' },
+  { name: 'A quote goes out the same day as the pricing call', who: 'Account executive', missed: 'The manager asks what held it up at the next one-on-one', check: 'The dates of the call and the quote' },
+  { name: 'Onboarding is booked the same day the deal closes', who: 'Account executive and GTM enablement', missed: 'The manager books it with the customer the next morning', check: 'The dates of the signature and the booking' },
 ];
-const CHECKED = POLICIES.filter((p) => p.broken);
 
-// ASSUMPTIONS: the steps, who does each one, and how many days it should take. link is the page that helps with it.
+// ASSUMPTIONS: what makes an open deal need attention, and what the rep does about it.
+const midnight = () => new Date().setHours(0, 0, 0, 0);
+const CHECKS = [
+  { key: 'stale', short: 'No recent activity', what: `Nothing has happened for ${STALE_DAYS} days or more. The rep contacts them today, or closes the deal.`, broken: (d) => d.stale >= STALE_DAYS },
+  { key: 'stuck', short: 'Stuck at a stage', what: `The deal has been at one stage for more than ${STUCK_DAYS} days. The rep and their manager agree on a plan with a date.`, broken: (d) => d.days > STUCK_DAYS },
+  { key: 'late', short: 'Past close date', what: 'The close date has passed. The rep sets a new one and writes down why it moved.', broken: (d) => d.close < midnight() },
+  { key: 'dm', short: 'No decision maker', what: 'We do not know who decides. The rep finds out before we discuss the price.', broken: (d) => d.risks.includes('No decision maker') },
+];
+
+// ASSUMPTIONS: the steps, who does each one, and how many days it should take, with 0 for the same day. link is the page that helps with it.
 const FLOWS = {
   quote: {
     first: { [PRICE_STAGE]: [0, 2], [COMMITMENT]: [3, 4] },
     steps: [
-      { name: 'Quote sent', who: 'Account executive', what: 'The plan, workspaces, price per credit, and minimum commitment', days: 1, link: ['#sales-calculator', 'Pricing Calculator'] },
+      { name: 'Quote sent', who: 'Account executive', what: 'The plan, workspaces, price per credit, and minimum commitment', days: 0, link: ['#sales-calculator', 'Pricing Calculator'] },
       { name: 'Discount approved', who: 'GTM manager', what: 'Only when the discount is over half of the maximum for the plan', days: 1 },
       { name: 'Contract sent', who: 'Account executive', what: 'Our standard contract, with the One Pager so they can share it', days: 2, link: ['#collateral-pager', 'One Pager'] },
       { name: 'Contract reviewed', who: 'Their legal team and ours', what: 'All changes in one round, on one list', days: 5 },
       { name: 'Contract signed', who: 'Their decision maker', what: 'Signed online, and the deal moves to Closed won deal', days: 3 },
-      { name: 'Handed to onboarding', who: 'Account executive and GTM enablement', what: 'What they bought, their goal for accuracy, who to talk to, and their dates', days: 2, link: ['#revenue-bandwidth', 'Team Bandwidth Management'] },
+      { name: 'Onboarding booked', who: 'Account executive and GTM enablement', what: 'The first onboarding call, with what they bought, their goal for accuracy, who to talk to, and their dates', days: 0, link: ['#revenue-bandwidth', 'Team Bandwidth Management'] },
     ],
     has: (d) => [PRICE_STAGE, COMMITMENT].includes(d.status),
     none: 'No open deals at Pricing discussions and negotiations or Commitment to purchase.',
@@ -71,7 +78,7 @@ const FLOWS = {
 };
 
 const PAGE = 10;
-const ui = { rep: '', policy: 'late', limit: PAGE };
+const ui = { rep: '', check: 'late', limit: PAGE };
 
 const money = (v) => (v >= 999500 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v / 1000)}K`);
 const sum = (list, of) => list.reduce((n, x) => n + of(x), 0);
@@ -125,34 +132,35 @@ function gatesHtml(deals, mem) {
 }
 
 /* ---------- Policies ---------- */
-function policiesHtml(deals, everyone) {
-  const share = (list) => (list.length ? `${Math.round((list.filter((d) => !CHECKED.some((p) => p.broken(d))).length / list.length) * 100)}%` : 'N/A');
-  const picked = CHECKED.find((p) => p.key === ui.policy);
+const policiesHtml = () => `
+    <div class="table-wrap"><table class="data">
+      <thead><tr><th>Policy</th><th>Who is accountable</th><th>When it is missed</th><th>What the manager checks</th></tr></thead>
+      <tbody>${POLICIES.map((p) => `<tr><td class="pr-text"><b>${p.name}</b></td><td class="pr-text">${p.who}</td><td class="pr-text">${p.missed}</td><td class="pr-text">${p.check}</td></tr>`).join('')}</tbody></table></div>
+    <p class="mx-foot">We have no SDRs yet, so account executives cover cold outbound until the first one starts. When we need them is in the <a href="#revenue-bandwidth">hiring plan</a>. One business day is the longest anyone who contacts us should wait. The <a href="#sales-timing-slas">SLAs</a> on the Timing Engine aim for faster, such as 1 hour for a demo request.</p>`;
+
+/* ---------- Deals to check ---------- */
+function checksHtml(deals, everyone) {
+  const share = (list) => (list.length ? `${Math.round((list.filter((d) => !CHECKS.some((p) => p.broken(d))).length / list.length) * 100)}%` : 'N/A');
+  const picked = CHECKS.find((p) => p.key === ui.check);
   const list = deals.filter(picked.broken).sort((a, b) => b.acv - a.acv);
   return `
-    <div class="table-wrap"><table class="data pr-policies">
-      <thead><tr><th>Policy</th><th>Who is accountable</th><th>When it is missed</th><th class="r">Deals breaking it now</th></tr></thead>
-      <tbody>${POLICIES.map((p) => {
-        const n = p.broken && deals.filter(p.broken).length;
-        return `<tr><td class="pr-text"><b>${p.name}</b></td><td>${p.who}</td><td class="pr-text">${p.missed}</td>
-          <td class="r">${p.broken ? `<button type="button" class="chip ${n ? 'bad' : 'teal'} pr-pick" data-policy="${p.key}" aria-pressed="${p.key === ui.policy}" aria-label="${plural(n, 'deal')} breaking it. Show them below">${n}</button>` : '<span class="pr-hand">Checked by the manager</span>'}</td></tr>`;
-      }).join('')}</tbody></table></div>
     <h3 class="h2 q-h">By rep</h3>
-    <p class="section-desc">How many of each rep’s open deals follow every policy we can check, and what to go over at their next one-on-one.</p>
+    <p class="section-desc">How many of each rep’s open deals have nothing to fix, and what to go over at their next one-on-one.</p>
     <div class="table-wrap"><table class="data">
-      <thead><tr><th>Rep</th><th>Manager</th><th class="r">Open deals</th><th class="r">Follow every policy</th>${CHECKED.map((p) => `<th class="r">${p.short}</th>`).join('')}</tr></thead>
+      <thead><tr><th>Rep</th><th class="r">Open deals</th><th class="r">Nothing to fix</th>${CHECKS.map((p) => `<th class="r">${p.short}</th>`).join('')}</tr></thead>
       <tbody>${ACCOUNT_EXECUTIVES.filter((x) => !ui.rep || x === ui.rep).map((rep) => {
         const own = everyone.filter((d) => d.owner === rep);
-        return `<tr><td>${rep}</td><td>${MANAGER_OF[rep]}</td><td class="r">${own.length}</td><td class="r"><b>${share(own)}</b></td>${CHECKED.map((p) => `<td class="r">${own.filter(p.broken).length}</td>`).join('')}</tr>`;
+        return `<tr><td>${rep}</td><td class="r">${own.length}</td><td class="r"><b>${share(own)}</b></td>${CHECKS.map((p) => `<td class="r">${own.filter(p.broken).length}</td>`).join('')}</tr>`;
       }).join('')}
-      ${ui.rep ? '' : `<tr class="pr-total"><td><b>Total</b></td><td></td><td class="r">${everyone.length}</td><td class="r"><b>${share(everyone)}</b></td>${CHECKED.map((p) => `<td class="r">${everyone.filter(p.broken).length}</td>`).join('')}</tr>`}</tbody></table></div>
+      ${ui.rep ? '' : `<tr class="pr-total"><td><b>Total</b></td><td class="r">${everyone.length}</td><td class="r"><b>${share(everyone)}</b></td>${CHECKS.map((p) => `<td class="r">${everyone.filter(p.broken).length}</td>`).join('')}</tr>`}</tbody></table></div>
     <h3 class="h2 q-h">Deals to fix</h3>
-    <div class="seg small pr-seg" role="group" aria-label="Policy">${CHECKED.map((p) => `<button type="button" data-policy="${p.key}" class="${p.key === ui.policy ? 'on' : ''}" aria-pressed="${p.key === ui.policy}">${p.short} (${deals.filter(p.broken).length})</button>`).join('')}</div>
+    <div class="seg small pr-seg" role="group" aria-label="What to fix">${CHECKS.map((p) => `<button type="button" data-check="${p.key}" class="${p.key === ui.check ? 'on' : ''}" aria-pressed="${p.key === ui.check}">${p.short} (${deals.filter(p.broken).length})</button>`).join('')}</div>
+    <p class="section-desc">${picked.what}</p>
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Company</th><th>Owner</th><th>Stage</th><th class="r">Days at this stage</th><th class="r">Days since anything happened</th><th class="r">Close date</th><th class="r">First-year value</th></tr></thead>
-      <tbody>${list.slice(0, ui.limit).map((d) => `<tr><td><b>${companyLink(d.company)}</b></td><td>${d.owner}</td><td>${d.status}</td><td class="r">${d.days}</td><td class="r">${d.stale}</td><td class="r">${d.close.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td><td class="r">${money(d.acv)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty-row">No deals are breaking this policy.</td></tr>'}</tbody></table></div>
+      <tbody>${list.slice(0, ui.limit).map((d) => `<tr><td><b>${companyLink(d.company)}</b></td><td>${d.owner}</td><td>${d.status}</td><td class="r">${d.days}</td><td class="r">${d.stale}</td><td class="r">${d.close.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td><td class="r">${money(d.acv)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty-row">No deals to fix here.</td></tr>'}</tbody></table></div>
     ${list.length > ui.limit ? `<button class="btn" type="button" data-more>Show all ${list.length}</button>` : ''}
-    <p class="mx-foot">The policies are a starting point, so change them to match how the team works. The deals are the open ones on Mission Control.</p>`;
+    <p class="mx-foot">Sample data. The deals are the open ones on Mission Control.</p>`;
 }
 
 /* ---------- The steps of a deal ---------- */
@@ -172,7 +180,7 @@ function flowHtml(kind, deals, mem) {
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Step</th><th>Who does it</th><th>What has to happen</th><th class="r">Target</th><th class="r">Deals here</th><th class="r">Waiting so far, on average</th><th class="r">Over the target</th></tr></thead>
       <tbody>${steps.map((s, i) => { const late = at[i].filter((r) => r.days > s.days).length; return `
-        <tr><td><b>${i + 1}. ${s.name}</b></td><td class="pr-text">${s.who}</td><td class="pr-text">${s.what}${s.link ? `<br /><a href="${s.link[0]}">${s.link[1]}</a>` : ''}</td><td class="r">${plural(s.days, 'day')}</td>
+        <tr><td><b>${i + 1}. ${s.name}</b></td><td class="pr-text">${s.who}</td><td class="pr-text">${s.what}${s.link ? `<br /><a href="${s.link[0]}">${s.link[1]}</a>` : ''}</td><td class="r">${s.days ? plural(s.days, 'day') : 'Same day'}</td>
           <td class="r">${at[i].length}</td><td class="r">${at[i].length ? plural(Math.round(sum(at[i], (r) => r.days) / at[i].length), 'day') : NONE}</td><td class="r">${late ? `<span class="chip bad tiny">${late}</span>` : '0'}</td></tr>`; }).join('')}
       </tbody></table></div>
     <h3 class="h2 q-h">Where each deal is</h3>
@@ -200,11 +208,15 @@ export function renderProcess(el, { search, toast }) {
     ${gatesHtml(deals, mem)}
 
     <h2 class="h2 q-h">Sales policies</h2>
-    <p class="section-desc">The rules every deal follows, who answers for each one, and which deals are breaking it today. Click a number to see the deals.</p>
-    ${policiesHtml(deals, everyone)}
+    <p class="section-desc">The rules every deal follows, who answers for each one, and what happens when it is missed.</p>
+    ${policiesHtml()}
+
+    <h2 class="h2 q-h">Deals to check</h2>
+    <p class="section-desc">The open deals that need attention, by rep and by what is wrong.</p>
+    ${checksHtml(deals, everyone)}
 
     <h2 class="h2 q-h">Quote to close</h2>
-    <p class="section-desc">Every step from the quote to the handoff, for the deals at Pricing discussions and negotiations or Commitment to purchase.</p>
+    <p class="section-desc">Every step from the quote to booking onboarding, for the deals at Pricing discussions and negotiations or Commitment to purchase.</p>
     ${flowHtml('quote', deals, mem)}
     <p class="mx-foot">Sample data, until you pick a step. Your changes are saved in this browser only. The minimum commitment is ${['growth', 'enterprise'].map((k) => `${commitmentOf(k)} on ${PLAN_NAMES[k]}`).join(', and ')}.</p>
 
@@ -215,12 +227,8 @@ export function renderProcess(el, { search, toast }) {
 
   const redraw = (focus) => { renderProcess(el, { search, toast }); el.querySelector(focus)?.focus({ preventScroll: true }); };
   el.querySelectorAll('[data-rep]').forEach((b) => b.addEventListener('click', () => { Object.assign(ui, { rep: b.dataset.rep, limit: PAGE }); redraw(`[data-rep="${ui.rep}"]`); }));
-  el.querySelectorAll('[data-policy]').forEach((b) => b.addEventListener('click', () => {
-    Object.assign(ui, { policy: b.dataset.policy, limit: PAGE });
-    redraw(`.pr-seg [data-policy="${ui.policy}"]`);
-    if (b.classList.contains('pr-pick')) el.querySelector('.pr-seg').scrollIntoView({ block: 'center' });
-  }));
-  el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit = Infinity; redraw(`.pr-seg [data-policy="${ui.policy}"]`); });
+  el.querySelectorAll('[data-check]').forEach((b) => b.addEventListener('click', () => { Object.assign(ui, { check: b.dataset.check, limit: PAGE }); redraw(`[data-check="${ui.check}"]`); }));
+  el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit = Infinity; redraw(`[data-check="${ui.check}"]`); });
   el.querySelectorAll('[data-step]').forEach((s) => s.addEventListener('change', () => {
     const now = load(), { step: id, kind } = s.dataset;
     now.process = { ...now.process, [`${kind}-${id}`]: { at: Number(s.value), since: isoDate(TODAY) } };
