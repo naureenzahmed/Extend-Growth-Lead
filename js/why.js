@@ -7,7 +7,7 @@ const WHY = {
   // Home
   home: {
     label: 'Built on top of:',
-    goal: '<a href="https://x.com/bolau_/status/2120917378540138707" target="_blank" rel="noopener">Uatu Version 2, publicly available on X</a>',
+    goal: '<a href="https://x.com/bolau_/status/2120917378540138707" target="_blank" rel="noopener">Uatu Version 2, based on what’s publicly available on X</a>',
     note: 'Every page has a “Why this is built” section, explaining the thought process behind the page.',
   },
 
@@ -38,7 +38,7 @@ const WHY = {
   timing: {
     goal: 'What we’re working on right now to close as soon as possible, and monitoring account activity.',
     points: [
-      ['A Slack ping to the account executive and the team as soon as a lead interacts with us', 'We reach out while interest is still strong'],
+      ['A Slack ping to the account owner and the team as soon as a lead interacts with us', 'We reach out while interest is still strong'],
       ['Spikes and drops in usage', 'We reach out while it still matters'],
       ['Several people at a company using Extend, or a team creating an evaluation set', 'We spot serious interest early'],
       ['Companies creating an API key', 'We reach the most ready buyers first'],

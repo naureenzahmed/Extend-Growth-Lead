@@ -1,4 +1,4 @@
-import { ACCOUNT_EXECUTIVES as REPS } from './team.js';
+import { ACCOUNT_OWNERS as REPS } from './team.js';
 import { whyHtml } from './why.js';
 import { STACK } from '../revenue-ops/js/assumptions.js';
 
@@ -14,7 +14,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(ui)); } catc
 /* ---------- Senders ---------- */
 // Who can send on each channel. A sender with off: true is not connected, so it cannot send.
 // engaged is the sequences each rep's sender is in. SAMPLE DATA.
-const mailbox = (i) => `${REPS[i].toLowerCase().replace(/ /g, '.')}@example.com`;
+const mailbox = (i) => `${REPS[i].toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/ /g, '.')}@example.com`;
 const FOLLOW_UP = 'Showing Intent Follow-up';
 const WENT_QUIET = 'Went Quiet Reengagement';
 const FIRST_TOUCH = 'First Touch';
@@ -23,13 +23,13 @@ const SENDERS = {
     title: 'LinkedIn Sales Navigator Sender',
     desc: 'Which LinkedIn account each rep sends from in Sales Navigator and the sequences it is in.',
     options: REPS.map((name) => ({ name })),
-    engaged: [[FOLLOW_UP, FIRST_TOUCH], [WENT_QUIET], [FOLLOW_UP, WENT_QUIET, FIRST_TOUCH], [FIRST_TOUCH], [FOLLOW_UP]],
+    engaged: [[FOLLOW_UP, FIRST_TOUCH], [WENT_QUIET], [FOLLOW_UP, WENT_QUIET, FIRST_TOUCH], [FIRST_TOUCH], [FOLLOW_UP], [WENT_QUIET, FIRST_TOUCH], [FOLLOW_UP], [FIRST_TOUCH], [FOLLOW_UP, WENT_QUIET]],
   },
   email: {
     title: 'Email/HubSpot Sender',
     desc: 'Which mailbox sends for each rep through HubSpot and the sequences it is in.',
     options: REPS.map((_, i) => ({ name: mailbox(i) })),
-    engaged: [[FIRST_TOUCH], [FOLLOW_UP, WENT_QUIET], [FOLLOW_UP], [WENT_QUIET, FIRST_TOUCH], [FOLLOW_UP, FIRST_TOUCH]],
+    engaged: [[FIRST_TOUCH], [FOLLOW_UP, WENT_QUIET], [FOLLOW_UP], [WENT_QUIET, FIRST_TOUCH], [FOLLOW_UP, FIRST_TOUCH], [FIRST_TOUCH], [WENT_QUIET], [FOLLOW_UP, FIRST_TOUCH], [FOLLOW_UP]],
   },
 };
 

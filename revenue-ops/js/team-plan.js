@@ -7,7 +7,7 @@ import { FULL, INDUSTRIES, SMALL, assign, loadOf, routeOf, setTerritory, territo
 import { companies } from '../../js/salesPivot.js';
 import { DEMO, limitOf, limitText } from '../../js/sla.js';
 import { load } from '../../js/store.js';
-import { ACCOUNT_EXECUTIVES, ENABLEMENT, GROWTH, MANAGERS, MANAGER_OF } from '../../js/team.js';
+import { ACCOUNT_OWNERS, ENGINEERS, ENGINEER_OF, ROLE_OF, SALES_HEAD, SDR, SUPPORT } from '../../js/team.js';
 import { API_KEY, everyAccount } from './timing-data.js';
 
 // The sections at the bottom of Team Bandwidth Management: Routing, Territories, Quotas and pay, and the Hiring plan.
@@ -34,7 +34,7 @@ function routingHtml() {
   return card('Routing', 'Who gets each new lead. The first rule that fits decides', `
     <ol class="tp-rules">
       <li><b>We know the company</b>It goes to the rep who already has it, whatever the industry.</li>
-      <li><b>A small signup</b>Up to ${SMALL} people stay self-serve, with help from GTM enablement, until they create an API key or ask for a demo.</li>
+      <li><b>A small signup</b>Up to ${SMALL} people stay self-serve, with help from ${SUPPORT} in support, until they create an API key or ask for a demo.</li>
       <li><b>Everyone else</b>It goes to the rep whose territory the industry is in.</li>
       <li><b>That rep is full</b>At ${FULL}% of their hours or more, it goes to the rep with the most open hours.</li>
     </ol>
@@ -57,19 +57,19 @@ function territoriesHtml() {
   const map = territories(), all = companies();
   const list = ACCOUNTS.map((a, i) => ({ rep: map[a.area], a, value: yearlyPrice(a, all[i]) })).filter((x) => x.rep);
   const deals = openDeals(load()).sales;
-  const rows = ACCOUNT_EXECUTIVES.map((rep) => { const mine = list.filter((x) => x.rep === rep); return { rep, mine, areas: INDUSTRIES.filter((x) => map[x] === rep) }; });
+  const rows = ACCOUNT_OWNERS.map((rep) => { const mine = list.filter((x) => x.rep === rep); return { rep, mine, areas: INDUSTRIES.filter((x) => map[x] === rep) }; });
   const most = Math.max(...rows.map((r) => r.mine.length)), least = Math.min(...rows.map((r) => r.mine.length));
   const top = rows.find((r) => r.mine.length === most), low = rows.find((r) => r.mine.length === least);
   const even = most <= list.length / rows.length * 1.2;
-  return card('Territories', 'How the target list is split between the account executives, by industry', `
+  return card('Territories', 'How the target list is split between the account owners, by industry', `
     ${table(['Rep', 'Industries', '#Companies', '', '#Over 200 people', '#First-year value', '#Open deals', '#Hours used'], rows.map((r) => [r.rep, r.areas.join(', ') || 'None', r.mine.length.toLocaleString('en-US'), `<i class="tp-bar" style="width:${(r.mine.length / most) * 100}%"></i>`, r.mine.filter((x) => x.a.size === '201+').length, money(sum(r.mine, (x) => x.value)), deals.filter((d) => d.owner === r.rep).length, `<span class="bw-fit ${loadOf(r.rep) < FULL ? 'yes' : 'no'}">${loadOf(r.rep)}%</span>`]))}
     <p class="tp-answer"><b>${even ? 'The split is even' : 'The split is uneven'}</b> ${top.rep} has the most, with ${plural(most, 'company', 'companies')}, and ${low.rep} the fewest, with ${least.toLocaleString('en-US')}.${even ? '' : ` Move an industry from ${top.rep} to ${low.rep}.`}</p>
     <div class="tp-row"><h3 class="tp-h">Change who has an industry</h3>${load().territories ? '<button class="btn btn-small" type="button" data-reset-areas>Back to the start</button>' : ''}</div>
-    <div class="tp-areas">${INDUSTRIES.map((x) => `<label class="f-field"><span>${x} (${ACCOUNTS.filter((a) => a.area === x).length})</span><select data-area="${x}">${options(ACCOUNT_EXECUTIVES, map[x])}</select></label>`).join('')}</div>
+    <div class="tp-areas">${INDUSTRIES.map((x) => `<label class="f-field"><span>${x} (${ACCOUNTS.filter((a) => a.area === x).length})</span><select data-area="${x}">${options(ACCOUNT_OWNERS, map[x])}</select></label>`).join('')}</div>
     <ul class="tp-list">
       <li>Territories decide who gets new leads. Companies a rep already has stay with that rep, so nobody loses a deal.</li>
       <li>When someone new joins, whole industries move to them, and only the companies without an open deal.</li>
-      <li>If two reps disagree, their managers decide the same day.</li>
+      <li>If two reps disagree, ${SALES_HEAD} decides the same day.</li>
     </ul>
     <p class="note">Sample data. The first-year value is what the companies would pay if all of them signed. Open deals are the ones each rep has on Mission Control today, in any industry.</p>`);
 }
@@ -77,54 +77,53 @@ function territoriesHtml() {
 /* ---------- Quotas and pay ---------- */
 // ASSUMPTIONS: pay for a full year. The commission is what someone earns at 100% of their target, and ABOVE is how much faster it goes after that.
 const PAY = {
-  'Account Executive': { base: 100000, commission: 100000, on: 'New customers they sign' },
+  'Account owner': { base: 100000, commission: 100000, on: 'New customers they sign' },
   SDR: { base: 60000, commission: 30000, on: 'First meetings they book' },
-  'GTM Enablement': { base: 110000, commission: 20000, on: 'New customers signed by the reps they work with' },
-  'GTM Manager': { base: 140000, commission: 80000, on: 'New customers signed by their account executives' },
+  'Forward deployed engineer': { base: 110000, commission: 20000, on: 'New customers signed by the reps they work with' },
+  Manager: { base: 140000, commission: 80000, on: 'New customers signed by their team' },
 };
 const ABOVE = 1.5;
 const dollars = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
-const earned = (role, share) => (PAY[role].commission / 4) * (share <= 1 ? share : 1 + (share - 1) * ABOVE);
 
 function quotasHtml() {
   const plan = planOf(), q = NOW - (ui.last ? 1 : 0), signed = signedIn(q);
-  const person = (name, role, reps) => {
+  const person = (name, reps) => {
     const mine = signed.filter((c) => reps.includes(c.owner)), quota = plan.quota * reps.length, share = mine.length / quota;
-    return [`${name}<small>${role}</small>`, mine.length, quota, `<i class="tp-meter"><i style="width:${Math.min(1, share) * 100}%"></i></i>`, `<b>${Math.round(share * 100)}%</b>`, dollars(sum(mine, (c) => c.value)), dollars(PAY[role].base + PAY[role].commission), dollars(earned(role, share)), reps.length === 1 && role === 'Account Executive' ? mine.map((c) => companyLink(c.company)).join(', ') || 'None yet' : reps.join(', ')];
+    return [`${name}<small>${ROLE_OF[name]}</small>`, mine.length, quota, `<i class="tp-meter"><i style="width:${Math.min(1, share) * 100}%"></i></i>`, `<b>${Math.round(share * 100)}%</b>`, dollars(sum(mine, (c) => c.value)), reps[0] === name ? mine.map((c) => companyLink(c.company)).join(', ') || 'None yet' : reps.join(', ')];
   };
-  const total = plan.quota * ACCOUNT_EXECUTIVES.length, goal = plan.target(q);
-  return card('Quotas and pay', 'What each person has to reach this quarter, how close they are, and what they earn for it', `
+  const total = plan.quota * ACCOUNT_OWNERS.length, goal = plan.target(q);
+  return card('Quotas and pay', 'What each person has to reach this quarter, how close they are, and how each role is paid', `
     <div class="kpis">
       ${kpi('New customers signed', `${signed.length} <span class="k-unit">of ${goal}</span>`)}
       ${kpi('Team goal reached', `${Math.round((signed.length / goal) * 100)}%`)}
       ${kpi('All quotas together', total)}
-      ${kpi('At or over quota', `${ACCOUNT_EXECUTIVES.filter((x) => signed.filter((c) => c.owner === x).length >= plan.quota).length} <span class="k-unit">of ${ACCOUNT_EXECUTIVES.length}</span>`)}
+      ${kpi('At or over quota', `${ACCOUNT_OWNERS.filter((x) => signed.filter((c) => c.owner === x).length >= plan.quota).length} <span class="k-unit">of ${ACCOUNT_OWNERS.length}</span>`)}
     </div>
-    ${table(['Person', '#Signed', '#Quota', '', '#Reached', '#First-year value', '#Pay a year at 100%', '#Commission earned', 'Customers or reps that count'], [
-      ...ACCOUNT_EXECUTIVES.map((x) => person(x, 'Account Executive', [x])),
-      ...ENABLEMENT.map((x) => person(x, 'GTM Enablement', ACCOUNT_EXECUTIVES.filter((r) => GROWTH[r] === x))),
-      ...MANAGERS.map((x) => person(x, 'GTM Manager', ACCOUNT_EXECUTIVES.filter((r) => MANAGER_OF[r] === x))),
+    ${table(['Person', '#Signed', '#Quota', '', '#Reached', '#First-year value', 'Customers or reps that count'], [
+      ...ACCOUNT_OWNERS.map((x) => person(x, [x])),
+      ...ENGINEERS.map((x) => person(x, ACCOUNT_OWNERS.filter((r) => ENGINEER_OF[r] === x))),
+      person(SALES_HEAD, ACCOUNT_OWNERS),
     ])}
     <p class="tp-answer"><b>${total >= goal ? `Quotas cover the goal` : `Quotas are ${goal - total} short of the goal`}</b> The quotas add up to ${total} and the goal for ${quarterName(q)} is ${goal}${total > goal ? ', so we can still reach it if someone misses theirs' : ''}.</p>
     <h3 class="tp-h">How each role is paid</h3>
     ${table(['Role', '#Base a year', '#Commission a year at 100%', '#Total', 'Paid on', 'Above 100%'], Object.entries(PAY).map(([role, p]) => [role, dollars(p.base), dollars(p.commission), dollars(p.base + p.commission), p.on, `Commission goes ${ABOVE} times as fast`]))}
-    <p class="note">Sample data. The quotas and pay are placeholders, not real salaries, so confirm them with finance before anyone sees them. Signed customers are the ones on Mission Control. We have no SDRs yet.</p>`,
+    <p class="note">Sample data. The quotas and pay are placeholders, not real salaries, so confirm them with finance before anyone sees them. Signed customers are the ones on Mission Control. Pay is shown by role, not by person. ${SDR} is an SDR, so the target there is ${plan.sdr} first meetings a quarter instead.</p>`,
   `<div class="tp-side"><label class="f-field"><span>Quarter</span><select data-quarter><option value="">${quarterName(NOW)}, this quarter</option><option value="1" ${ui.last ? 'selected' : ''}>${quarterName(NOW - 1)}, last quarter</option></select></label>
-    <label class="f-field"><span>Quota for each account executive</span><input type="number" min="1" max="50" data-each="quota" data-at="quotas" value="${plan.quota}" /></label></div>`);
+    <label class="f-field"><span>Quota for each account owner</span><input type="number" min="1" max="50" data-each="quota" data-at="quotas" value="${plan.quota}" /></label></div>`);
 }
 
 /* ---------- Hiring plan ---------- */
 // ASSUMPTIONS: how many months before the quarter someone has to start, so they are up to speed when it begins, and the people each role can cover.
-const LEAD = { 'Account Executive': 3, SDR: 1, 'GTM Enablement': 2, 'GTM Manager': 3 };
-const COVERS = { 'GTM Enablement': 3, 'GTM Manager': 7 };
-const HAVE = { 'Account Executive': ACCOUNT_EXECUTIVES.length, SDR: 0, 'GTM Enablement': ENABLEMENT.length, 'GTM Manager': MANAGERS.length };
-const ROLE_NAMES = { 'Account Executive': ['account executive', 'Account executives (AEs)'], SDR: ['SDR', 'Sales development reps (SDRs)'], 'GTM Enablement': ['GTM enablement person', 'GTM enablement'], 'GTM Manager': ['GTM manager', 'GTM managers'] };
+const LEAD = { 'Account owner': 3, SDR: 1, 'Forward deployed engineer': 2, Manager: 3 };
+const COVERS = { 'Forward deployed engineer': 3, Manager: 7 };
+const HAVE = { 'Account owner': ACCOUNT_OWNERS.length, SDR: 1, 'Forward deployed engineer': ENGINEERS.length, Manager: 2 }; // the managers are the heads of sales and customer success
+const ROLE_NAMES = { 'Account owner': ['account owner', 'Account owners (AE and GTM)'], SDR: ['SDR', 'Sales development reps (SDRs)'], 'Forward deployed engineer': ['forward deployed engineer', 'Forward deployed engineers'], Manager: ['manager', 'Managers'] };
 
 function needsOf(q, plan) {
   const target = plan.target(q), meetings = Math.ceil(target / (plan.close / 100)), booked = Math.max(0, meetings - plan.inbound);
   const ae = Math.ceil(target / plan.quota), sdr = Math.ceil(booked / plan.sdr);
-  const enablement = Math.ceil(ae / COVERS['GTM Enablement']);
-  return { q, target, meetings, booked, 'Account Executive': ae, SDR: sdr, 'GTM Enablement': enablement, 'GTM Manager': Math.ceil((ae + sdr + enablement) / COVERS['GTM Manager']) };
+  const engineers = Math.ceil(ae / COVERS['Forward deployed engineer']);
+  return { q, target, meetings, booked, 'Account owner': ae, SDR: sdr, 'Forward deployed engineer': engineers, Manager: Math.ceil((ae + sdr + engineers) / COVERS.Manager) };
 }
 
 function hiringHtml() {
@@ -133,7 +132,7 @@ function hiringHtml() {
   // What is missing in each quarter ahead, on top of who we have and who joined for an earlier one.
   const hires = roles.flatMap((role) => { let have = HAVE[role]; return ahead.flatMap((n) => { const add = n[role] - have; if (add <= 0) return []; have = n[role]; return [{ role, add, q: n.q, by: quarterDate(n.q, -LEAD[role]) }]; }); }).sort((a, b) => a.by - b.by);
   const count = (role) => sum(hires.filter((h) => h.role === role), (h) => h.add);
-  const people = (role, n) => (n === 1 ? ROLE_NAMES[role][0] : role === 'GTM Enablement' ? 'GTM enablement people' : `${ROLE_NAMES[role][0]}s`);
+  const people = (role, n) => (n === 1 ? ROLE_NAMES[role][0] : `${ROLE_NAMES[role][0]}s`);
   const cost = sum(hires, (h) => h.add * (PAY[h.role].base + PAY[h.role].commission));
   const last = quarters.at(-1), when = (d) => (d <= new Date() ? 'Now' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }));
   const each = (key, label, max) => `<label class="f-field"><span>${label}</span><input type="number" min="${key === 'inbound' ? 0 : 1}" max="${max}" data-each="${key}" data-at="hiring" value="${plan[key]}" /></label>`;
@@ -141,7 +140,7 @@ function hiringHtml() {
   return card('Hiring plan', 'How many new customers we want each quarter, and who we need to get them', `
     <div class="kpis">
       ${kpi('New customers in the next 4 quarters', sum(ahead, (n) => n.target))}
-      ${kpi('Account executives to hire', count('Account Executive'))}
+      ${kpi('Account owners to hire', count('Account owner'))}
       ${kpi('SDRs to hire', count('SDR'))}
       ${kpi('Added pay a year', money(cost))}
     </div>
@@ -153,16 +152,16 @@ function hiringHtml() {
       row('SDRs have to book', (n) => n.booked),
       ...roles.map((role) => row(`${ROLE_NAMES[role][1]}<small>${HAVE[role] ? `${HAVE[role]} today` : 'None today'}</small>`, (n) => { const gap = n[role] - HAVE[role]; return `<b>${n[role]}</b><small class="${gap > 0 ? 'tp-gap' : ''}">${gap > 0 ? `${gap} more than today` : 'Enough today'}</small>`; }, role === roles[0] ? 'tp-line' : '')),
     ])}
-    <p class="tp-answer"><b>To sign ${last.target} new customers in ${quarterName(last.q)}</b> we need ${plural(last.meetings, 'first meeting')}, ${plural(last['Account Executive'], 'account executive')}, and ${plural(last.SDR, 'SDR')}.</p>
+    <p class="tp-answer"><b>To sign ${last.target} new customers in ${quarterName(last.q)}</b> we need ${plural(last.meetings, 'first meeting')}, ${plural(last['Account owner'], 'account owner')}, and ${plural(last.SDR, 'SDR')}.</p>
     <h3 class="tp-h">Who to hire, and when</h3>
     ${table(['Start by', 'Hire', 'Ready for', 'Why'], hires.map((h) => [when(h.by), `${h.add} ${people(h.role, h.add)}`, quarterName(h.q), {
-      'Account Executive': `Each one signs ${plural(plan.quota, 'new customer')} a quarter, and takes ${LEAD[h.role]} months to get up to speed.`,
-      SDR: `Each one books ${plan.sdr} first meetings a quarter. Until they start, the account executives have to book these.`,
-      'GTM Enablement': `One for every ${COVERS[h.role]} account executives.`,
-      'GTM Manager': `One for every ${COVERS[h.role]} people on the team.`,
+      'Account owner': `Each one signs ${plural(plan.quota, 'new customer')} a quarter, and takes ${LEAD[h.role]} months to get up to speed.`,
+      SDR: `Each one books ${plan.sdr} first meetings a quarter. Until they start, the account owners have to book the rest.`,
+      'Forward deployed engineer': `One for every ${COVERS[h.role]} account owners.`,
+      Manager: `One for every ${COVERS[h.role]} people on the team.`,
     }[h.role]]), 'The team we have today is enough.')}
     <h3 class="tp-h">What the plan is based on</h3>
-    <div class="tp-try">${each('quota', 'New customers each AE signs a quarter', 50)}${each('sdr', 'First meetings each SDR books a quarter', 500)}${each('inbound', 'First meetings companies ask for a quarter', 5000)}${each('close', 'First meetings that end in a signed contract, in %', 100)}</div>
+    <div class="tp-try">${each('quota', 'New customers each account owner signs a quarter', 50)}${each('sdr', 'First meetings each SDR books a quarter', 500)}${each('inbound', 'First meetings companies ask for a quarter', 5000)}${each('close', 'First meetings that end in a signed contract, in %', 100)}</div>
     <p class="note">Sample data. The first meetings companies ask for are the ones from the last 90 days, and the share that signs is from every first meeting on record, until you change them. The other numbers are assumptions. The goal for this quarter is also the one on Mission Control and Marketing Performance. Changes are saved in this browser only.</p>`);
 }
 

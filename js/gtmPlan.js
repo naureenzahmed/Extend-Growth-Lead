@@ -17,7 +17,7 @@ export const quarterDate = (q, months = 0) => new Date(Math.floor(q / 4), (q % 4
 // ASSUMPTIONS: the new customers we want in each quarter. A later quarter uses the last one, and an earlier one the first.
 const TARGETS = { 'Q4 2026': 8, 'Q1 2027': 10, 'Q2 2027': 12, 'Q3 2027': 16, 'Q4 2027': 20 };
 const FIRST = 2026 * 4 + 3; // the first quarter in the list
-// ASSUMPTIONS: quota is how many new customers an account executive signs in a quarter, and sdr how many first meetings an SDR books in one.
+// ASSUMPTIONS: quota is how many new customers an account owner signs in a quarter, and sdr how many first meetings an SDR books in one.
 const EACH = { quota: 2, sdr: 24 };
 
 // What the records say: the first meetings companies asked for in the last 90 days, and how many first meetings end in a signed contract.

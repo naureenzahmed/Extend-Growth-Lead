@@ -1,7 +1,7 @@
 import { DAY } from './accountPage.js';
 import { LAST_DAY, demand } from './demand.js';
 import { rng } from './rng.js';
-import { ACCOUNT_EXECUTIVES, MANAGER_OF } from './team.js';
+import { ACCOUNT_OWNERS, MANAGER_OF } from './team.js';
 import { backupFor, routeOf } from './routes.js';
 import { companyLink } from './companyPanel.js';
 import { localIso } from './queueDialogs.js';
@@ -77,8 +77,8 @@ export function slaHtml(mem) {
         <tbody>${RULES.map((rule) => `<tr><td class="sla-what"><b>${rule.name}</b><small>${rule.what.join(', ')}</small></td><td>${limitText(rule.limit)}</td><td>${rule.fit}</td><td class="sla-what">${rule.missed}</td>${numbers(all.filter((x) => x.r.rule === rule))}</tr>`).join('')}</tbody></table></div>
       <div class="sla-two">
         <div><h3 class="h2 q-h">By rep</h3><div class="table-wrap"><table class="data">
-          <thead><tr><th>Rep</th><th>Manager</th><th class="r">Signals</th><th class="r">In time</th><th class="r">Waiting</th><th class="r">Late now</th></tr></thead>
-          <tbody>${ACCOUNT_EXECUTIVES.map((rep) => `<tr><td>${rep}</td><td>${MANAGER_OF[rep]}</td>${numbers(all.filter((x) => x.owner === rep))}</tr>`).join('')}</tbody></table></div></div>
+          <thead><tr><th>Rep</th><th class="r">Signals</th><th class="r">In time</th><th class="r">Waiting</th><th class="r">Late now</th></tr></thead>
+          <tbody>${ACCOUNT_OWNERS.map((rep) => `<tr><td>${rep}</td>${numbers(all.filter((x) => x.owner === rep))}</tr>`).join('')}</tbody></table></div></div>
         <div><h3 class="h2 q-h">Late right now (${late.length})</h3><div class="table-wrap"><table class="data">
           <thead><tr><th>Company</th><th>Signal</th><th>Owner</th><th>Status</th><th>What happens</th></tr></thead>
           <tbody>${late.slice(0, LATE_SHOWN).map((x) => `<tr><td><b>${companyLink(x.name)}</b></td><td>${x.signal.what}</td><td>${x.owner}</td><td>${replyChip(x.r)}</td><td>${x.r.rule.moves ? `Goes to ${backupFor(x.owner)}` : x.r.rule.limit > DAY ? 'Next one-on-one' : `${MANAGER_OF[x.owner]} is pinged`}</td></tr>`).join('') || '<tr><td colspan="5">Nobody is late.</td></tr>'}</tbody></table></div></div>

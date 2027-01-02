@@ -1,5 +1,5 @@
 import { REPS, TODAY, fmtDate } from './data.js';
-import { ACCOUNT_EXECUTIVES, aeOf, associateOf } from './team.js';
+import { ACCOUNT_OWNERS, aeOf, associateOf } from './team.js';
 import { rng } from './rng.js';
 import { FIRST_NAMES, INITIALS } from './names.js';
 import { isShared, openStore, savedAbouts } from './companyStore.js';
@@ -200,7 +200,7 @@ function makePanel(panel, inline = false) {
           ${field('email', 'Email', 'type="email"')}
           ${field('place', 'State', `list="ci-places${on}"`)}
           <label class="ci-field"><span>Owner</span>
-            <select name="lead">${about.lead ? '' : '<option value="">Not assigned</option>'}${ACCOUNT_EXECUTIVES.map((x) => { const on = x === aeOf(about.lead); return `<option value="${on ? about.lead : associateOf(x)}" ${on ? 'selected' : ''}>${x}</option>`; }).join('')}</select></label>
+            <select name="lead">${about.lead ? '' : '<option value="">Not assigned</option>'}${ACCOUNT_OWNERS.map((x) => { const on = x === aeOf(about.lead); return `<option value="${on ? about.lead : associateOf(x)}" ${on ? 'selected' : ''}>${x}</option>`; }).join('')}</select></label>
           ${options(`ci-competitors${on}`, COMPETITORS)}${options(`ci-territories${on}`, TERRITORIES)}${options(`ci-places${on}`, PLACES.map((p) => p.place))}
         </form>
       </section>

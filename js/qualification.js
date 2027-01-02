@@ -2,7 +2,7 @@ import { ACCOUNTS, ROLES, SIZES, committee } from './data.js';
 import { COMMITMENT, OUTREACH, SIGNED, STATUSES } from './accountStatus.js';
 import { allDeals, noDecisionMaker } from './deals.js';
 import { pastStage } from './funnel.js';
-import { ACCOUNT_EXECUTIVES, aeOf } from './team.js';
+import { ACCOUNT_OWNERS, aeOf } from './team.js';
 import { blue } from './blues.js';
 import { rng } from './rng.js';
 import { shownCompanies } from './salesPivot.js';
@@ -109,14 +109,14 @@ export function renderQualification(el, { search }) {
   const list = everyDeal().filter((d) => names.has(d.name) && matches(search, d.a) && (ui.pipeline === 'all' || d.pipeline === ui.pipeline)
     && (!ui.reached || STATUSES.indexOf(d.reached) >= STATUSES.indexOf(ui.reached)));
   const answered = list.filter(isAnswered);
-  const reps = ACCOUNT_EXECUTIVES.map((r) => ({ r, d: answered.filter((x) => x.rep === r) })).filter((x) => x.d.length);
+  const reps = ACCOUNT_OWNERS.map((r) => ({ r, d: answered.filter((x) => x.rep === r) })).filter((x) => x.d.length);
   const deals = (n) => `${n.toLocaleString('en-US')} ${n === 1 ? 'deal' : 'deals'}`;
   el.innerHTML = `
     <div class="section-head"><h2>Qualification</h2></div>
     <p class="section-desc">Whether each deal on Mission Control has the budget, authority, need, and timeline to buy.</p>
     <div class="q-filters">
       ${selectHtml('pipeline', 'Deals', Object.entries(PIPELINES))}
-      ${selectHtml('rep', 'Rep', [['', 'Everyone'], ...ACCOUNT_EXECUTIVES.map((r) => [r, r])])}
+      ${selectHtml('rep', 'Rep', [['', 'Everyone'], ...ACCOUNT_OWNERS.map((r) => [r, r])])}
       ${selectHtml('reached', 'Deal stage', [['', 'Any stage'], ...STAGES.map((s) => [s, `${s} or later`])])}
       ${selectHtml('size', 'Company size', [['', 'Any size'], ...SIZES.map((s) => [s, `${s} people`])])}
     </div>

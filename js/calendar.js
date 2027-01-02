@@ -31,7 +31,7 @@ const PRODUCTS = {
 };
 const FORMATS = ['Text post', 'Video'];
 const PLATFORMS = ['LinkedIn', 'X', 'YouTube'];
-const TEAM = ['Maya', 'Jordan', 'Priya', 'Ken', 'Theo', 'Sam']; // who posts from their own profile
+const TEAM = ['Sophia', 'Jack', 'Sasha', 'Aiden', 'Sydney', 'Victor']; // who posts from their own profile
 const MARKETING_OWNER = 'Bo'; // owns everything else on the calendar
 const PEOPLE = [MARKETING_OWNER, ...TEAM];
 const STATUSES = ['Idea', 'Draft', 'Scheduled', 'Done'];

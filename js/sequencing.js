@@ -2,7 +2,7 @@ import { TODAY, fmtDate, isoDate } from './data.js';
 import { dayNumber } from './period.js';
 import { emailsStarted } from './history.js';
 import { rng } from './rng.js';
-import { ACCOUNT_EXECUTIVES, GTM_LEADS, TEAM as PEOPLE, aeOf } from './team.js';
+import { ACCOUNT_OWNERS, GTM_LEADS, TEAM as PEOPLE, aeOf } from './team.js';
 import { load, save } from './store.js';
 import { openRun, localIso, fromIso } from './queueDialogs.js';
 import { goToDeals } from './mission.js';
@@ -10,9 +10,9 @@ import { goToDeals } from './mission.js';
 // Sequencing: who is sending this week, how that has moved, and each rep's weekly run.
 // Every figure is generated sample data until HubSpot and LinkedIn Sales Navigator are connected.
 
-// The owners first, as on Performance, each with everything sent for their accounts (from), then GTM enablement.
+// The owners first, as on Performance, each with everything sent for their accounts (from), then the SDR.
 const TEAM = [
-  ...ACCOUNT_EXECUTIVES.map((name) => {
+  ...ACCOUNT_OWNERS.map((name) => {
     const from = PEOPLE.filter((p) => aeOf(p.name) === name);
     return { name, from, on: from.some((p) => p.on), noLinkedin: from.every((p) => p.noLinkedin) };
   }),

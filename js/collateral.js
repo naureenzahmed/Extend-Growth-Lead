@@ -1,3 +1,4 @@
+import { ROLE_OF } from './team.js';
 import { TODAY, fmtDate, isoDate } from './data.js';
 import { SIGNUPS } from './plgData.js';
 import { docsOf, everyAccount } from '../revenue-ops/js/timing-data.js';
@@ -190,7 +191,7 @@ function newPager(f) {
     ...Object.fromEntries(STEPS.map(([key, , , days]) => [key, inDays(days)])),
     support: 'Onboarding: We set up your first workspaces with you.\nCheck-ins: We go over accuracy and next steps together.',
     // SAMPLE DATA: the email and phone number are placeholders.
-    contactName: owner, contactTitle: owner ? 'Account Executive' : '', contactEmail: owner ? `${owner.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@example.com` : '', contactPhone: owner ? '(415) 555-0100' : '',
+    contactName: owner, contactTitle: ROLE_OF[owner] || '', contactEmail: owner ? `${owner.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/ /g, '.')}@example.com` : '', contactPhone: owner ? '(415) 555-0100' : '',
     slack: `#extend-${f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
     title: `${cap(f.docs)}, ready to use in minutes`,
     intro: `${f.name} works with ${f.docs} every day. Extend turns them into data your systems can use, so your team spends less time typing and checking.`,

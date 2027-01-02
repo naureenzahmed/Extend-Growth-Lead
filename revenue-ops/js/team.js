@@ -6,77 +6,148 @@ import { companyLink } from '../../js/companyPanel.js';
 import { allDeals } from '../../js/deals.js';
 import { WON } from '../../js/accountStatus.js';
 import { load } from '../../js/store.js';
-import { GROWTH, MANAGER_OF, aeOf } from '../../js/team.js';
+import { ACCOUNT_OWNERS, ENGINEER_OF, MANAGER_OF, ROLE_OF, aeOf } from '../../js/team.js';
 import { CUSTOMERS } from './customer-list.js';
 import { bindTeamPlan, teamPlanView } from './team-plan.js';
 
-// SAMPLE DATA: the names are the team in js/team.js, and everything else here (hours, start dates) is made up, so replace it with real
+// SAMPLE DATA: the names and roles are the team in js/team.js, and everything else here (hours, start dates) is made up, so replace it with real
 // figures.
-// hours: a typical week's committed hours, split by kind of work. Account executives mostly prospect.
+// hours: a typical week's committed hours, split by kind of work. Account owners mostly prospect.
+// with: who they work with, for the ones who have no accounts of their own and lead nobody.
 // weeks: committed hours for each of the next six weeks (WEEKS below). Add away: 2 to show someone as on
 // leave in the third of them.
 const PEOPLE = [
   {
-    name: 'Jordan', role: 'Account Executive',
-    hours: { prospecting: 18, onboarding: 4, renewals: 6, support: 6, checkins: 4 },
-    weeks: [38, 40, 30, 38, 36, 36],
+    name: 'Veerpartap',
+    hours: { prospecting: 14, onboarding: 6, renewals: 4, support: 4, checkins: 4 },
+    weeks: [32, 34, 24, 32, 33, 31],
   },
   {
-    name: 'Priya', role: 'Account Executive',
+    name: 'Mike B.',
+    hours: { prospecting: 18, onboarding: 4, renewals: 6, support: 4, checkins: 4 },
+    weeks: [37, 38, 28, 37, 35, 34],
+  },
+  {
+    name: 'Scott',
     hours: { prospecting: 14, onboarding: 4, renewals: 4, support: 4, checkins: 2 },
-    weeks: [30, 32, 22, 30, 34, 32],
+    weeks: [27, 28, 20, 29, 30, 29],
   },
   {
-    name: 'Theo', role: 'GTM Enablement',
-    hours: { prospecting: 0, onboarding: 2, renewals: 6, support: 12, checkins: 4 },
-    weeks: [24, 24, 18, 26, 28, 28],
+    name: 'Jack',
+    hours: { prospecting: 16, onboarding: 4, renewals: 4, support: 4, checkins: 2 },
+    weeks: [30, 32, 22, 30, 31, 29],
   },
   {
-    name: 'Eli', role: 'GTM Manager',
-    hours: { prospecting: 0, onboarding: 12, renewals: 10, support: 14, checkins: 8 },
-    weeks: [44, 46, 32, 44, 42, 40],
+    name: 'Sasha',
+    hours: { prospecting: 12, onboarding: 4, renewals: 2, support: 4, checkins: 2 },
+    weeks: [24, 25, 19, 25, 23, 23],
   },
   {
-    name: 'Sam', role: 'GTM Enablement',
-    hours: { prospecting: 0, onboarding: 4, renewals: 10, support: 10, checkins: 6 },
-    weeks: [30, 32, 24, 30, 30, 32],
+    name: 'Aiden',
+    hours: { prospecting: 16, onboarding: 4, renewals: 4, support: 2, checkins: 4 },
+    weeks: [29, 30, 22, 31, 32, 32],
   },
   {
-    name: 'Darren', role: 'GTM Manager',
-    hours: { prospecting: 0, onboarding: 4, renewals: 12, support: 12, checkins: 8 },
-    weeks: [36, 38, 28, 36, 36, 34],
-  },
-  {
-    name: 'Maya', role: 'Account Executive',
+    name: 'Charles',
     hours: { prospecting: 14, onboarding: 8, renewals: 2, support: 2, checkins: 2 },
-    weeks: [28, 30, 22, 34, 34, 30],
+    weeks: [28, 29, 21, 28, 29, 27],
   },
   {
-    name: 'Rohan', role: 'Account Executive',
-    hours: { prospecting: 10, onboarding: 4, renewals: 0, support: 4, checkins: 0 },
-    weeks: [18, 20, 12, 22, 24, 26],
+    name: 'Daniel',
+    hours: { prospecting: 10, onboarding: 4, renewals: 2, support: 4, checkins: 2 },
+    weeks: [22, 23, 17, 23, 21, 21],
   },
   {
-    name: 'Ken', role: 'Account Executive',
-    hours: { prospecting: 16, onboarding: 2, renewals: 4, support: 6, checkins: 2 },
-    weeks: [30, 30, 20, 28, 30, 30],
+    name: 'Sophia',
+    hours: { prospecting: 12, onboarding: 4, renewals: 4, support: 4, checkins: 2 },
+    weeks: [25, 26, 19, 27, 28, 27],
   },
-];
+  {
+    name: 'Rohan', with: 'All account owners',
+    hours: { prospecting: 30, onboarding: 0, renewals: 0, support: 0, checkins: 2 },
+    weeks: [32, 34, 24, 32, 33, 31],
+  },
+  {
+    name: 'Zeke', with: 'Owners of customers up for renewal',
+    hours: { prospecting: 0, onboarding: 2, renewals: 18, support: 6, checkins: 6 },
+    weeks: [33, 34, 25, 33, 31, 30],
+  },
+  {
+    name: 'Sydney',
+    hours: { prospecting: 0, onboarding: 14, renewals: 2, support: 12, checkins: 4 },
+    weeks: [31, 32, 23, 33, 35, 34],
+  },
+  {
+    name: 'Matthew',
+    hours: { prospecting: 0, onboarding: 12, renewals: 2, support: 10, checkins: 4 },
+    weeks: [28, 29, 21, 28, 29, 27],
+  },
+  {
+    name: 'Addison',
+    hours: { prospecting: 0, onboarding: 16, renewals: 2, support: 12, checkins: 4 },
+    weeks: [35, 36, 27, 35, 33, 32],
+  },
+  {
+    name: 'Shruthi', with: 'All account owners',
+    hours: { prospecting: 10, onboarding: 6, renewals: 4, support: 8, checkins: 2 },
+    weeks: [29, 30, 22, 31, 32, 32],
+  },
+  {
+    name: 'Devion', with: 'All account owners',
+    hours: { prospecting: 20, onboarding: 2, renewals: 2, support: 4, checkins: 2 },
+    weeks: [30, 32, 22, 30, 31, 29],
+  },
+  {
+    name: 'Harvey',
+    hours: { prospecting: 0, onboarding: 6, renewals: 8, support: 6, checkins: 8 },
+    weeks: [29, 30, 22, 29, 27, 27],
+  },
+  {
+    name: 'Chaner', with: 'All customers',
+    hours: { prospecting: 0, onboarding: 2, renewals: 0, support: 26, checkins: 2 },
+    weeks: [29, 30, 22, 31, 32, 32],
+  },
+  {
+    name: 'Mike D.',
+    hours: { prospecting: 8, onboarding: 2, renewals: 10, support: 4, checkins: 6 },
+    weeks: [30, 32, 22, 30, 31, 29],
+  },
+  {
+    name: 'Victor', with: 'Marketing and the account owners',
+    hours: { prospecting: 12, onboarding: 0, renewals: 0, support: 2, checkins: 0 },
+    weeks: [14, 15, 11, 15, 14, 13],
+  },
+  {
+    name: 'Bo', with: 'Victor and the account owners',
+    hours: { prospecting: 10, onboarding: 0, renewals: 0, support: 0, checkins: 2 },
+    weeks: [12, 12, 9, 12, 13, 13],
+  },
+].map((m) => ({ ...m, role: ROLE_OF[m.name] }));
 
 // Each person's bandwidth depends on their role: a 40-hour week, less the hours the role itself needs, such
 // as leading other people. What is left is what they can give to accounts. ASSUMPTIONS: change the hours here.
 const FULL_WEEK = 40;
 const ROLE_TIME = {
-  'GTM Manager': [6, 'managing the GTM team'],
-  'GTM Enablement': [4, 'setting up the GTM systems and operations'],
   'Account Executive': [2, 'training and admin'],
+  GTM: [2, 'training and admin'],
+  SDR: [2, 'training and admin'],
+  'Account Manager': [2, 'training and admin'],
+  'Forward Deployed Engineer': [4, 'work with the product team'],
+  'Solutions Engineer': [4, 'demo environments and security documents'],
+  Presales: [4, 'preparing demos'],
+  'Head of Customer Success': [8, 'leading customer success'],
+  'Support Lead': [6, 'running the support queue'],
+  'Head of Sales': [8, 'leading the sales team'],
+  'Growth Engineer': [24, 'building the GTM systems'],
+  Marketing: [24, 'campaigns, content, and events'],
 };
-// Account executives have the customers they own on Forecasting & Client Management. The others have the people they work with.
+// Account owners have the customers they own on Forecasting & Client Management. The others have the people they lead or work with.
 export const TEAM = PEOPLE.map((m) => {
   const [kept, why] = ROLE_TIME[m.role];
   const accounts = CUSTOMERS.filter((c) => c.owner === m.name).map((c) => c.company);
-  const people = Object.entries({ ...GROWTH, ...(m.role === 'GTM Manager' ? MANAGER_OF : {}) }).filter(([, who]) => who === m.name).map(([name]) => name);
-  return { ...m, accounts, people, capacity: FULL_WEEK - kept, kept, why };
+  const leads = Object.values(MANAGER_OF).includes(m.name);
+  const people = Object.entries(leads ? MANAGER_OF : ENGINEER_OF).filter(([, who]) => who === m.name).map(([name]) => name);
+  return { ...m, accounts, people, leads, capacity: FULL_WEEK - kept, kept, why };
 });
 
 // Monday of this week and the next five.
@@ -89,7 +160,7 @@ const onboardings = () => allDeals(load()).filter((d) => WON.includes(d.status))
   .map((d, i) => ({ company: d.a.name, who: aeOf(d.a.owner), start: 7 * (i + 1) })).filter((o) => o.start <= WEEKS[WEEKS.length - 1]);
 
 const WORK = [
-  // Account executives spend most of their week here: finding prospects, outreach and booking meetings.
+  // Account owners and the SDR spend most of their week here: finding prospects, outreach and booking meetings.
   { key: 'prospecting', label: 'Outbound prospecting & meetings', color: '#4f8fdb' },
   { key: 'onboarding', label: 'Onboarding', color: '#1f4e96' },
   { key: 'renewals', label: 'Renewals & expansion', color: '#1a1715' },
@@ -157,11 +228,11 @@ function memberHtml(m) {
       ${h > m.capacity ? `<p class="bw-over-note">${h - m.capacity} hours a week over</p>` : ''}
       <p class="bw-role">${m.capacity} hours for accounts, with ${m.kept} ${m.kept === 1 ? 'hour' : 'hours'} kept for ${esc(m.why)}</p>
       <dl class="ind-stats">
-        <div><dt>${m.accounts.length ? 'Accounts' : m.role === 'GTM Manager' ? 'People managed' : 'Reps supported'}</dt><dd>${m.accounts.length || m.people.length}</dd></div>
-        <div><dt>Onboarding next 6 weeks</dt><dd>${next.length}</dd></div>
+        ${m.with ? '' : `<div><dt>${m.leads ? 'People managed' : m.people.length ? 'Reps supported' : 'Accounts'}</dt><dd>${m.accounts.length || m.people.length}</dd></div>`}
+        ${ACCOUNT_OWNERS.includes(m.name) ? `<div><dt>Onboarding next 6 weeks</dt><dd>${next.length}</dd></div>` : ''}
       </dl>
       <div class="bw-lists">
-        <p>${m.accounts.length ? `<span class="bw-label">Accounts</span>${m.accounts.map((a) => companyLink(a)).join(', ')}` : `<span class="bw-label">${m.role === 'GTM Manager' ? 'Manages' : 'Works with'}</span>${m.people.join(', ')}`}</p>
+        <p>${m.accounts.length ? `<span class="bw-label">Accounts</span>${m.accounts.map((a) => companyLink(a)).join(', ')}` : `<span class="bw-label">${m.leads ? 'Manages' : 'Works with'}</span>${m.with || m.people.join(', ')}`}</p>
         ${next.length ? `<p><span class="bw-label">Starting soon</span>${next.map((o) => `${companyLink(o.company)} <span class="bw-date">${day(o.start)}</span>`).join(', ')}</p>` : ''}
       </div>
     </article>`;
@@ -194,7 +265,7 @@ function heatHtml() {
 
 function nextHtml() {
   const need = SIZES.find((s) => s.id === size).hours;
-  const ranked = TEAM
+  const ranked = TEAM.filter((m) => ACCOUNT_OWNERS.includes(m.name))
     .map((m) => ({ m, open: m.capacity - committed(m), after: pct(committed(m) + need, m.capacity) }))
     .sort((a, b) => b.open - a.open);
   return `
@@ -261,7 +332,7 @@ export function teamView() {
       <div class="card-head">
         <div>
           <h2>Who can take the next account</h2>
-          <p class="sub">Ranked by open hours. A fit keeps them at or under 90% while they are onboarding</p>
+          <p class="sub">The account owners, ranked by open hours. A fit keeps them at or under 90% while they are onboarding</p>
         </div>
         <label class="f-field bw-size">
           <span>New account size</span>

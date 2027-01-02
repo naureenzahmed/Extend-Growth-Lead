@@ -10,11 +10,11 @@ import { openDeals } from '../../js/openDeals.js';
 import { companies, roundOf } from '../../js/salesPivot.js';
 import { ACCOUNTS, NO_CONTACT, fitOf } from '../../js/data.js';
 import { allDeals } from '../../js/deals.js';
-import { ACCOUNT_EXECUTIVES as PEOPLE, GROWTH, aeOf } from '../../js/team.js';
+import { ACCOUNT_OWNERS as PEOPLE, ENGINEER_OF, aeOf } from '../../js/team.js';
 import { CUSTOMERS } from './customer-list.js';
 import { load } from '../../js/store.js';
 
-export { PEOPLE, GROWTH };
+export { PEOPLE, ENGINEER_OF };
 
 // The signals you can filter by, and what each one means.
 export const SIGNALS = {
@@ -64,12 +64,12 @@ const BY_HAND = {
   ],
   // What some of our customers did. Their industry, size and owner come from the customer list.
   customers: [
-    row('Customer 32', 'Customer', '', 1, 31, true, SPIKE, 'new team onboarded', 'Insurance', 210, { color: '#2c8073' }),
-    row('Customer 17', 'Customer', '', 1, 27, true, USERS, '6 users this week', 'Insurance', 340),
+    row('First American', 'Customer', '', 1, 31, true, SPIKE, 'new team onboarded', 'Insurance', 210, { color: '#2c8073' }),
+    row('Comulate', 'Customer', '', 1, 27, true, USERS, '6 users this week', 'Insurance', 340),
     row('Customer 2', 'Customer', '', 2, 20, false, DROP, 'down 25% this week', 'Logistics', 480, { drop: 25 }),
-    row('Customer 31', 'Customer', '', 2, 18, true, VISIT, 'docs + pricing, 5 visits', 'Insurance', 650, { color: '#2a9a90' }),
-    row('Customer 3', 'Customer', '', 3, 17, true, EVALS, 'testing a new form type', 'Software', 90),
-    row('Customer 30', 'Customer', '', 3, 16, true, FUNDING, 'Series B announced', 'Logistics', 240, { color: '#dd7430' }),
+    row('Checkr', 'Customer', '', 2, 18, true, VISIT, 'docs + pricing, 5 visits', 'Insurance', 650, { color: '#2a9a90' }),
+    row('Axle', 'Customer', '', 3, 17, true, EVALS, 'testing a new form type', 'Software', 90),
+    row('C.H. Robinson', 'Customer', '', 3, 16, true, USERS, '4 users this week', 'Logistics', 240, { color: '#dd7430' }),
     row('Customer 12', 'Customer', '', 2, 15, false, DROP, 'down 40% this week', 'Insurance', 320, { color: '#2c8073',
       drop: 40,
       others: [{ what: USERS, detail: '5 users ran workflows', h: 7 * DAY, strength: 54 }, { what: EVALS, detail: '25 multi-policy PDFs', h: 11 * DAY, strength: 47 }],
@@ -79,12 +79,12 @@ const BY_HAND = {
         [39, 'Pricing', 'Discussed the price of adding four more workspaces', 'positive advancing'],
         [60, 'Customer Deal', 'Kickoff with the claims operations team and two engineers', 'positive advancing'],
       ],
-      slack: "Usage dropped about 40% this week. Priya confirmed it's tied to their upload flow rebuild, not churn risk. Sam is sending the splitter guide so they can restart on the new flow.",
+      slack: "Usage dropped about 40% this week. Sasha confirmed it's tied to their upload flow rebuild, not churn risk. Matthew is sending the splitter guide so they can restart on the new flow.",
     }),
-    row('Customer 22', 'Customer', '', 4, 12, false, BACK, 'back after 21 quiet days', 'Design', 24),
-    row('Customer 7', 'Customer', '', 2, 10, true, SPIKE, 'credits up 2.1x', 'Fintech', 48),
-    row('Customer 28', 'Customer', '', 5, 10, false, HIRING, '1 open role', 'Lending', 260, { color: '#6a6de0' }),
-    row('Customer 16', 'Customer', '', 6, 7, false, VISIT, 'blog, 2 visits', 'Healthcare', 380, { color: '#d96c8c' }),
+    row('SamaCare', 'Customer', '', 4, 12, false, BACK, 'back after 21 quiet days', 'Design', 24),
+    row('Collective', 'Customer', '', 2, 10, true, SPIKE, 'credits up 2.1x', 'Fintech', 48),
+    row('Opendoor', 'Customer', '', 5, 10, false, HIRING, '1 open role', 'Lending', 260, { color: '#6a6de0' }),
+    row('Amgen', 'Customer', '', 6, 7, false, VISIT, 'blog, 2 visits', 'Healthcare', 380, { color: '#d96c8c' }),
   ],
 };
 
@@ -121,9 +121,7 @@ function generate(name, industry, tab) {
   const points = Math.max(usage ? 2 : 0, Math.floor(r() ** 1.5 * (t.most + 1)));
   const { detail, drop } = detailOf(what, r, docsOf(industry));
   const hot = days < 15 && ([SPIKE, API_KEY].includes(what) || (what !== DROP && points >= t.most * 0.6));
-  // Rohan has one in five, and the other owners share the rest.
-  const others = PEOPLE.filter((p) => p !== 'Rohan'), first = pick(others);
-  const owner = rng(`owner-${name}`)() < 0.2 ? 'Rohan' : first;
+  const owner = pick(PEOPLE);
   return row(name, stage, tab === 'plg' ? '' : owner, days, points, hot, what, detail, industry, tab === 'yc' ? 2 + Math.floor(r() * 20) : 20 + Math.floor(r() ** 2 * 600), { drop });
 }
 
@@ -133,7 +131,7 @@ function finish(a, tab) {
   a.customer = a.customer || tab === 'customers';
   if (a.customer) a.points = customerDealsAt(a.name)[0]?.testing ?? a.points; // the same score as on Mission Control
   a.slug = a.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  a.team = a.owner ? `${a.owner} + ${GROWTH[a.owner]}` : '';
+  a.team = a.owner ? `${a.owner} + ${ENGINEER_OF[a.owner]}` : '';
   const r = rng(`timing-more-${a.name}`);
   a.color = a.color || (SIGNUPS.find((s) => s.name === a.name) ? plgColor(SIGNUPS.find((s) => s.name === a.name)) : COLORS[Math.floor(r() * COLORS.length)]);
   if (!a.signals) {
@@ -192,7 +190,7 @@ function fromDeal(deal) {
     }
     ours.set(company, finish({ ...a, ...base }, 'sales'));
   }
-  return Object.assign(ours.get(company), { stage: deal.status, owner: deal.owner, team: `${deal.owner} + ${GROWTH[deal.owner]}`, points: deal.testing, deal });
+  return Object.assign(ours.get(company), { stage: deal.status, owner: deal.owner, team: `${deal.owner} + ${ENGINEER_OF[deal.owner]}`, points: deal.testing, deal });
 }
 export const dealAccounts = () => openDeals(load()).sales.map(fromDeal);
 const recent = (a) => a.signals[0]?.h <= 14 * DAY;
@@ -260,7 +258,7 @@ function fromAccounts() {
     const key = `${account.id} ${tab}`;
     if (!placed.has(key)) placed.set(key, finish(place(account, tab), tab));
     const owner = aeOf(account.owner);
-    out[tab].push(Object.assign(placed.get(key), { owner, team: `${owner} + ${GROWTH[owner]}`, yearly: tab === 'customers' ? deal.value : undefined }));
+    out[tab].push(Object.assign(placed.get(key), { owner, team: `${owner} + ${ENGINEER_OF[owner]}`, yearly: tab === 'customers' ? deal.value : undefined }));
   }
   return out;
 }
@@ -324,7 +322,7 @@ export const planFor = (size) => (size > 200 ? 'enterprise' : size > 10 ? 'growt
 export function detailsOf(a) {
   const r = rng(`timing-page-${a.name}`);
   const int = (x, y) => x + Math.floor(r() * (y - x + 1));
-  const fill = (s) => s.replace('{docs}', docsOf(a.industry)).replace('{owner}', a.owner).replace('{growth}', GROWTH[a.owner]);
+  const fill = (s) => s.replace('{docs}', docsOf(a.industry)).replace('{owner}', a.owner).replace('{growth}', ENGINEER_OF[a.owner]);
   const [main] = a.signals;
   // The same deals as on Mission Control. A customer whose renewal is far away has none open.
   const deals = a.deal ? [a.deal] : customerDealsAt(a.name);

@@ -12,7 +12,7 @@ import { companyLink } from './companyPanel.js';
 import { HUBSPOT, POSTHOG, downloadCsv, stageHtml } from './shared.js';
 import { whyHtml } from './why.js';
 import { openIcpList } from './icp.js';
-import { ACCOUNT_EXECUTIVES, aeOf } from './team.js';
+import { ACCOUNT_OWNERS, aeOf } from './team.js';
 import { everyAccount } from '../revenue-ops/js/timing-data.js';
 
 // The Marketing pages: Online Engagement (socials, landing pages, and marketing websites), Ad Campaigns, and Conferences & Events.
@@ -652,8 +652,8 @@ export function allEvents() {
     const weekday = e.from ? 0 : dateOf(LAST_DAY + e.in).getDay();
     // What is coming up never lands on a weekend: it moves to the Monday after.
     const day = e.from ? dayNumber(e.from) : LAST_DAY + e.in + (e.in > 0 ? { 6: 2, 0: 1 }[weekday] || 0 : 0);
-    const start = Math.floor(r() * ACCOUNT_EXECUTIVES.length);
-    const team = Array.from({ length: e.going }, (_, k) => ACCOUNT_EXECUTIVES[(start + k) % ACCOUNT_EXECUTIVES.length]);
+    const start = Math.floor(r() * ACCOUNT_OWNERS.length);
+    const team = Array.from({ length: e.going }, (_, k) => ACCOUNT_OWNERS[(start + k) % ACCOUNT_OWNERS.length]);
     const companies = new Set(earned.filter((d) => d.at === e).map((d) => d.account));
     while (companies.size < (e.met || 0)) companies.add(ACCOUNTS[Math.floor(r() * ACCOUNTS.length)]);
     // Followed up means any call, email or LinkedIn sequence since, from history.js.

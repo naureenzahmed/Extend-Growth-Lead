@@ -1,5 +1,5 @@
 import { TODAY, fmtDate, isoDate } from './data.js';
-import { ACCOUNT_EXECUTIVES } from './team.js';
+import { ACCOUNT_OWNERS } from './team.js';
 import { OPEN_STATUSES, WEEK, allDeals, moveOf } from './deals.js';
 import { openDeals } from './openDeals.js';
 import { NOW, planOf, quarterDate, quarterName, signedIn } from './gtmPlan.js';
@@ -28,7 +28,7 @@ function review(mem) {
   const quarter = (q, done) => { const due = closing(q); return { name: quarterName(q), goal: plan.target(q), signed: done, due, likely: done + sum(due, (d) => d.odds) }; };
   // What to talk about: deals that are past their close date or at risk, the ones worth the most first.
   const discuss = open.map((d) => ({ d, why: [late(d) && 'Past close date', ...d.risks].filter(Boolean) })).filter((x) => x.why.length).sort((a, b) => b.d.acv - a.d.acv);
-  const reps = ACCOUNT_EXECUTIVES.map((rep) => { const mine = open.filter((d) => d.owner === rep); return { rep, signed: signed.filter((c) => c.owner === rep).length, quota: plan.quota, deals: mine.length, pipeline: sum(mine, (d) => d.acv), weighted: sum(mine, (d) => d.expected), risk: discuss.filter((x) => x.d.owner === rep).length }; });
+  const reps = ACCOUNT_OWNERS.map((rep) => { const mine = open.filter((d) => d.owner === rep); return { rep, signed: signed.filter((c) => c.owner === rep).length, quota: plan.quota, deals: mine.length, pipeline: sum(mine, (d) => d.acv), weighted: sum(mine, (d) => d.expected), risk: discuss.filter((x) => x.d.owner === rep).length }; });
   return { open, pipeline, change: before ? Math.round(((pipeline - before) / before) * 100) : 0, weighted: sum(open, (d) => d.expected), moved, now: quarter(NOW, signed.length), next: quarter(NOW + 1, 0), left, discuss, reps };
 }
 

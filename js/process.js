@@ -1,4 +1,4 @@
-import { ACCOUNT_EXECUTIVES } from './team.js';
+import { ACCOUNT_OWNERS, SALES_HEAD, SDR } from './team.js';
 import { COMMITMENT, MEETING, ONBOARDING, OUTREACH, PRICING as PRICE_STAGE, REPLY, SIGNED, STATUSES, WON, statusOf } from './accountStatus.js';
 import { OPEN_STATUSES, STALE_DAYS, STUCK_DAYS, WEEK, allDeals, noDecisionMaker } from './deals.js';
 import { openDeals, otherCompanies } from './openDeals.js';
@@ -30,12 +30,12 @@ const GATES = {
 // The policies. A person checks them, since no deal has the data for them yet.
 const ofMax = (plan) => `${PRICING[plan].most}% on ${PLAN_NAMES[plan]}`;
 const POLICIES = [
-  { name: 'SDRs take all cold outbound', who: 'SDR, or the account executive until the first SDR starts', missed: 'The manager decides who takes the company from there', check: 'Who sent the first message' },
-  { name: 'Account executives lead every discussion from the demo meeting until the contract is signed', who: 'Account executive', missed: 'The manager puts the account executive back in the lead that day', check: 'Who ran each meeting' },
-  { name: 'We reach out to inbound interest within one business day', who: `Account executive, or GTM enablement for a self-serve signup of up to ${SMALL} people`, missed: 'A demo request or a new API key goes to the rep with the most open hours. For anything else, their manager is pinged on Slack', check: 'When they contacted us, and when we first replied' },
-  { name: `No discount is over ${ofMax('growth')} or ${ofMax('enterprise')}, and a manager approves anything over half of that`, who: 'GTM manager', missed: 'The quote is withdrawn and sent again', check: 'The discount on each quote' },
-  { name: 'A quote goes out the same day as the pricing call', who: 'Account executive', missed: 'The manager asks what held it up at the next one-on-one', check: 'The dates of the call and the quote' },
-  { name: 'Onboarding is booked the same day the deal closes', who: 'Account executive and GTM enablement', missed: 'The manager books it with the customer the next morning', check: 'The dates of the signature and the booking' },
+  { name: 'SDRs take all cold outbound', who: `SDR (${SDR})`, missed: 'The manager decides who takes the company from there', check: 'Who sent the first message' },
+  { name: 'Account owners lead every discussion from the demo meeting until the contract is signed', who: 'Account owner, who is the account executive or someone in GTM', missed: 'The manager puts the account owner back in the lead that day', check: 'Who ran each meeting' },
+  { name: 'We reach out to inbound interest within one business day', who: `Account owner, or the support lead for a self-serve signup of up to ${SMALL} people`, missed: 'A demo request or a new API key goes to the rep with the most open hours. For anything else, their manager is pinged on Slack', check: 'When they contacted us, and when we first replied' },
+  { name: `No discount is over ${ofMax('growth')} or ${ofMax('enterprise')}, and a manager approves anything over half of that`, who: `Head of sales (${SALES_HEAD})`, missed: 'The quote is withdrawn and sent again', check: 'The discount on each quote' },
+  { name: 'A quote goes out the same day as the pricing call', who: 'Account owner', missed: 'The manager asks what held it up at the next one-on-one', check: 'The dates of the call and the quote' },
+  { name: 'Onboarding is booked the same day the deal closes', who: 'Account owner and forward deployed engineer', missed: 'The manager books it with the customer the next morning', check: 'The dates of the signature and the booking' },
 ];
 
 // ASSUMPTIONS: what makes an open deal need attention, and what the rep does about it.
@@ -53,12 +53,12 @@ const FLOWS = {
   quote: {
     first: { [PRICE_STAGE]: [0, 2], [COMMITMENT]: [3, 4] },
     steps: [
-      { name: 'Discount approved', who: 'GTM manager', what: 'Before the quote goes out, and only when the discount is over half of the maximum for the plan', days: 0 },
-      { name: 'Quote sent', who: 'Account executive', what: 'The plan, workspaces, price per credit, and minimum commitment', days: 0, link: ['#sales-calculator', 'Pricing Calculator'] },
-      { name: 'Contract sent', who: 'Account executive', what: 'Our standard contract, with the One Pager so they can share it', days: 2, link: ['#collateral-pager', 'One Pager'] },
+      { name: 'Discount approved', who: 'Head of sales', what: 'Before the quote goes out, and only when the discount is over half of the maximum for the plan', days: 0 },
+      { name: 'Quote sent', who: 'Account owner', what: 'The plan, workspaces, price per credit, and minimum commitment', days: 0, link: ['#sales-calculator', 'Pricing Calculator'] },
+      { name: 'Contract sent', who: 'Account owner', what: 'Our standard contract, with the One Pager so they can share it', days: 2, link: ['#collateral-pager', 'One Pager'] },
       { name: 'Contract reviewed', who: 'Their legal team and ours', what: 'All changes in one round, on one list. For a large enterprise deal, that includes the main agreement (MSA) and service levels (SLA)', days: 4 },
       { name: 'Contract signed', who: 'Their decision maker', what: 'Signed online, and the deal moves to Closed won deal', days: 3 },
-      { name: 'Onboarding booked', who: 'Account executive and GTM enablement', what: 'The first onboarding call, with what they bought, their goal for accuracy, who to talk to, and their dates', days: 0, link: ['#revenue-bandwidth', 'Team Bandwidth Management'] },
+      { name: 'Onboarding booked', who: 'Account owner and forward deployed engineer', what: 'The first onboarding call, with what they bought, their goal for accuracy, who to talk to, and their dates', days: 0, link: ['#revenue-bandwidth', 'Team Bandwidth Management'] },
     ],
     has: (d) => [PRICE_STAGE, COMMITMENT, SIGNED].includes(d.status),
     none: 'No deals at Pricing discussions and negotiations, Commitment to purchase, or Closed won deal.',
@@ -66,11 +66,11 @@ const FLOWS = {
   enterprise: {
     first: { [MEETING]: [0, 1], [PRICE_STAGE]: [2, 3], [COMMITMENT]: [4, 4] },
     steps: [
-      { name: 'Accuracy proven', who: 'Account executive with their engineering team', what: 'Results on their own documents reach the accuracy we agreed on', days: 14 },
-      { name: 'Security review', who: 'GTM enablement with their security team', what: 'Their security questions answered, and whether it runs in our cloud or theirs', days: 10 },
+      { name: 'Accuracy proven', who: 'Account owner and presales with their engineering team', what: 'Results on their own documents reach the accuracy we agreed on', days: 14 },
+      { name: 'Security review', who: 'Solutions engineer with their security team', what: 'Their security questions answered, and whether it runs in our cloud or theirs', days: 10 },
       { name: 'Data and privacy terms', who: 'Legal, theirs and ours', what: 'How long we keep their data, the data processing agreement (DPA), and a BAA for health data', days: 5 },
-      { name: 'Procurement', who: 'Account executive with their procurement team', what: 'We are set up as a vendor, with the purchase order and payment terms agreed', days: 7 },
-      { name: 'Executive sign-off', who: 'Their executive and our GTM manager', what: 'The person with the budget says yes while the contract is reviewed, and a signing date is set', days: 3 },
+      { name: 'Procurement', who: 'Account owner with their procurement team', what: 'We are set up as a vendor, with the purchase order and payment terms agreed', days: 7 },
+      { name: 'Executive sign-off', who: 'Their executive and our head of sales', what: 'The person with the budget says yes while the contract is reviewed, and a signing date is set', days: 3 },
     ],
     // Large companies we expect on Enterprise. A small one that comes through a partner is on the partner's contract, so it skips this.
     has: (d) => d.contract === 'enterprise' && d.account.size === '201+' && STATUSES.indexOf(d.status) >= STATUSES.indexOf(MEETING),
@@ -137,7 +137,7 @@ const policiesHtml = () => `
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Policy</th><th>Who is accountable</th><th>When it is missed</th><th>What the manager checks</th></tr></thead>
       <tbody>${POLICIES.map((p) => `<tr><td class="pr-text"><b>${p.name}</b></td><td class="pr-text">${p.who}</td><td class="pr-text">${p.missed}</td><td class="pr-text">${p.check}</td></tr>`).join('')}</tbody></table></div>
-    <p class="mx-foot">We have no SDRs yet, so account executives cover cold outbound until the first one starts. When we need them is in the <a href="#revenue-bandwidth">hiring plan</a>. One business day is the longest anyone who contacts us should wait. The <a href="#sales-timing-slas">SLAs</a> on the Timing Engine aim for faster, such as 1 hour for a demo request.</p>`;
+    <p class="mx-foot">${SDR} is our only SDR, so account owners help with cold outbound until we hire more. When we need them is in the <a href="#revenue-bandwidth">hiring plan</a>. One business day is the longest anyone who contacts us should wait. The <a href="#sales-timing-slas">SLAs</a> on the Timing Engine aim for faster, such as 1 hour for a demo request.</p>`;
 
 /* ---------- Deals to check ---------- */
 function checksHtml(deals, everyone) {
@@ -149,7 +149,7 @@ function checksHtml(deals, everyone) {
     <p class="section-desc">How many of each rep’s open deals have nothing to fix, and what to go over at their next one-on-one.</p>
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Rep</th><th class="r">Open deals</th><th class="r">Nothing to fix</th>${CHECKS.map((p) => `<th class="r">${p.short}</th>`).join('')}</tr></thead>
-      <tbody>${ACCOUNT_EXECUTIVES.filter((x) => !ui.rep || x === ui.rep).map((rep) => {
+      <tbody>${ACCOUNT_OWNERS.filter((x) => !ui.rep || x === ui.rep).map((rep) => {
         const own = everyone.filter((d) => d.owner === rep);
         return `<tr><td>${rep}</td><td class="r">${own.length}</td><td class="r"><b>${share(own)}</b></td>${CHECKS.map((p) => `<td class="r">${own.filter(p.broken).length}</td>`).join('')}</tr>`;
       }).join('')}
@@ -206,7 +206,7 @@ export function renderProcess(el, { search, toast }) {
   el.innerHTML = `
     <h1>Deal Process</h1>
     ${whyHtml('process')}
-    <div class="pr-reps"><div class="seg small" role="group" aria-label="Rep">${['', ...ACCOUNT_EXECUTIVES].map((x) => `<button type="button" data-rep="${x}" class="${x === ui.rep ? 'on' : ''}" aria-pressed="${x === ui.rep}">${x || 'Everyone'}</button>`).join('')}</div>
+    <div class="pr-reps"><div class="seg small" role="group" aria-label="Rep">${['', ...ACCOUNT_OWNERS].map((x) => `<button type="button" data-rep="${x}" class="${x === ui.rep ? 'on' : ''}" aria-pressed="${x === ui.rep}">${x || 'Everyone'}</button>`).join('')}</div>
       <p class="section-desc">The rep applies to the deals on this page. The policies, targets, and usual times are the same for the whole team.</p></div>
 
     <h2 class="h2">Time at each stage</h2>

@@ -2,7 +2,7 @@
 
 A sales and growth operations prototype. Static site (no build step). Run locally with `python3 dev-server.py 8160` and open http://localhost:8160.
 
-Everything in it is sample data: the customers, the team, the revenue, the workspaces, the usage and the prospects are all placeholders.
+Everything in it is sample data. The named customers are real companies, from the customer logos on extend.ai, but everything about them is made up: the revenue, the workspaces, the usage and the deals. The names and roles of the team are real, and their numbers are made up. The other customers and the prospects are placeholders.
 
 Where to change things:
 

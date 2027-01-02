@@ -2,12 +2,12 @@
 // Everything on the inbox and on the account page is worked out from what is here, so the two always agree.
 import { rng } from './rng.js';
 import { load } from './store.js';
-import { ACCOUNT_EXECUTIVES, GROWTH } from './team.js';
+import { ACCOUNT_OWNERS, ENGINEER_OF } from './team.js';
 import { anonName } from './names.js';
 import { DAY, dateOf } from './accountPage.js';
 
 export const SCORES = ['High', 'Medium', 'Check', 'Low', 'Not a fit'];
-export const OWNERS = ACCOUNT_EXECUTIVES.map((ae) => `${ae} + ${GROWTH[ae]}`); // the account executive, then who works with them in GTM enablement
+export const OWNERS = ACCOUNT_OWNERS.map((ae) => `${ae} + ${ENGINEER_OF[ae]}`); // the account owner, then the forward deployed engineer who works with them
 
 // What each use case is called in a sentence, and the documents each industry works with.
 const DOING = { extract: 'extracting data from', parse: 'parsing', classify: 'classifying', split: 'splitting', verify: 'verifying' };
@@ -84,14 +84,14 @@ const FIRST = [
   { name: 'Lumen Ledger', score: 'High', lastH: 0.25, signupH: 33.3 * DAY, quietDays: 21, users: 3, owner: OWNERS[0], industry: 'Fintech', size: 48, samples: 40,
     uses: ['extract', 'classify', 'parse'], cares: ['accuracy', 'latency'], start: 'AI-assisted code', heard: 'LinkedIn', credits: 12400, keyH: 73,
     tests: tests(t('run', 0.25, 26, 74, 101, 235, 295), t('feature', 50)), visits: { h: 78, n: 3 },
-    comms: [comm(54, 'sent', 'Maya replied to their onboarding email'), comm(134, 'opened', 'They opened the extraction accuracy guide'), comm(208, 'sent', 'Theo shared the extraction accuracy guide'), comm(640, 'sent', 'Theo sent a check-in email'), comm(742, 'opened', 'They opened the onboarding email'), comm(790, 'sent', 'Maya sent the onboarding email')],
+    comms: [comm(54, 'sent', 'Veerpartap replied to their onboarding email'), comm(134, 'opened', 'They opened the extraction accuracy guide'), comm(208, 'sent', 'Sydney shared the extraction accuracy guide'), comm(640, 'sent', 'Sydney sent a check-in email'), comm(742, 'opened', 'They opened the onboarding email'), comm(790, 'sent', 'Veerpartap sent the onboarding email')],
     feedback: [{ id: 'EXT-1042', what: REQUESTS[0] }], next: 'Offer a working session on table extraction accuracy while their evaluation is still running.' },
   { name: 'Pinecrest Health', score: 'Medium', lastH: 0.75, signupH: 52, users: 1, industry: 'Healthcare', size: 120, uses: ['parse'], cares: ['accuracy'], start: 'Dashboard', heard: 'X', tests: tests(t('run', 0.75, 27, 49)), comms: [] },
   { name: 'Saltbox Studio', score: 'Not a fit', lastH: 3, signupH: 3, users: 1, industry: 'Design', size: 4, uses: [], cares: [], tests: [], comms: [] },
-  { name: 'Harborview Lending', score: 'High', lastH: 4, signupH: 150, users: 1, owner: OWNERS[1], industry: 'Lending', size: 210, samples: 25, uses: ['classify', 'extract', 'split', 'verify'], cares: ['cost efficiency'], start: 'API', heard: 'Google', tests: tests(t('run', 4, 30, 77, 140), t('feature', 52)), comms: [comm(28, 'opened', 'They opened the onboarding email'), comm(76, 'sent', 'Jordan sent the onboarding email')] },
+  { name: 'Harborview Lending', score: 'High', lastH: 4, signupH: 150, users: 1, owner: OWNERS[1], industry: 'Lending', size: 210, samples: 25, uses: ['classify', 'extract', 'split', 'verify'], cares: ['cost efficiency'], start: 'API', heard: 'Google', tests: tests(t('run', 4, 30, 77, 140), t('feature', 52)), comms: [comm(28, 'opened', 'They opened the onboarding email'), comm(76, 'sent', 'Mike B. sent the onboarding email')] },
   { name: 'Fennel Labs', score: 'Check', lastH: 5, signupH: 31, users: 1, industry: 'Software', size: 9, uses: ['extract'], cares: ['long tables'], start: 'AI-assisted code', heard: 'Claude', tests: tests(t('run', 5, 29)), comms: [] },
   { name: 'Tidewater Logistics', score: 'Low', lastH: 6, signupH: 8, users: 1, industry: 'Logistics', size: 35, uses: ['parse'], cares: ['latency'], start: 'Dashboard', heard: 'Other', tests: tests(t('run', 6)), comms: [] },
-  { name: 'Copperline Insurance', score: 'High', lastH: 8, signupH: 220, users: 1, owner: OWNERS[0], industry: 'Insurance', size: 340, samples: 60, uses: ['extract', 'parse', 'classify', 'split', 'verify'], cares: ['accuracy', 'complex layouts'], start: 'API', heard: 'LinkedIn', tests: tests(t('run', 8, 55, 175, 214), t('feature', 103)), comms: [comm(32, 'message', 'Theo sent a LinkedIn message'), comm(126, 'sent', 'Maya sent the onboarding email')] },
+  { name: 'Copperline Insurance', score: 'High', lastH: 8, signupH: 220, users: 1, owner: OWNERS[0], industry: 'Insurance', size: 340, samples: 60, uses: ['extract', 'parse', 'classify', 'split', 'verify'], cares: ['accuracy', 'complex layouts'], start: 'API', heard: 'LinkedIn', tests: tests(t('run', 8, 55, 175, 214), t('feature', 103)), comms: [comm(32, 'message', 'Sydney sent a LinkedIn message'), comm(126, 'sent', 'Veerpartap sent the onboarding email')] },
   { name: 'Quillfeather', score: 'Medium', lastH: 9, signupH: 60, users: 1, industry: 'Legal', size: 22, uses: ['split'], cares: ['accuracy'], start: 'Dashboard', heard: 'X', tests: tests(t('run', 9, 33, 58)), comms: [] },
 ].map((a) => finish({ samples: 20, ...a }));
 
@@ -137,7 +137,7 @@ function batch(counts, names, from, to, key) {
   let high = 0;
   return scores.map(({ score }, i) => {
     const lastH = from + ((to - from) * (i + r() * 0.8)) / scores.length;
-    const owner = score === 'High' ? OWNERS[[0, 1, 4, 2, 3, 1, 0, 2][high++ % 8]] : score === 'Medium' && r() < 0.35 ? OWNERS[Math.floor(r() * OWNERS.length)] : undefined;
+    const owner = score === 'High' ? OWNERS[[0, 1, 4, 2, 3, 5, 6, 7, 8][high++ % 9]] : score === 'Medium' && r() < 0.35 ? OWNERS[Math.floor(r() * OWNERS.length)] : undefined;
     return generate(names[i], score, lastH, owner);
   });
 }
@@ -147,7 +147,7 @@ const older = batch({ High: 14, Medium: 62, Check: 40, Low: 78, 'Not a fit': 37 
 
 export const SIGNUPS = [...FIRST, ...recent, ...older];
 // The ones given an owner under Routing on Team Bandwidth Management, in this browser.
-for (const [name, ae] of Object.entries(load().routed || {})) { const s = SIGNUPS.find((x) => x.name === name); if (s && GROWTH[ae]) s.owner = `${ae} + ${GROWTH[ae]}`; }
+for (const [name, ae] of Object.entries(load().routed || {})) { const s = SIGNUPS.find((x) => x.name === name); if (s && ENGINEER_OF[ae]) s.owner = `${ae} + ${ENGINEER_OF[ae]}`; }
 export const SIGNUP_BY_SLUG = new Map(SIGNUPS.map((a) => [a.slug, a]));
 
 // Reactivation: the 18 that tested the most, then went quiet for over 30 days.

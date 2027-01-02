@@ -1,4 +1,4 @@
-import { ACCOUNT_EXECUTIVES } from './team.js';
+import { ACCOUNT_OWNERS } from './team.js';
 import { SIZES, STAGES, TODAY, bestContact, fmtDate, isoDate } from './data.js';
 import { COMMITMENT, MEETING, ONBOARDING, PRICING, STATUSES, WON } from './accountStatus.js';
 import { OPEN_STATUSES, STALE_DAYS, STUCK_DAYS, WEEK, daysBack, moveOf, movedThisWeek } from './deals.js';
@@ -290,7 +290,7 @@ export function renderMission(el, { search, toast }) {
         ${Object.entries(FLAGS).map(([k, [name, test]]) => `<button type="button" class="plg-pill ${ui.flag === k ? 'on' : ''}" data-flag="${k}" aria-pressed="${ui.flag === k}">${matching.filter(test).length} ${name}</button>`).join('')}</div>
       <div class="mc-filters">
         ${sales ? dropdown('pipeline', 'Pipeline status', [['', 'All open deals'], ...Object.entries(PIPELINE)], ui.pipeline, ui.pipeline) : ''}
-        ${menu('owner', 'Owner', 'All owners', ACCOUNT_EXECUTIVES)}
+        ${menu('owner', 'Owner', 'All owners', ACCOUNT_OWNERS)}
         ${menu('stage', 'Stage', 'All stages', stagesOf(ui.tab))}
         ${dropdown('contract', 'Forecast: contract type', [['', 'All contract types'], ...CONTRACTS.map((k) => [k, PLAN_NAMES[k]])], ui.contract, ui.contract)}
         ${menu('size', 'Forecast: ACV size', 'All ACV sizes', ACV_SIZES.map(([name]) => name))}

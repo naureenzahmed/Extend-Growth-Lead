@@ -52,28 +52,28 @@ export const EMPLOYEES_PER_WORKSPACE = 50;
 export const firstWorkspaces = (employees) => Math.max(1, Math.round(employees / EMPLOYEES_PER_WORKSPACE));
 
 // Software currently in the GTM stack, by type, and what each is for. The Admin page lists it too.
-// Last is who owns our enterprise account: Eli, Jordan, or Darren. PLACEHOLDER: who owns which is made up.
+// Last is who owns our enterprise account. PLACEHOLDER: who owns which is made up.
 export const STACK = {
   Prospecting: [
-    ['Clay', 'Data enrichment, lead research, list building, and territory mapping', 'Eli'],
-    ['LinkedIn Sales Navigator', 'Finding prospects and building lead lists', 'Jordan'],
-    ['RB2B', 'Website visitors', 'Darren'],
+    ['Clay', 'Data enrichment, lead research, list building, and territory mapping', 'Victor'],
+    ['LinkedIn Sales Navigator', 'Finding prospects and building lead lists', 'Mike D.'],
+    ['RB2B', 'Website visitors', 'Victor'],
   ],
   'Calls, meetings, and chat': [
-    ['Nooks', 'Online calling and AI dialer', 'Jordan'],
-    ['Fireflies', 'Calls', 'Eli'],
-    ['Fathom', 'Calls', 'Darren'],
-    ['Slack', 'Customer and internal chats', 'Eli'],
+    ['Nooks', 'Online calling and AI dialer', 'Mike D.'],
+    ['Fireflies', 'Calls', 'Mike D.'],
+    ['Fathom', 'Calls', 'Harvey'],
+    ['Slack', 'Customer and internal chats', 'Harvey'],
   ],
   'Customers and billing': [
-    ['HubSpot', 'Deals and lifecycle management', 'Jordan'],
-    ['PostHog', 'Signups and credit usage', 'Darren'],
-    ['Orb', 'Billing', 'Eli'],
+    ['HubSpot', 'Deals and lifecycle management', 'Mike D.'],
+    ['PostHog', 'Signups and credit usage', 'Victor'],
+    ['Orb', 'Billing', 'Harvey'],
   ],
   'AI assistants': [
-    ['Claude', 'AI assistant for research, writing, and analysis', 'Darren'],
-    ['Codex', 'AI coding agent', 'Jordan'],
-    ['Grokbot', 'AI assistant', 'Eli'],
+    ['Claude', 'AI assistant for research, writing, and analysis', 'Victor'],
+    ['Codex', 'AI coding agent', 'Victor'],
+    ['Grokbot', 'AI assistant', 'Victor'],
   ],
 };
 
@@ -139,9 +139,9 @@ const list = (items, cls = '') => `<ul class="as-stack ${cls}">${items.map(([nam
 // What is made up on this site, and what we assume about how we sell.
 const BASIS = [
   ['Numbers', 'These numbers are hypothetical.'],
-  ['Customers', 'All numbers and customer names are placeholders.'],
+  ['Customers', 'The named customers are real companies from extend.ai. Their revenue, usage, and deals are all made up.'],
   ['Prospects and users', 'All prospects and users are anonymized.'],
-  ['Team', 'Team names are placeholders, and their numbers, hours, and responsibilities are made up and based on job titles.'],
+  ['Team', 'Team names and roles are real. Their numbers, hours, accounts, and responsibilities are made up and based on job titles.'],
   ['Outbound', 'Our current outbound strategy is mass outbound.'],
 ];
 const basisBox = (n) => box(n, 'What the revenue numbers are based on', list(BASIS));

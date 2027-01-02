@@ -10,7 +10,7 @@ import { pointsFor } from './points.js';
 import { fromIso } from './queueDialogs.js';
 import { activityText } from './companyPanel.js';
 import { savedAbouts } from './companyStore.js';
-import { GROWTH, everyAccount, planOf } from '../revenue-ops/js/timing-data.js';
+import { ENGINEER_OF, everyAccount, planOf } from '../revenue-ops/js/timing-data.js';
 import { usageOf } from '../revenue-ops/js/timing-usage.js';
 import { lookupCustomer } from '../revenue-ops/js/app.js';
 
@@ -141,7 +141,7 @@ export function setOwner(name, associate) {
   if (!a) return false;
   a.owner = ae;
   if (a.rep) a.rep = associate;
-  a.team = `${ae} + ${GROWTH[ae]}`;
+  a.team = `${ae} + ${ENGINEER_OF[ae]}`;
   const signup = SIGNUPS.find((s) => s.name === name);
   if (signup) signup.owner = a.team;
   [...EXPANSION, ...RENEWALS].filter((d) => d.company === name).forEach((d) => { d.owner = ae; });
