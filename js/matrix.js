@@ -8,19 +8,18 @@ import { stageHeat } from './stageHeat.js';
 import { marketHtml } from './market.js';
 import { companyAnalyticsView, bindCompanyAnalytics } from './companyAnalytics.js';
 
-// The filters, the companies pivot table and correlation map, and Pull analytics, then Market Analysis, which the filters leave alone, with the deals by stage below it.
+// The companies pivot table, with the page's filters among its fields, the correlation map, and Pull analytics, then Market Analysis, which the filters leave alone, with the deals by stage below it.
 export function renderMatrix(el, { search }) {
   openDeals(load()); // gives the person we talk to at each open deal the title they have on Mission Control
   addBuying(companies());
   el.innerHTML = `
     <h1>Activity Mapping</h1>
     ${whyHtml('matrix')}
-    ${companyFiltersView(COMPANY_DIMENSIONS, shownCompanies().length, companies().length)}
     ${salesPivot.view()}
     ${companyAnalyticsView()}
     ${marketHtml()}
     ${stageHeat(search)}`;
-  bindCompanyFilters(el, (focus) => { renderMatrix(el, { search }); el.querySelector(focus)?.focus({ preventScroll: true }); });
+  bindCompanyFilters(() => companyFiltersView(COMPANY_DIMENSIONS, shownCompanies().length, companies().length), (focus) => { renderMatrix(el, { search }); el.querySelector(focus)?.focus({ preventScroll: true }); });
   bindCompanyAnalytics(el);
   salesPivot.bind(el);
 }

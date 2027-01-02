@@ -4,7 +4,7 @@ import { companies } from './salesPivot.js';
 import { companyLink } from './companyPanel.js';
 import { downloadCsv } from './shared.js';
 
-// Company data to fix, at the end of Enrichment and Sequencing: one line for each thing that is wrong with a company, the same ones that
+// Company data to fix, at the top of Enrichment, on Enrichment and Sequencing: one line for each thing that is wrong with a company, the same ones that
 // Data quality on SQL and MQL Performance counts. Fixing one here takes it out of this month's count there.
 // The suggested values are the ones every other page already shows for the company. SAMPLE DATA.
 const PAGE = 25;
@@ -53,7 +53,7 @@ export function renderDataFixes(el, { search, toast, priority, ownerOf }) {
       </table>
       ${rows.length > ui.limit ? `<div class="table-foot"><button class="btn" type="button" data-df-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button></div>` : ''}
     </div>
-    <p class="mx-foot">Sample data. These are the company rows of Data quality on SQL and MQL Performance, so a line fixed here also leaves the count for this month there. Companies without any contacts are not repeated here, since they are under “No contacts at all” in Enrichment.</p>`;
+    <p class="mx-foot">Sample data. These are the company rows of Data quality on SQL and MQL Performance, so a line fixed here also leaves the count for this month there. Companies without any contacts are not repeated here, since they are under “No contacts at all” in Fill In What Is Missing.</p>`;
 
   const redraw = (focus) => { renderDataFixes(el, { search, toast, priority, ownerOf }); el.querySelector(focus)?.focus({ preventScroll: true }); };
   el.querySelectorAll('[data-df-show]').forEach((b) => b.addEventListener('click', () => { ui.show = b.dataset.dfShow; ui.limit = PAGE; redraw(`[data-df-show="${ui.show}"]`); }));

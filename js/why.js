@@ -84,15 +84,15 @@ const WHY = {
     note: 'Note: the market is currently segmented by industry, to better understand the engineering teams in each market and each company. This is flexible to different segmentations.',
   },
   enrichment: {
-    goal: 'Reach more people with less manual work.',
+    goal: 'Have a one-stop place for enrichment and sequencing.',
     points: [
-      ['Companies pulled by industry, size, stage, and hiring', 'New leads without leaving the page'],
-      ['All our contact information in one place', 'Less time spent searching'],
-      ['Mass enrollment by email and LinkedIn', 'More outreach, faster'],
-      ['The capacity of each sending account', 'The largest outreach we can run'],
-      ['Each rep’s outreach over time, one at a time', 'We see who needs support'],
-      ['Company data that needs fixing, line by line', 'Data we can trust'],
+      ['All of the work for reps and the GTM team in one place, next to the other analytics and the view on accounts', 'No switching between tools'],
+      ['Easy enrollment, parsing, and enrichment', 'More outreach with less manual work'],
+      ['How many messages and emails are being sent, over the week and over several weeks', 'Reps see if they are on pace'],
+      ['Who has runs on', 'We know who is reaching out, and who needs support'],
+      ['The companies that need attention', 'We fill in the gaps in the data'],
     ],
+    note: 'Note: the enrichment is pulled from Clay. I highly recommend using Clay for this, as well as what is currently on HubSpot. This page brings both onto this platform.',
   },
   performance: {
     goal: 'Know if our strategy is working.',

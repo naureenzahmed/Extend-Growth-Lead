@@ -507,21 +507,6 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .sq-bars i b { display: block; height: 100%; border-radius: 6px; background: var(--icon); }
 .sq-bars em { font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
 .sq-foot { border-top: 1px solid var(--line-soft); color: var(--muted); font-size: 13px; margin: auto 0 0; padding-top: 14px; }
-.sq-legend { margin: 0 0 16px; font-size: 14px; color: var(--text); }
-.sq-chart { position: relative; margin-bottom: 16px; }
-.sq-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
-.sq-hit { fill: transparent; }
-.sq-col:hover .sq-hit, .sq-col:focus .sq-hit { fill: rgba(0,0,0,.035); }
-.sq-col:focus { outline: none; }
-.sq-col:focus-visible .sq-hit { stroke: var(--ink); stroke-width: 1.5; }
-.sq-sum { font-size: 16px; fill: var(--text); }
-.sq-x { font-size: 15px; fill: var(--muted); }
-.sq-tip { position: absolute; top: 10px; z-index: 5; pointer-events: none; background: var(--ink); color: #fff; border-radius: 8px; padding: 10px 14px; font-size: 13px; min-width: 210px; }
-.sq-tip b { display: block; font-weight: 500; margin-bottom: 4px; }
-.sq-tip span { display: flex; align-items: center; gap: 8px; line-height: 1.6; }
-.sq-tip i { width: 10px; height: 10px; border-radius: 3px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.85); } /* outlined, since some colours are dark */
-.sq-tip em { font-style: normal; margin-left: auto; padding-left: 16px; font-variant-numeric: tabular-nums; }
-.sq-tip .sum { border-top: 1px solid rgba(255,255,255,.2); margin-top: 4px; padding-top: 4px; }
 .sq-table { margin-top: 18px; }
 .sq-show { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--muted); font-size: 15px; margin-bottom: 14px; }
 .sq-show .select { color: var(--text); }
@@ -531,7 +516,6 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .sq-reps thead th { font-size: 14px; }
 .sq-reps tbody th { color: var(--text); font-weight: 400; font-size: 15px; border-top: 1px solid var(--line-soft); }
 .sq-reps tr > :first-child { position: sticky; left: 0; background: var(--card); }
-.sq-reps tbody th i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 10px; vertical-align: -1px; }
 .sq-reps td.zero { color: var(--muted); }
 .sq-reps tfoot th, .sq-reps tfoot td { border-top: 2px solid var(--line); color: var(--text); font-weight: 500; font-size: 15px; }
 .sq-runs { display: grid; gap: 12px; }
@@ -603,27 +587,11 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 /* Pull analytics, above the Analysis Table on Activity Mapping. */
 .mx-an .an { margin: 24px 0 0; }
 
-/* Enrichment and Sequencing: click a name to make their parts of the charts glow, double-click to take them off. */
-.sq-name { all: unset; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; border-radius: 6px; padding: 2px 6px; margin: -2px -6px; user-select: none; }
-.sq-name:hover { background: rgba(0,0,0,.05); }
-.sq-name:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-.sq-name[aria-pressed="true"] { background: rgba(0,0,0,.07); font-weight: 500; }
-.sq-name.off, .sq-reps tr.off .sq-name { opacity: .45; text-decoration: line-through; }
-.sq-reps tbody th .sq-name i { margin-right: 4px; }
-.sq-seg { transition: opacity .2s; }
-.sq-chart.focusing .sq-seg { opacity: .18; }
-.sq-chart.focusing .sq-seg.glow { opacity: 1; filter: drop-shadow(0 0 4px var(--c)) drop-shadow(0 0 9px var(--c)); animation: sq-glow 1.6s ease-in-out infinite; }
-@keyframes sq-glow { 50% { filter: drop-shadow(0 0 2px var(--c)) drop-shadow(0 0 4px var(--c)); } }
-@media (prefers-reduced-motion: reduce) { .sq-chart.focusing .sq-seg.glow { animation: none; } }
-.sq-reps tbody tr.glow th, .sq-reps tbody tr.glow td { box-shadow: inset 0 1px 0 var(--ink), inset 0 -1px 0 var(--ink); }
-.sq-reps tr.off td { opacity: .45; }
-.sq-how { margin-top: 6px; }
-.sq-sum.mine { font-weight: 500; paint-order: stroke; stroke: var(--card, #fff); stroke-width: 4px; }
 
 /* ---------- Pull companies (js/pullCompanies.js) ---------- */
 .pl { margin-top: 18px; }
 .pl > .h2, .pl-gaps { margin: 0 0 6px; }
-.pl-gaps { margin-top: 38px; }
+.pl-gaps, [data-part="pull"] { margin-top: 38px; }
 .pl-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px 14px; margin-top: 14px; }
 .pl-set { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
 .pl-set legend, .pl-field > span { font-size: 13px; color: var(--muted); padding: 0; margin-bottom: 7px; display: block; }

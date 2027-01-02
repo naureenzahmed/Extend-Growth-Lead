@@ -2,7 +2,7 @@ import { dropdown, wireDropdowns } from './dropdown.js';
 import { companyLink } from './companyPanel.js';
 import { buyingFits, buyingOptions } from './buyingSignals.js';
 
-// The filters at the top of Activity Mapping in Sales Operations. They apply to the whole page except Market Analysis: Pull analytics, the Analysis Table,
+// The filters at the top of Analysis Table Fields, on Activity Mapping in Sales Operations. They apply to the whole page except Market Analysis: Pull analytics, the Analysis Table,
 // the correlations and By Stage. Each one is a field of a company in salesPivot.js, and says something the others don't:
 // company size is left out because the engineering team, funding round and pages a month already follow from it.
 const FILTERS = {
@@ -19,7 +19,7 @@ const picked = Object.fromEntries(Object.keys(FILTERS).map((k) => [k, '']));
 /* ---------- Weights ----------
    Every filter starts as Must match: a company that does not fit is left out. With any other weight it stays in and gets a match
    score instead: the weights of the filters it fits, out of the weights of all of them. The weights are set under the fields of the
-   Analysis Table, for the filters above and for the ones in the table, and are remembered in this browser. */
+   Analysis Table, for these filters and for the ones in the table, and are remembered in this browser. */
 const WEIGHTS = { must: 'Must match', 3: 'High (3)', 2: 'Medium (2)', 1: 'Low (1)' };
 const LEAST = [[0, 'Any score'], [25, '25%'], [50, '50%'], [75, '75%'], [100, '100%']];
 const KEEP = 'gtm-ops-filter-weights';
@@ -44,11 +44,14 @@ function scoreOf(c, rules) {
   return score * 100 + 1e-9 >= (all ? saved.least : 0) ? score : null;
 }
 
-let redrawPage = () => {};
+let redrawPage = () => {}, filtersHtml = () => '';
+const clear = () => Object.keys(picked).forEach((k) => { picked[k] = ''; });
 // For the Analysis Table (createPivot in revenue-ops/js/pivot.js).
 export const weighing = {
   rules: pageRules,
   scoreOf,
+  filters: () => filtersHtml(),
+  wire: (panel) => wireFilters(panel),
   panel: (rules) => `
       <div class="pv-weights">
         <span class="pv-zone-title">Filter weights</span>
@@ -81,7 +84,7 @@ export const weighing = {
     redrawPage(t.matches('[data-least]') ? '[data-least]' : `[data-weight="${t.dataset.weight}"]`);
     return true;
   },
-  reset: () => { saved = { of: {}, least: 50 }; keep(); redrawPage('.pv-panel [data-reset]'); },
+  reset: () => { clear(); saved = { of: {}, least: 50 }; keep(); redrawPage('.pv-panel [data-reset]'); },
 };
 
 export const isPicked = () => Object.values(picked).some(Boolean);
@@ -91,16 +94,21 @@ export const fitPicked = (list) => { const rules = pageRules(); return list.filt
 // fields are the groupings in salesPivot.js, shown and all how many companies match and how many there are.
 export const companyFiltersView = (fields, shown, all) => `
     <section class="cf" aria-label="Filters for this page">
-      <div class="mc-filters">
+      <div class="cf-list">
         ${Object.entries(FILTERS).map(([k, [label, any]]) => dropdown(k, label, k === 'buying' ? buyingOptions : [['', any], ...fields[k].order.map((x) => [x, x])], picked[k], picked[k])).join('')}
         ${isPicked() ? '<button type="button" class="link-btn" data-clear-all>Clear filters</button>' : ''}
       </div>
-      <p role="status">${isPicked() ? `${shown.toLocaleString('en-US')} of ${all.toLocaleString('en-US')} companies match. The filters apply to everything below except Market Analysis.` : 'The filters apply to everything below except Market Analysis.'}</p>
+      <p role="status">${isPicked() ? `${shown.toLocaleString('en-US')} of ${all.toLocaleString('en-US')} companies match. These filters also apply to Pull Analytics and By Stage.` : 'These filters also apply to Pull Analytics and By Stage.'}</p>
     </section>`;
 
-export function bindCompanyFilters(el, redraw) {
+// view gives the filters as HTML, and redraw(focus) draws the page again and puts the keyboard on focus. Call it before the table draws its fields.
+export function bindCompanyFilters(view, redraw) {
+  filtersHtml = view;
   redrawPage = redraw;
-  const box = el.querySelector('.cf');
-  wireDropdowns(box, (key, value) => { picked[key] = value; redraw(`.cf [data-menu="${key}"]`); });
-  box.querySelector('[data-clear-all]')?.addEventListener('click', () => { Object.keys(picked).forEach((k) => { picked[k] = ''; }); redraw('.cf [data-menu]'); });
+}
+
+function wireFilters(panel) {
+  const box = panel.querySelector('.cf');
+  wireDropdowns(box, (key, value) => { picked[key] = value; redrawPage(`.cf [data-menu="${key}"]`); });
+  box.querySelector('[data-clear-all]')?.addEventListener('click', () => { clear(); redrawPage('.cf [data-menu]'); });
 }

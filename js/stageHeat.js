@@ -5,7 +5,7 @@ import { SALES_STEPS } from './stageTable.js';
 import { load } from './store.js';
 
 // By Stage, on Activity Mapping in Sales Operations: the deals in Value by Stage on Mission Control, as a heat map.
-// The filters at the top of the page apply, and there is no time period, so every deal counts.
+// The filters in Analysis Table Fields apply, and there is no time period, so every deal counts.
 const sum = (list, key) => list.reduce((n, d) => n + d[key], 0);
 const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
 const share = (v) => `${Math.round(v * 100)}%`;
@@ -37,7 +37,7 @@ export function stageHeat(search) {
   return `
     <section class="sh">
       <div class="section-head"><h2>By Stage</h2></div>
-      <p class="section-desc">Every deal on the Sales tab of Mission Control, plus the signed ones, for the companies that match the filters above.</p>
+      <p class="section-desc">Every deal on the Sales tab of Mission Control, plus the signed ones, for the companies that match the filters in the Analysis Table Fields.</p>
       <div class="table-wrap">
         <table class="data q-table">
           <thead><tr><th>Deal stage</th>${COLUMNS.map(([name]) => `<th class="r">${name}</th>`).join('')}</tr></thead>

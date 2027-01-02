@@ -70,7 +70,7 @@ export const strengthOf = (v) => (v == null ? 'not enough data' : v >= 0.5 ? 've
 // Makes one pivot table. Each page has its own records (a function), fields, values and starting layout.
 // totalsChoice: false drops the Grand totals checkbox, and the totals always show.
 // everything gives the records before the page's own filters, for "120 of 1,509".
-// weighing gives each filter a weight and each record a match score, as in js/companyFilters.js.
+// weighing adds the page's own filters to the fields panel, and gives each filter a weight and each record a match score, as in js/companyFilters.js.
 // toolbar is shown above the table ({ view, bind(card, redraw) }); recordsKey changes whenever it changes the records.
 // Fields and values can have a section, the heading they are listed under, and within, which indents a field under the one before.
 // topNote is shown under the Strongest relationships heading.
@@ -446,6 +446,7 @@ export function createPivot({ storeKey: STORE_KEY, records, everything = records
         <h3>${titleCase(fieldsTitle)}</h3>
         <button type="button" class="pv-link" data-reset>Reset</button>
       </div>
+      ${weighing?.filters() || ''}
       <p class="pv-hint">Tick fields, drag them between areas, or use the menus.</p>
 
       <div class="pv-fieldlist" data-zone="list" aria-label="Fields">
@@ -567,6 +568,7 @@ export function createPivot({ storeKey: STORE_KEY, records, everything = records
 
     const render = () => {
       panel.innerHTML = panelHtml();
+      weighing?.wire(panel);
       main.innerHTML = tableHtml();
       corrWrap.innerHTML = correlationHtml();
       card.classList.toggle('pv-collapsed', !state.panelOpen);

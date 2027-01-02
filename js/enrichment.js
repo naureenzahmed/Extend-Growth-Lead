@@ -21,7 +21,8 @@ const TABS = {
     desc: 'On the target list with nobody mapped. These take the most work to fill, so they come last.',
   },
 };
-const ui = { tab: 'linked', limit: 50, open: { enrichment: true, sequencing: true, fixes: true } };
+const FEW = 3; // how many rows show before the list is opened
+const ui = { tab: 'linked', all: false, open: { enrichment: true, sequencing: true } };
 
 const STAGE_PTS = { Hot: 40, Engaged: 30, Aware: 20, Unaware: 0 };
 const priority = (a) => STAGE_PTS[a.stage] + SIZES.indexOf(a.size) * 5 + (a.activity ? 20 : 0);
@@ -49,7 +50,7 @@ function rowsFor(tab, mem, search) {
     .sort((x, y) => SIZES.indexOf(y.size) - SIZES.indexOf(x.size));
 }
 
-// Three collapsible sections. Each draws itself, and stays open or closed while you move around.
+// Two collapsible sections. Each draws itself, and stays open or closed while you move around.
 export function renderEnrichment(el, { search, toast }) {
   const section = (key, title) => `
     <details class="sec" data-sec="${key}" ${ui.open[key] || (key !== 'sequencing' && search) ? 'open' : ''}>
@@ -60,16 +61,15 @@ export function renderEnrichment(el, { search, toast }) {
     <h1>Enrichment and Sequencing</h1>
     ${whyHtml('enrichment')}
     ${section('enrichment', 'Enrichment')}
-    ${section('sequencing', 'Sequencing')}
-    ${section('fixes', 'Company Data to Fix')}`;
+    ${section('sequencing', 'Sequencing')}`;
   const body = (key) => el.querySelector(`[data-sec="${key}"] .sec-body`);
-  body('enrichment').innerHTML = '<div data-part="pull"></div><div data-part="gaps"></div>';
-  const [pull, gaps] = body('enrichment').children;
+  body('enrichment').innerHTML = '<h3 class="h2 sq-h" data-toc="Company Data to Fix">Company Data to Fix</h3><div data-part="fixes"></div><div data-part="pull"></div><div data-part="gaps"></div>';
+  const [, fixes, pull, gaps] = body('enrichment').children;
+  renderDataFixes(fixes, { search, toast, priority, ownerOf });
   renderPull(pull, { toast, onAdd: () => drawEnrichment(gaps, { search, toast }) });
   drawEnrichment(gaps, { search, toast });
   renderSequencing(body('sequencing'), { toast });
-  renderDataFixes(body('fixes'), { search, toast, priority, ownerOf });
-  // Remember only what was clicked; a search opens Enrichment and Company data to fix just for as long as it lasts.
+  // Remember only what was clicked; a search opens Enrichment just for as long as it lasts.
   el.querySelectorAll('[data-sec] > summary').forEach((s) => s.addEventListener('click', () => {
     ui.open[s.parentElement.dataset.sec] = !s.parentElement.open;
   }));
@@ -93,13 +93,18 @@ function drawEnrichment(el, { search, toast }) {
     <button class="btn" type="button" data-export style="margin:22px 0 18px">Export CSV</button>
     <div class="table-wrap">
       <table class="data">${table(rows)}</table>
-      ${rows.length > ui.limit ? `<div class="table-foot"><button class="btn" type="button" data-more>Show ${Math.min(50, rows.length - ui.limit)} more</button></div>` : ''}
+      ${rows.length > FEW ? `<div class="table-foot"><button class="btn" type="button" data-more aria-expanded="${ui.all}">${ui.all ? 'Show less' : `And ${(rows.length - FEW).toLocaleString('en-US')} more`}</button></div>` : ''}
     </div>
   `;
 
   const redraw = () => drawEnrichment(el, { search, toast });
-  el.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { ui.tab = b.dataset.tab; ui.limit = 50; redraw(); }));
-  el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit += 50; redraw(); });
+  el.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { ui.tab = b.dataset.tab; ui.all = false; redraw(); }));
+  el.querySelector('[data-more]')?.addEventListener('click', () => {
+    ui.all = !ui.all;
+    redraw();
+    el.querySelector('[data-more]').focus({ preventScroll: true });
+    if (!ui.all) el.querySelector('h3').scrollIntoView({ block: 'start' }); // the list closed above where the page was scrolled to
+  });
   el.querySelectorAll('[data-link]').forEach((b) => b.addEventListener('click', () => {
     // Loaded again, since the weekly run further down saves to the same place.
     const now = load();
@@ -113,7 +118,7 @@ function drawEnrichment(el, { search, toast }) {
 }
 
 function table(rows) {
-  const slice = rows.slice(0, ui.limit);
+  const slice = (ui.all ? rows : rows.slice(0, FEW));
   if (ui.tab === 'linked') {
     return `<thead><tr><th>Priority</th><th>Account</th><th>Person already in HubSpot</th><th>Slot it fills</th><th>Why now</th><th>Owner</th><th></th></tr></thead>
       <tbody>${slice.length ? slice.map(({ u, a, s, p }) => `

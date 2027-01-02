@@ -34,7 +34,7 @@ function outbound(name) {
   return x < 0.22 ? OUTBOUND[0] : x < 0.33 ? OUTBOUND[1] : x < 0.5 ? OUTBOUND[2] : null;
 }
 
-/* ---------- What the filters at the top of the page add. SAMPLE DATA ---------- */
+/* ---------- What the filters in the fields panel add. SAMPLE DATA ---------- */
 const choose = (r, items) => { let x = r() * items.reduce((n, [, w]) => n + w, 0); return (items.find(([, w]) => (x -= w) < 0) || items[0])[0]; };
 const band = (n, bands) => bands.find(([, most]) => n <= most)[0];
 
@@ -119,7 +119,7 @@ export function companies() {
   return cache;
 }
 
-// The ones that fit the filters at the top of the page.
+// The ones that fit the filters in the fields panel.
 export const shownCompanies = () => fitPicked(companies());
 
 const { use, docType, month } = FIELDS;
