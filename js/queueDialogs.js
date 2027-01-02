@@ -1,3 +1,4 @@
+import { titleCase } from './titles.js';
 import { aeOf } from './team.js';
 import { ME, slotById, fmtDate } from './data.js';
 import { rng } from './rng.js';
@@ -18,15 +19,15 @@ const daysUntil = (d) => Math.round((d - inDays(0)) / 864e5);
 
 /* ---------- Shared pop-up ---------- */
 // Without onContinue it is only for reading, so it has a single Close button.
-// wide makes room for a table; go is the label on the Continue button.
-export function openDialog({ title, who, body, onContinue, wide = false, go = 'Continue' }) {
+// asIs keeps a title someone typed as they typed it. wide makes room for a table; go is the label on the Continue button.
+export function openDialog({ title, who, body, onContinue, asIs = false, wide = false, go = 'Continue' }) {
   const dlg = document.createElement('dialog');
   dlg.className = `q-dialog${wide ? ' wide' : ''}`;
   dlg.setAttribute('aria-labelledby', 'q-dialog-title');
   dlg.innerHTML = `
     <form method="dialog">
       <div class="q-head">
-        <div><h2 id="q-dialog-title">${title}</h2><p class="q-who">${who}</p></div>
+        <div><h2 id="q-dialog-title">${asIs ? title : titleCase(title)}</h2><p class="q-who">${who}</p></div>
         <button class="q-close" type="button" aria-label="Close">×</button>
       </div>
       ${body}
@@ -238,7 +239,7 @@ function pickCampaign(channel, who, note, groups, onContinue, person = null) {
     body: `
       <p class="q-note">${note}</p>
       ${groups.map((g) => `
-      <fieldset class="q-options">${g.label ? `<legend class="q-field q-group">${g.label}</legend>` : '<legend class="sr">Campaign</legend>'}
+      <fieldset class="q-options">${g.label ? `<legend class="q-field q-group">${titleCase(g.label)}</legend>` : '<legend class="sr">Campaign</legend>'}
         ${g.items.map((x) => option('campaign', i++, x.name, x.why)).join('')}
       </fieldset>`).join('')}
       ${person && items.some(writes) ? personalHtml(person.a, person.p) : ''}`,
@@ -320,7 +321,7 @@ const runCampaigns = (rep, channel) => {
 export function openRun(rep, { onEnroll, onDeals, onSwitch }) {
   const section = (title, fact, detail, button) => `
     <section class="q-run">
-      <div><h3>${title}</h3><p><b>${fact}</b></p>${detail ? `<small>${detail}</small>` : ''}</div>
+      <div><h3>${titleCase(title)}</h3><p><b>${fact}</b></p>${detail ? `<small>${detail}</small>` : ''}</div>
       ${button}
     </section>`;
   const channel = (key, title, fact, label) => section(title, fact,
@@ -411,7 +412,7 @@ export function openCall(a, p, onContinue) {
     who: `${p.name}, ${p.title} · ${a.name}`,
     body: `
       <p class="q-note">You will be cold calling this company. Choose how to call from the following options. When you click Continue, we will pull the call information from your Fireflies or Fathom.</p>
-      <fieldset class="q-options"><legend class="sr">Call from</legend>
+      <fieldset class="q-options"><legend class="sr">Call From</legend>
         ${option('from', 'your personal number', 'Your personal number')}
         ${option('from', 'a Nooks online number', 'Nooks online number')}
         ${option('from', 'other', 'Other')}

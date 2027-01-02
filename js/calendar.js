@@ -1,3 +1,4 @@
+import { titleCase } from './titles.js';
 import { TODAY, isoDate } from './data.js';
 import { allEvents, dateOf } from './marketing.js';
 import { esc } from './accountPage.js';
@@ -147,7 +148,7 @@ const LOOK = { Scheduled: 'week', Draft: 'wait', Done: 'done' };
 // One kind of post, as a table of what the view shows.
 const postsHtml = (type, items) => `
   <section class="cal-posts ${type}">
-    <div class="plg-sec"><h2 class="h2">${POSTS[type].title}</h2><span>(${items.length})</span><button type="button" class="btn" data-post="${type}">Add post</button></div>
+    <div class="plg-sec"><h2 class="h2">${titleCase(POSTS[type].title)}</h2><span>(${items.length})</span><button type="button" class="btn" data-post="${type}">Add post</button></div>
     <p class="cal-desc"><i></i><span>${POSTS[type].desc}</span></p>
     <div class="table-wrap"><table class="data cal-table">
       <thead><tr><th>Date</th><th>Type of post</th><th>Post</th><th>Text or video</th><th>${POSTS[type].who}</th><th>Status</th></tr></thead>
@@ -165,7 +166,7 @@ const postsHtml = (type, items) => `
 // The launches the view shows.
 const launchesHtml = (items) => `
   <section class="cal-posts launch">
-    <div class="plg-sec"><h2 class="h2">Product and feature launches</h2><span>(${items.length})</span><button type="button" class="btn" data-post="launch">Add launch</button></div>
+    <div class="plg-sec"><h2 class="h2">Product and Feature Launches</h2><span>(${items.length})</span><button type="button" class="btn" data-post="launch">Add launch</button></div>
     <p class="cal-desc"><i></i><span>New products, new versions of the ones we have, and new features.</span></p>
     <div class="table-wrap"><table class="data cal-table">
       <thead><tr><th>Date</th><th>Launch</th><th>Type of launch</th><th>What’s new</th><th>Owner</th><th>Status</th></tr></thead>
@@ -175,7 +176,7 @@ const launchesHtml = (items) => `
 // What opens when an item is clicked: its details, in groups. Rows without anything to say are left out.
 function detailsHtml(x) {
   const c = kindOf(x) === 'Case study' && CUSTOMERS.find((k) => k.company === x.company);
-  const group = (name, rows) => { const all = rows.filter(([, v]) => v); return all.length ? `<section><h3>${name}</h3><dl>${all.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>` : ''; };
+  const group = (name, rows) => { const all = rows.filter(([, v]) => v); return all.length ? `<section><h3>${titleCase(name)}</h3><dl>${all.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>` : ''; };
   return `<div class="cal-details">
     ${group(POSTS[x.type] ? 'The post' : x.type === 'launch' ? 'The launch' : 'The plan', [
       [POSTS[x.type] ? 'Type of post' : x.type === 'launch' ? 'Type of launch' : 'Type', kindOf(x)],
@@ -188,7 +189,7 @@ function detailsHtml(x) {
     ])}
     ${c ? group('The customer', [['Company', c.company], ['Industry', c.industry], ['Size', c.size], ['Uses Extend to', c.topGoal.goal.toLowerCase()], ['Plan', c.planName]]) : ''}
     ${kindOf(x) === 'Product demo' && x.product ? group('The demo', [['Product', x.product], ['What it shows', PRODUCTS[x.product]]]) : ''}
-    ${x.notes ? `<section><h3>${x.type === 'launch' ? 'What’s new' : 'Notes'}</h3><p>${esc(x.notes)}</p></section>` : ''}
+    ${x.notes ? `<section><h3>${x.type === 'launch' ? 'What’s New' : 'Notes'}</h3><p>${esc(x.notes)}</p></section>` : ''}
     ${x.type === 'launch' && x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">Read about it ↗</a>` : ''}
     ${x.fixed ? '<a href="#marketing-events">See it on Conferences &amp; Events</a>' : ''}</div>`;
 }
@@ -387,7 +388,7 @@ export function renderCalendar(el, { toast }) {
   }
   on('data-item', (id) => {
     const x = all.find((i) => i.id === id);
-    const { dlg, ready } = openDialog({ title: `${esc(x.title)}${POSTS[x.type] ? `, by ${x.type === 'koshal' ? 'Kushal' : esc(x.owner)}` : ''}`, who: `${TYPES[x.type]} · ${long(x.date)}`, body: detailsHtml(x), go: 'Change', onContinue: x.fixed ? null : () => edit(x, false) });
+    const { dlg, ready } = openDialog({ asIs: true, title: `${esc(x.title)}${POSTS[x.type] ? `, by ${x.type === 'koshal' ? 'Kushal' : esc(x.owner)}` : ''}`, who: `${TYPES[x.type]} · ${long(x.date)}`, body: detailsHtml(x), go: 'Change', onContinue: x.fixed ? null : () => edit(x, false) });
     if (x.fixed) return;
     ready(true);
     dlg.querySelector('[data-cancel]').textContent = 'Close';

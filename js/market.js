@@ -110,21 +110,21 @@ export function marketHtml() {
         ${stat('Best place to reach more', next[0].name, `${int(next[0].left)} companies left that we can reach, worth ${money(next[0].left * next[0].acv)} a year`)}
       </div>
 
-      <h3 class="h2 q-h">Market by industry</h3>
+      <h3 class="h2 q-h">Market by Industry</h3>
       <p class="section-desc">The ideal customer in each industry has over 50 people, its own engineers, and many documents to process. Many companies on our list are smaller, so ICP fit is how close they come on average, out of 100.</p>
       <div class="table-wrap"><table class="data">
         <thead><tr><th>Industry</th><th>Ideal customer (ICP)</th><th class="r">ICP fit</th><th class="r">Companies in the market</th><th class="r">We think we can reach</th><th class="r">Average ACV</th><th class="r">Total market (TAM)</th><th class="r">Reached so far</th><th class="r">Share of TAM reached</th><th class="wp-bar-col"><span class="sr">Chart</span></th></tr></thead>
         <tbody>${[...rows].sort((a, b) => b.tam - a.tam).map((r) => marketRow(r)).join('')}</tbody>
         <tfoot>${marketRow(all, true)}</tfoot></table></div>
 
-      <h3 class="h2 q-h">Engagement by industry</h3>
+      <h3 class="h2 q-h">Engagement by Industry</h3>
       <p class="section-desc">Where we get the most engagement and what type it is, in the last ${DAYS} days. The types are how many we got for every 10 companies on our list, so big and small industries compare fairly.</p>
       <div class="table-wrap"><table class="data">
         <thead><tr><th>Industry</th><th class="r">Companies engaging</th><th class="r">Share of our list</th>${TYPES.map(([, name]) => `<th class="r">${name}</th>`).join('')}<th class="r">All types</th><th>Stands out for</th></tr></thead>
         <tbody>${warmest.map((r) => `<tr><td><b>${r.name}</b></td><td class="r">${int(r.engaging)}</td><td class="r">${Math.round((r.engaging / r.listed) * 100)}%</td>${TYPES.map(([k]) => heat(r, k)).join('')}<td class="r"><b>${r.each.toFixed(1)}</b></td><td>${r.best[1]}</td></tr>`).join('')}</tbody>
         <tfoot><tr class="sh-total"><td><b>${all.name}</b></td><td class="r">${int(all.engaging)}</td><td class="r">${Math.round((all.engaging / all.listed) * 100)}%</td>${TYPES.map(([k]) => `<td class="r">${all.rate[k].toFixed(1)}</td>`).join('')}<td class="r"><b>${all.each.toFixed(1)}</b></td><td></td></tr></tfoot></table></div>
 
-      <h3 class="h2 q-h">Where we could reach more</h3>
+      <h3 class="h2 q-h">Where We Could Reach More</h3>
       <p class="section-desc">What to do next in each industry, the best places to add companies first.</p>
       <div class="table-wrap"><table class="data">
         <thead><tr><th>Industry</th><th>Next step</th><th class="r">Reached, of those we can</th><th class="r">Left to reach</th><th class="r">Worth a year</th><th>What to do</th></tr></thead>

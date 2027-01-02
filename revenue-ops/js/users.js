@@ -117,9 +117,9 @@ function cardHtml(c) {
             <div><dt>What they use it for</dt><dd><span class="co-tags">${c.goals.map((t) => `<span>${esc(t)}</span>`).join('')}</span></dd></div>
             <div><dt>Company size</dt><dd>${esc(c.size)}</dd></div>
           </dl>
-          <h3>Incoming users</h3>
+          <h3>Incoming Users</h3>
           ${c.incoming.length ? `<ul class="people">${c.incoming.map((p) => personHtml(p.title, p.count, p.starts)).join('')}</ul>` : '<p class="co-none">None added yet.</p>'}
-          ${c.users.length ? `<h3>Current users</h3>
+          ${c.users.length ? `<h3>Current Users</h3>
             <ul class="people">${c.users.map((p) => personHtml(p.title, p.count)).join('')}</ul>` : ''}
         </div>
 

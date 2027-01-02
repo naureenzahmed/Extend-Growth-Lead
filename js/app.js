@@ -92,7 +92,7 @@ const MARKETING = {
     icon: '<path d="M4 4h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 18 15h-7l-4.5 4v-4H4a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 4 4Z"/><path d="M7 9.5h8"/>',
   },
   ads: {
-    label: 'Ad Campaigns (for future use)', render: renderAds,
+    label: 'Ad Campaigns (For Future Use)', render: renderAds,
     icon: '<path d="M3 8.5v5h3.5L16 18V4L6.5 8.5Z"/><path d="M7 13.5 8.5 19M19 9v4"/>',
   },
   events: {
@@ -163,7 +163,7 @@ function renderHome(main) {
   main.innerHTML = `
         <div class="home-head">
           ${markIcon('home')}
-          <h1 class="home-title"><span class="hl">Uatu</span> version 2</h1>
+          <h1 class="home-title"><span class="hl">Uatu</span> Version 2</h1>
         </div>
         ${whyHtml('home')}
         ${assumptionsView()}`;
@@ -173,7 +173,7 @@ function renderHome(main) {
 function renderShell(root, page, view) {
   const section = SECTIONS.find((x) => x.key === page);
   const v = section ? section.pages[view] : { render: renderHome };
-  document.title = section ? `${v.label} · ${section.label}` : 'Uatu version 2';
+  document.title = section ? `${v.label} · ${section.label}` : 'Uatu Version 2';
   root.innerHTML = `
     <div class="shell">
       <aside class="side">

@@ -187,7 +187,7 @@ function makePanel(panel, inline = false) {
     const options = (id, list) => `<datalist id="${id}">${list.map((x) => `<option value="${x}"></option>`).join('')}</datalist>`;
     return `
       <header class="ci-head">
-        <div><h2 id="ci-title${on}">${inline ? 'Company profile' : esc(current.name)}</h2><p class="ci-intro" aria-live="polite"></p></div>
+        <div><h2 id="ci-title${on}">${inline ? 'Company Profile' : esc(current.name)}</h2><p class="ci-intro" aria-live="polite"></p></div>
         ${inline ? '' : '<button class="ci-close" type="button" aria-label="Close">×</button>'}
       </header>
 

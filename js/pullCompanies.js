@@ -1,3 +1,4 @@
+import { titleCase } from './titles.js';
 import { ACCOUNTS, AREAS, NO_CONTACT, SIZES, companyDomain, companyName } from './data.js';
 import { companyLink, PLACE_NAMES } from './companyPanel.js';
 import { FUNDED, SETUPS, VOLUME_NAMES, companies, profileOf } from './salesPivot.js';
@@ -110,7 +111,7 @@ function formHtml() {
   const check = (key, label) => `<label class="en-check"><input type="checkbox" name="${key}" ${ui[key] ? 'checked' : ''} /> ${label}</label>`;
   return `
       <div class="en-step">
-        <h3><span>1</span>Which companies</h3>
+        <h3><span>1</span>Which Companies</h3>
         <fieldset class="pl-set"><legend>Industry</legend>${chips('area', AREAS.map((a) => a.name))}</fieldset>
         <fieldset class="pl-set"><legend>Headcount</legend>${chips('size', SIZES)}</fieldset>
         <div class="pl-fields">
@@ -128,10 +129,10 @@ function formHtml() {
         </div>
       </div>
       <div class="en-step">
-        <h3><span>2</span>What to pull</h3>
+        <h3><span>2</span>What to Pull</h3>
         <p class="pl-note">Name, website, description, industry, headcount, and location always come with it.</p>
         <div class="en-groups">${[...new Set(KEYS.map((k) => DATA[k].group))].map((g) => `
-          <fieldset class="en-group"><legend>${g}</legend><span class="pl-gap"></span>
+          <fieldset class="en-group"><legend>${titleCase(g)}</legend><span class="pl-gap"></span>
             ${KEYS.filter((k) => DATA[k].group === g).map((k) => `<label class="en-item"><input type="checkbox" name="pull" value="${k}" ${ui.pull.includes(k) ? 'checked' : ''} /><span><b>${k === 'question' ? 'Ask a question about each company' : DATA[k].name}</b><small>${DATA[k].desc}</small></span><em>${plural(DATA[k].credits, 'credit', 'credits')}</em></label>`).join('')}
             ${g === 'AI research' ? `<input class="q-input en-ask" type="text" name="question" value="${esc(ui.question)}" aria-label="The question to ask about each company" ${ui.pull.includes('question') ? '' : 'hidden'} />` : ''}
           </fieldset>`).join('')}</div>
@@ -149,7 +150,7 @@ function resultsHtml() {
   const label = (k) => (k === 'question' ? esc(question) : DATA[k].name);
   return `
       <div class="pl-head">
-        <div><h3 class="h2">${co(rows.length)} pulled</h3><p>${plural(found, 'detail', 'details')} found, using ${plural(credits, 'credit', 'credits')} (sample data)</p></div>
+        <div><h3 class="h2">${titleCase(`${co(rows.length)} pulled`)}</h3><p>${plural(found, 'detail', 'details')} found, using ${plural(credits, 'credit', 'credits')} (sample data)</p></div>
         <div class="pl-do"><button type="button" class="link-btn" data-clear>Clear results</button><button type="button" class="btn" data-csv>Export CSV</button>
           <button type="button" class="btn dark" data-add ${n ? '' : 'disabled'}>Add ${n ? co(n) : ''} to target list</button></div>
       </div>
@@ -169,7 +170,7 @@ function resultsHtml() {
 export function renderPull(el, { toast, onAdd }) {
   el.innerHTML = `
     <section class="pl" aria-label="Pull companies">
-      <h3 class="h2" data-toc="Pull companies">Pull companies</h3>
+      <h3 class="h2" data-toc="Pull Companies">Pull Companies</h3>
       <p class="section-desc">Describe the companies you want and what to find out about each one. We look them up the way Clay does, and you choose which ones to keep.</p>
       <form class="pl-card">${formHtml()}</form>
       <div class="pl-results"></div>

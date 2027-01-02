@@ -1,3 +1,4 @@
+import { titleCase } from '../../js/titles.js';
 import { STATUSES } from '../../js/accountStatus.js';
 // Assumptions on the home page, with the software stack. Each entry is one box; add more to ASSUMPTIONS to grow the list.
 
@@ -127,10 +128,10 @@ function planHtml(plan) {
 }
 
 const box = (n, title, body) => `
-    <article class="as-box as-wide" data-toc="${title}">
+    <article class="as-box as-wide" data-toc="${titleCase(title)}">
       <header class="as-head">
         <span class="as-num">${n}</span>
-        <h3>${title}</h3>
+        <h3>${titleCase(title)}</h3>
       </header>
       ${body}
     </article>`;
@@ -139,7 +140,7 @@ const list = (items, cls = '') => `<ul class="as-stack ${cls}">${items.map(([nam
 // What is made up on this site, and what we assume about how we sell.
 const BASIS = [
   ['Numbers', 'These numbers are hypothetical.'],
-  ['Customers', 'The named customers are real companies from extend.ai. Their revenue, usage, and deals are all made up.'],
+  ['Customers', 'Some of the named customers are real, and some are not. Their revenue, usage, and deals are all made up.'],
   ['Prospects and users', 'All prospects and users are anonymized.'],
   ['Team', 'Team names and roles are real. Their numbers, hours, accounts, and responsibilities are made up and based on job titles.'],
   ['Outbound', 'Our current outbound strategy is mass outbound.'],
@@ -147,13 +148,13 @@ const BASIS = [
 const basisBox = (n) => box(n, 'What the revenue numbers are based on', list(BASIS));
 
 const pricingBox = (n) => box(n, 'Pricing model', `
-      <p class="as-lead">There are three plans, and all of them charge for credits. Pay As You Go is the public price on extend.ai. Growth and Enterprise have custom prices, with a maximum discount of ${PRICING.growth.most}% on Growth and ${PRICING.enterprise.most}% on Enterprise, and both have a minimum commitment to meet within 12 months.</p>
+      <p class="as-lead">There are three plans, and all of them charge for credits. Pay As You Go is the public price on Extend.ai. Growth and Enterprise have custom prices, with a maximum discount of ${PRICING.growth.most}% on Growth and ${PRICING.enterprise.most}% on Enterprise, and both have a minimum commitment to meet within 12 months.</p>
       <p class="as-lead">One workspace is one document workflow. We assume an average one uses ${CREDITS_PER_WORKSPACE.toLocaleString('en-US')} credits a month, and leave out the free credits.</p>
       <div class="as-plans">${PLANS.map(planHtml).join('')}</div>`);
 
 const stackBox = (n) => box(n, 'Software stack', `
       <p class="as-lead">Click a tool to see who owns the account and ask for access.</p>
-      <div class="as-types">${Object.entries(STACK).map(([type, tools]) => `<section><h4>${type}</h4><ul class="as-stack">${tools.map(([name, what]) => `<li><button type="button" data-tool="${name}" aria-haspopup="dialog"><b>${name}</b>${what}</button></li>`).join('')}</ul></section>`).join('')}</div>`);
+      <div class="as-types">${Object.entries(STACK).map(([type, tools]) => `<section><h4>${titleCase(type)}</h4><ul class="as-stack">${tools.map(([name, what]) => `<li><button type="button" data-tool="${name}" aria-haspopup="dialog"><b>${name}</b>${what}</button></li>`).join('')}</ul></section>`).join('')}</div>`);
 
 const salesBox = (n) => box(n, 'Our sales process', `
       <ol class="as-stack as-steps">${STATUSES.map((s) => `<li><b>${s}</b>${STAGE_MEANS[s]}</li>`).join('')}</ol>

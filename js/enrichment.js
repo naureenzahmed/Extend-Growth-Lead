@@ -61,7 +61,7 @@ export function renderEnrichment(el, { search, toast }) {
     ${whyHtml('enrichment')}
     ${section('enrichment', 'Enrichment')}
     ${section('sequencing', 'Sequencing')}
-    ${section('fixes', 'Company data to fix')}`;
+    ${section('fixes', 'Company Data to Fix')}`;
   const body = (key) => el.querySelector(`[data-sec="${key}"] .sec-body`);
   body('enrichment').innerHTML = '<div data-part="pull"></div><div data-part="gaps"></div>';
   const [pull, gaps] = body('enrichment').children;
@@ -82,7 +82,7 @@ function drawEnrichment(el, { search, toast }) {
   const rows = rowsFor(ui.tab, mem, search);
 
   el.innerHTML = `
-    <h3 class="h2 pl-gaps" data-toc="Fill in what is missing">Fill in what is missing</h3>
+    <h3 class="h2 pl-gaps" data-toc="Fill In What Is Missing">Fill In What Is Missing</h3>
     <div class="stat-row three" role="tablist" aria-label="What is missing">
       ${Object.entries(TABS).map(([k, t]) => `
         <button class="stat stat-tab ${k === ui.tab ? 'on' : ''}" type="button" role="tab" aria-selected="${k === ui.tab}" data-tab="${k}">

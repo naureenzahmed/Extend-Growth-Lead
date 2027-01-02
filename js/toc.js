@@ -1,4 +1,4 @@
-// The table of contents at the top right of every page, inside the "Why this is built" section.
+// The table of contents at the top right of every page, inside the "Why This Is Built" section.
 // It is built from the section titles (h2) on the page, so it never needs updating by hand. Put
 // data-toc="Name" on anything else that should be listed; the titles inside it are then left out.
 

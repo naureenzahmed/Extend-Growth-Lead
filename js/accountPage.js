@@ -1,3 +1,4 @@
+import { titleCase } from './titles.js';
 import { save } from './store.js';
 import { openDialog } from './queueDialogs.js';
 
@@ -23,7 +24,7 @@ export function remember(mem, what, name, value) {
 }
 export const notesOf = (mem, name) => (mem.plg?.notes?.[name] || []).map((n) => ({ date: new Date(n.at), text: esc(n.text) }));
 
-export const head = (title, note = '', button = '') => `<div class="plg-sec"><h2 class="h2">${title}</h2>${note !== '' ? `<span>(${note})</span>` : ''}${button}</div>`;
+export const head = (title, note = '', button = '') => `<div class="plg-sec"><h2 class="h2">${titleCase(title)}</h2>${note !== '' ? `<span>(${note})</span>` : ''}${button}</div>`;
 export const list = (items, none) => `<div class="plg-list">${items.join('') || `<p class="plg-item plg-sub">${none}</p>`}</div>`;
 
 export const actionsBar = (back) => `

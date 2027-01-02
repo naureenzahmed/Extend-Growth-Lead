@@ -94,7 +94,7 @@ function bodyHtml() {
 export function userTypesView() {
   return `
     <section class="card ut" aria-labelledby="ut-title">
-      <h2 id="ut-title">Who uses our product the most</h2>
+      <h2 id="ut-title">Who Uses Our Product the Most</h2>
       <p class="sub">Our current users, ranked from the most time spent in our product to the least</p>
       <div class="ut-body">${bodyHtml()}</div>
       <p class="note">Sample data. These are the ${USERS.length.toLocaleString('en-US')} current users at the ${CUSTOMERS.length} customers on Forecasting &amp; Client Management. Each user is counted once, under the goal of the workspace they use the most.</p>

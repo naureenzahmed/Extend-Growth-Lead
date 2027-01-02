@@ -1,3 +1,4 @@
+import { titleCase } from './titles.js';
 import { TODAY, isoDate } from './data.js';
 import { GTM_LEADS, ACCOUNT_OWNERS, aeOf } from './team.js';
 import { daysBack } from './deals.js';
@@ -120,7 +121,7 @@ function openTest(t, focus) {
   const options = (list, on, label = (x) => x) => list.map((x) => `<option value="${esc(x)}" ${x === on ? 'selected' : ''}>${esc(label(x))}</option>`).join('');
   const owners = v.owner && !ACCOUNT_OWNERS.includes(v.owner) ? [v.owner, ...ACCOUNT_OWNERS] : ACCOUNT_OWNERS;
   const pair = (key, title, p) => `
-    <fieldset><legend>${title}</legend>
+    <fieldset><legend>${titleCase(title)}</legend>
       <label>Companies<input class="q-input" type="number" min="0" step="1" name="${key}N" value="${p[0]}" /></label>
       <label>Moved to the next stage<input class="q-input" type="number" min="0" step="1" name="${key}X" value="${p[1]}" /></label></fieldset>`;
   const dlg = document.createElement('dialog');
@@ -128,7 +129,7 @@ function openTest(t, focus) {
   dlg.setAttribute('aria-labelledby', 'tl-title');
   dlg.innerHTML = `
     <form method="dialog" class="tl-form">
-      <div class="q-head"><h2 id="tl-title">${t ? 'Edit the test' : 'Add a test'}</h2><button class="q-close" type="button" aria-label="Close">×</button></div>
+      <div class="q-head"><h2 id="tl-title">${t ? 'Edit the Test' : 'Add a Test'}</h2><button class="q-close" type="button" aria-label="Close">×</button></div>
       <label>What we are testing<input class="q-input" name="name" required maxlength="140" value="${esc(v.name)}" /></label>
       <div class="tl-two">
         <label>To move more deals from<select class="select small-sq" name="stage">${options(FROM, v.stage, step)}</select></label>

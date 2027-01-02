@@ -1,4 +1,5 @@
 // The pop-up box used by the Customers table. Pass HTML; text from data must already be escaped.
+import { titleCase } from '../../js/titles.js';
 export function openPopup({ title, sub, body, note }) {
   const dlg = document.createElement('dialog');
   dlg.className = 'us-dialog';
@@ -6,7 +7,7 @@ export function openPopup({ title, sub, body, note }) {
   dlg.innerHTML = `
     <div class="us-head">
       <div>
-        <h2 id="us-title">${title}</h2>
+        <h2 id="us-title">${titleCase(title)}</h2>
         <p class="sub">${sub}</p>
       </div>
       <button class="us-close" type="button" aria-label="Close">×</button>

@@ -77,7 +77,7 @@ export function leadStepsView(leads, mem) {
     ${signalTable(all, INTERACTIONS, 'What they did before they became an MQL', 'Only website visits, searches, or our own outreach', 'SQL', 'Moved on to SQL')}
     <p class="mx-foot" style="max-width:900px">Sample data, for every company on record. A company can have more than one kind of interaction, so the rows add up to more than the total.</p>
 
-    <h2 class="h2 q-h">Buying signals</h2>
+    <h2 class="h2 q-h">Buying Signals</h2>
     <p class="section-desc">What companies did that shows they may be ready to buy, and how many of them booked a first meeting and demo.</p>
     ${signalTable(all, BUYING, 'What they did', 'No sign yet that they want to buy', MEETING, 'Booked a first meeting')}
     <p class="mx-foot" style="max-width:900px">Sample data, for the same ${int(mql.reached)} companies as Marketing signals. A company can show more than one buying signal, so the rows add up to more than the total.</p>`;

@@ -42,7 +42,7 @@ const POLICIES = [
 const midnight = () => new Date().setHours(0, 0, 0, 0);
 const CHECKS = [
   { key: 'stale', short: 'No recent activity', what: `Nothing has happened for ${STALE_DAYS} days or more. The rep contacts them today, or closes the deal.`, broken: (d) => d.stale >= STALE_DAYS },
-  { key: 'over', short: 'Over the stage target', what: 'The deal has been at its stage longer than the target in Time at each stage, which also says what to do about it.', broken: (d) => d.days > GATES[d.status][0] },
+  { key: 'over', short: 'Over the stage target', what: 'The deal has been at its stage longer than the target in Time at Each Stage, which also says what to do about it.', broken: (d) => d.days > GATES[d.status][0] },
   { key: 'late', short: 'Past close date', what: 'The close date has passed. The rep sets a new one and writes down why it moved.', broken: (d) => d.close < midnight() },
   { key: 'dm', short: 'No decision maker', what: 'We have had the first meeting and still do not know who decides. The rep finds out before we discuss the price.', broken: (d) => STATUSES.indexOf(d.status) >= STATUSES.indexOf(MEETING) && noDecisionMaker(d.account) },
 ];
@@ -145,7 +145,7 @@ function checksHtml(deals, everyone) {
   const picked = CHECKS.find((p) => p.key === ui.check);
   const list = deals.filter(picked.broken).sort((a, b) => b.acv - a.acv);
   return `
-    <h3 class="h2 q-h">By rep</h3>
+    <h3 class="h2 q-h">By Rep</h3>
     <p class="section-desc">How many of each rep’s open deals have nothing to fix, and what to go over at their next one-on-one.</p>
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Rep</th><th class="r">Open deals</th><th class="r">Nothing to fix</th>${CHECKS.map((p) => `<th class="r">${p.short}</th>`).join('')}</tr></thead>
@@ -154,7 +154,7 @@ function checksHtml(deals, everyone) {
         return `<tr><td>${rep}</td><td class="r">${own.length}</td><td class="r"><b>${share(own)}</b></td>${CHECKS.map((p) => `<td class="r">${own.filter(p.broken).length}</td>`).join('')}</tr>`;
       }).join('')}
       ${ui.rep ? '' : `<tr class="pr-total"><td><b>Total</b></td><td class="r">${everyone.length}</td><td class="r"><b>${share(everyone)}</b></td>${CHECKS.map((p) => `<td class="r">${everyone.filter(p.broken).length}</td>`).join('')}</tr>`}</tbody></table></div>
-    <h3 class="h2 q-h">Deals to fix</h3>
+    <h3 class="h2 q-h">Deals to Fix</h3>
     <div class="seg small pr-seg" role="group" aria-label="What to fix">${CHECKS.map((p) => `<button type="button" data-check="${p.key}" class="${p.key === ui.check ? 'on' : ''}" aria-pressed="${p.key === ui.check}">${p.short} (${deals.filter(p.broken).length})</button>`).join('')}</div>
     <p class="section-desc">${picked.what}</p>
     <div class="table-wrap"><table class="data">
@@ -188,7 +188,7 @@ function flowHtml(kind, deals, mem) {
         <tr><td><b>${i + 1}. ${s.name}</b></td><td class="pr-text">${s.who}</td><td class="pr-text">${s.what}${s.link ? `<br /><a href="${s.link[0]}">${s.link[1]}</a>` : ''}</td><td class="r">${s.days ? plural(s.days, 'day') : 'Same day'}</td>
           <td class="r">${at[i].length}</td><td class="r">${at[i].length ? plural(Math.round(sum(at[i], (r) => r.days) / at[i].length), 'day') : NONE}</td><td class="r">${late ? `<span class="chip bad tiny">${late}</span>` : '0'}</td></tr>`; }).join('')}
       </tbody></table></div>
-    <h3 class="h2 q-h">Where each deal is</h3>
+    <h3 class="h2 q-h">Where Each Deal Is</h3>
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Company</th><th>Owner</th><th>Stage</th><th class="r">First-year value</th><th>Now at</th><th class="r">Days at this step</th><th>Status</th><th>Next</th></tr></thead>
       <tbody>${rows.map(({ d, at: i, days }) => { const s = steps[i], late = s && days > s.days; return `
@@ -209,24 +209,24 @@ export function renderProcess(el, { search, toast }) {
     <div class="pr-reps"><div class="seg small" role="group" aria-label="Rep">${['', ...ACCOUNT_OWNERS].map((x) => `<button type="button" data-rep="${x}" class="${x === ui.rep ? 'on' : ''}" aria-pressed="${x === ui.rep}">${x || 'Everyone'}</button>`).join('')}</div>
       <p class="section-desc">The rep applies to the deals on this page. The policies, targets, and usual times are the same for the whole team.</p></div>
 
-    <h2 class="h2">Time at each stage</h2>
+    <h2 class="h2">Time at Each Stage</h2>
     <p class="section-desc">How long deals wait at each stage compared to the target, and what to do where they stall.</p>
     ${gatesHtml(deals, mem)}
 
-    <h2 class="h2 q-h">Sales policies</h2>
+    <h2 class="h2 q-h">Sales Policies</h2>
     <p class="section-desc">The rules every deal follows, who answers for each one, and what happens when it is missed.</p>
     ${policiesHtml()}
 
-    <h2 class="h2 q-h">Deals to check</h2>
+    <h2 class="h2 q-h">Deals to Check</h2>
     <p class="section-desc">The open deals that need attention, by rep and by what is wrong.</p>
     ${checksHtml(deals, everyone)}
 
-    <h2 class="h2 q-h">Quote to close</h2>
+    <h2 class="h2 q-h">Quote to Close</h2>
     <p class="section-desc">Every step from the quote to booking onboarding, for the deals at Pricing discussions and negotiations, Commitment to purchase, or Closed won deal.</p>
     ${flowHtml('quote', [...deals, ...signed], mem)}
     <p class="mx-foot">Sample data, until you pick a step. Your changes are saved in this browser only. The minimum commitment is ${['growth', 'enterprise'].map((k) => `${commitmentOf(k)} on ${PLAN_NAMES[k]}`).join(', and ')}.</p>
 
-    <h2 class="h2 q-h">Enterprise process</h2>
+    <h2 class="h2 q-h">Enterprise Process</h2>
     <p class="section-desc">The extra steps a large company needs before it can sign, on top of the ones in Quote to close. To stay within the stage targets, start the security review while we prove the accuracy.</p>
     ${flowHtml('enterprise', deals, mem)}
     <p class="mx-foot">Sample data, until you pick a step. These are the open deals with companies of 201 or more people that we expect on Enterprise, from First meeting and demo booked on. Small companies that come through a partner are on the partner’s contract, so they skip these steps.</p>`;

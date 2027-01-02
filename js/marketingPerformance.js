@@ -1,3 +1,4 @@
+import { titleCase } from './titles.js';
 import { targetNow } from './gtmPlan.js';
 import { dropdown, wireDropdowns } from './dropdown.js';
 import { whyHtml } from './why.js';
@@ -94,12 +95,12 @@ function count(el, from, to) {
   running.set(el, requestAnimationFrame(step));
 }
 
-const section = (n, title, side) => `<div class="mp-sec"><span aria-hidden="true">${n}</span><h2 class="h2">${title}</h2><div>${side}</div></div>`;
+const section = (n, title, side) => `<div class="mp-sec"><span aria-hidden="true">${n}</span><h2 class="h2">${titleCase(title)}</h2><div>${side}</div></div>`;
 const goalHtml = (g, i, elapsed) => {
   const share = (g.now / g.goal) * 100;
   return `
     <article class="mp-card">
-      <header><h3>${g.name}</h3><span>${g.target}</span></header>
+      <header><h3>${titleCase(g.name)}</h3><span>${g.target}</span></header>
       <p class="mp-big">${num(`goal${i}`, g.now, g.unit)}</p>
       <p class="mp-share">${share.toFixed(1)}% attained${g.more}</p>
       <div class="mp-track" role="img" aria-label="${share.toFixed(1)}% of the goal, with ${elapsed}% of the quarter gone"><i class="mp-grow" style="width:${Math.min(100, share)}%"></i><b style="left:${elapsed}%"></b></div>
@@ -112,7 +113,7 @@ const goalSteps = (g, steps) => {
   const top = Math.max(1, g.goal, ...steps.map((s) => s[g.key]));
   const quarters = [...new Set(steps.map((s) => s.quarter))].map((name) => steps.filter((s) => s.quarter === name));
   return `
-    <article class="mp-card"><header><h3>${g.name}</h3><span>Past ${steps.length} months \u00b7 total since each quarter started</span></header>
+    <article class="mp-card"><header><h3>${titleCase(g.name)}</h3><span>Past ${steps.length} months \u00b7 total since each quarter started</span></header>
       <div class="mp-quarters">${quarters.map((months) => `
         <div class="mp-quarter" style="flex:${months.length}">
           <div class="mp-cols">${months[0].now ? `<div class="mp-goal" style="bottom:${(g.goal / top) * 100}%"><span>${months[0].quarter} goal ${g.unit}${g.unit ? `${g.goal / 1e6}M` : g.goal}</span></div>` : ''}${months.map((s) => `
@@ -140,7 +141,7 @@ function funnelYear(lists) {
 }
 const swatch = (k) => `<i class="mp-swatch" style="background:${COLORS[k]}"></i>`;
 const yearHtml = (year) => `
-    <article class="mp-card mp-year" data-toc="Funnel over the past 12 months"><header><h3>Funnel over the past 12 months</h3><span>By month \u00b7 point at a line to see its numbers</span></header>
+    <article class="mp-card mp-year" data-toc="Funnel over the Past 12 Months"><header><h3>Funnel over the Past 12 Months</h3><span>By month \u00b7 point at a line to see its numbers</span></header>
       <div class="mp-plot"><div></div><div class="mp-tip" role="status" hidden></div></div>
       <div class="mp-legend" role="group" aria-label="Show one line">${KEYS.map((k) => `<button type="button" data-line="${k}">${swatch(k)}${FUNNEL[k].name}</button>`).join('')}</div>
       <p class="mp-note">Each line up the side is 10 times the one below it, so small and large numbers fit on one chart.</p>
@@ -219,12 +220,12 @@ function drawYear(card, year) {
 const stat = (key, list, all, note, asOf) => {
   const month = monthAt(0), g = growth(all, month);
   return `
-    <article class="mp-card"><header><h3>${FUNNEL[key].name}</h3><span>${asOf}</span></header>
+    <article class="mp-card"><header><h3>${titleCase(FUNNEL[key].name)}</h3><span>${asOf}</span></header>
       <p class="mp-big">${num(key, list.length)}</p>
       <p class="mp-change ${tone(g)}"><b>${growthText(g)}</b> ${month.name}${month.soFar ? ' so far' : ''} vs ${month.soFar ? 'the same days of ' : ''}${month.last}</p>
       <p class="mp-note">${note}</p></article>`;
 };
-const rate = (title, a, b, text) => `<article class="mp-card mp-rate"><h3>${title}</h3><p class="mp-big">${ratio(a, b)}</p><p class="mp-note">${text}</p></article>`;
+const rate = (title, a, b, text) => `<article class="mp-card mp-rate"><h3>${titleCase(title)}</h3><p class="mp-big">${ratio(a, b)}</p><p class="mp-note">${text}</p></article>`;
 const change = (n) => `<td class="${tone(n)}">${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}</td>`;
 // A number that opens the companies behind it.
 const opens = (kind, name, n) => (n ? `<button type="button" class="mp-open" data-list="${kind}|${name}" aria-haspopup="dialog" aria-label="${n} ${kind === 'signups' ? 'signups' : 'inbound demos'}, ${name}: see the accounts">${n}</button>` : '0');
@@ -276,8 +277,8 @@ export function renderMarketingPerformance(el, { toast, from }) {
         ${rate('Signups to customers', p.customers.length, p.signups.length, `${int(p.customers.length)} new ${p.customers.length === 1 ? 'customer' : 'customers'} for ${int(p.signups.length)} signups`)}
       </div>
 
-      <article class="mp-card" data-toc="How did you hear about us?">
-        <header><h3>How did you hear about us?</h3><span>Self-attributed · quarter to date · click a number to see the accounts</span></header>
+      <article class="mp-card" data-toc="How Did You Hear About Us?">
+        <header><h3>How Did You Hear About Us?</h3><span>Self-attributed · quarter to date · click a number to see the accounts</span></header>
         <div class="mp-scroll"><table>
           <thead><tr><th scope="col">Source</th><th scope="col" colspan="2">Signups</th><th scope="col">vs prior week</th><th scope="col">Inbound demos</th></tr></thead>
           <tbody>${sources.map(({ name, signups, demos, diff }) => `

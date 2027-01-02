@@ -50,7 +50,7 @@ export function allWorkspacesView() {
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>All workspaces</h2>
+          <h2>All Workspaces</h2>
           <p class="sub">Every workspace our customers have open today</p>
         </div>
       </div>
@@ -63,7 +63,7 @@ export function stagesView() {
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>Workspaces by stage</h2>
+          <h2>Workspaces by Stage</h2>
           <p class="sub">The number of workspaces and what they bring in each month at every stage, from setup to results. Pick a stage to see its workspaces in the spreadsheet at the bottom of the page.</p>
         </div>
       </div>

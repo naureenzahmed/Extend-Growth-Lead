@@ -1,4 +1,4 @@
-// The black "Why this is built" section under every page's title. Edit the wording here.
+// The black "Why This Is Built" section under every page's title. Edit the wording here.
 // The table of contents beside it is filled in by js/toc.js.
 
 // Written to be read at a glance. goal is the one thing the page is for. Each point is what the page
@@ -6,23 +6,22 @@
 const WHY = {
   // Home
   home: {
-    label: 'Built on top of:',
+    label: 'Built on Top of:',
     goal: '<a href="https://x.com/bolau_/status/2120917378540138707" target="_blank" rel="noopener">Uatu Version 2, based on what’s publicly available on X</a>',
-    note: 'Every page has a “Why this is built” section, explaining the thought process behind the page.',
+    note: 'Every page has a “Why This Is Built” section, explaining the thought process behind the page.',
   },
 
   // Sales Operations
   mission: {
-    goal: 'Know where every deal stands, and keep it moving.',
+    goal: 'Have a full picture view of pipeline, sales, and the stages of the deals.',
     points: [
-      ['New business, expansions, and renewals', 'No deal is forgotten'],
-      ['A view of the pipeline and what to expect this quarter', 'We know if we are on track'],
-      ['Deals that are at risk, stale, or past their close date', 'The right deals get a follow-up'],
-      ['Each company’s lead profile, with email and LinkedIn sequences', 'We reach out without leaving the deal'],
-      ['Filters by pipeline status, owner, stage, contract type, and more', 'Each person sees what is theirs'],
-      ['Every company, from no outreach to closed or lost', 'We know who to call next'],
-      ['The open deals most ready to buy, ranked', 'We work on the right deals first'],
-      ['A weekly review, with a slide for the Monday meeting', 'The team decides what to do next'],
+      ['Understand the key metrics', 'We know where the pipeline stands'],
+      ['A weekly review of the metrics, and how we stand compared to the year', 'We know if we are on track'],
+      ['Understand what changed this week, and what each person in GTM is doing', 'We know who needs support'],
+      ['Flag the deals that are stuck or have gone quiet', 'The right deals get a follow-up'],
+      ['Understand better the deals that have new buying signals', 'We reach out while they are deciding'],
+      ['See how much revenue is projected at each stage', 'We know what to expect'],
+      ['Account Analytics, to the same standard as what is currently in Extend, plus filters and broad analytics', 'We understand it more granularly'],
     ],
   },
   plg: {
@@ -36,17 +35,14 @@ const WHY = {
     ],
   },
   timing: {
-    goal: 'What we’re working on right now to close as soon as possible, and monitoring account activity.',
+    goal: 'Understand which accounts to reach out to right now, and where they are in the different stages.',
     points: [
-      ['A Slack ping to the account owner and the team as soon as a lead interacts with us', 'We reach out while interest is still strong'],
-      ['Spikes and drops in usage', 'We reach out while it still matters'],
-      ['Several people at a company using Extend, or a team creating an evaluation set', 'We spot serious interest early'],
-      ['Companies creating an API key', 'We reach the most ready buyers first'],
-      ['Companies hiring for document AI roles', 'We know who has the need and the budget'],
-      ['Accounts coming back after weeks of inactivity', 'We get a second chance at the deal'],
-      ['Buying signals, including what engineers do before they buy', 'We contact the companies closest to buying first'],
-      ['SLAs: a time limit for each signal, and what happens if we miss it', 'No lead waits for a reply'],
-      ['Filters by signal, by owner and by how recent the interaction was', 'A short list for each rep'],
+      ['Most Ready to Buy: the accounts that changed very recently and need to be addressed', 'We reach out to them first'],
+      ['Who to Contact: the same timing engine as described in the article, with changes in usage, the people at each company using Extend, what they are creating, and how they interact with our tools', 'We know why to reach out, and when'],
+      ['The sales, the targets, and the accounts we need to nurture', 'They convert better, and their interest in Extend grows'],
+      ['SLAs by rep: how many of their companies have signals, if they are on time, and which responses or signals are still waiting', 'Each rep knows what to address'],
+      ['The accounts that are late right now', 'They get an urgent response'],
+      ['Buying Signals: what each signal means', 'We are all on the same page'],
     ],
   },
   company: {
@@ -246,7 +242,7 @@ const WHY = {
 
 // base is the page's address, for pages that are not in the menu.
 export function whyHtml(page, base = '') {
-  const { goal, points = [], note, label = 'Why this is built:' } = WHY[page];
+  const { goal, points = [], note, label = 'Why This Is Built:' } = WHY[page];
   return `
     <section class="why" aria-labelledby="why-title">
       <div class="why-text">
@@ -255,6 +251,6 @@ export function whyHtml(page, base = '') {
         ${points.length ? `<ul class="why-points">${points.map(([what, outcome]) => `<li><span>${what}</span> <b>${outcome}</b></li>`).join('')}</ul>` : ''}
         ${note ? `<p class="why-note">${note}</p>` : ''}
       </div>
-      <nav class="toc" ${base ? `data-base="${base}"` : ''} aria-labelledby="toc-title" hidden><h2 id="toc-title">Table of contents</h2><ul></ul></nav>
+      <nav class="toc" ${base ? `data-base="${base}"` : ''} aria-labelledby="toc-title" hidden><h2 id="toc-title">Table of Contents</h2><ul></ul></nav>
     </section>`;
 }

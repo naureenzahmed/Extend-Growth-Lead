@@ -4,6 +4,7 @@
 // SAMPLE DATA: both sides are made up. The workspaces are the ones in the spreadsheet, and the companies are
 // the ones in the Analysis Table in Sales Operations.
 
+import { titleCase } from '../../js/titles.js';
 import { RECORDS, GOALS } from './workspaces-data.js';
 import { companies } from '../../js/salesPivot.js';
 
@@ -45,7 +46,7 @@ function summaryHtml(rows) {
   const low = below[0];
   const box = (title, list, cls) => `
       <div class="ct-box">
-        <h3>${title} <span class="ct-n">${list.length} of ${rows.length} goals</span></h3>
+        <h3>${titleCase(title)} <span class="ct-n">${list.length} of ${rows.length} goals</span></h3>
         <ul>${list.map((g) => `<li><span>${g.name}</span><b class="${cls}">${g.points < 0 ? '−' : '+'}${points(g.points)}</b></li>`).join('') || '<li>None</li>'}</ul>
       </div>`;
   return `
@@ -53,7 +54,7 @@ function summaryHtml(rows) {
       ${box('More common with our customers', above, 'up')}
       ${box('More common with prospects', below, 'down')}
       ${low ? `<div class="ct-box ct-most">
-        <h3>Our biggest gap</h3>
+        <h3>Our Biggest Gap</h3>
         <p class="ct-name">${low.name}</p>
         <p class="ct-gap">${points(low.points)} below</p>
         <p>${pct(low.market)} of the companies on our target list would use us for this, but it is only ${pct(low.ours)} of our workspaces.</p>
@@ -68,7 +69,7 @@ function boxHtml(g, widest, total) {
   const under = g.points < 0;
   return `
     <article class="ind-box ws-type">
-      <div class="ind-top"><h3>${g.name}</h3></div>
+      <div class="ind-top"><h3>${titleCase(g.name)}</h3></div>
       <p class="ct-desc">${DESC[g.name]}</p>
       <dl class="ind-stats">
         <div><dt>Open workspaces</dt><dd>${num(g.count)}</dd></div>
@@ -81,7 +82,7 @@ function boxHtml(g, widest, total) {
       </div>
       <p class="ind-foot">${share}% of monthly revenue</p>
       <div class="ct-market">
-        <div class="ct-market-head"><h4>Compared with prospects</h4><span class="ct-tag${under ? ' under' : ''}">${points(g.points)} ${under ? 'below' : 'above'}</span></div>
+        <div class="ct-market-head"><h4>Compared with Prospects</h4><span class="ct-tag${under ? ' under' : ''}">${points(g.points)} ${under ? 'below' : 'above'}</span></div>
         ${bar('Share of our workspaces', g.ours, 'ours')}
         ${bar('Share of prospects', g.market, 'mkt')}
         <p class="ct-from">${num(g.wanted)} companies on our target list would mainly use us for this.</p>
@@ -97,7 +98,7 @@ export function goalsView() {
     <section class="card">
       <div class="card-head">
         <div>
-          <h2>Workspace goals</h2>
+          <h2>Workspace Goals</h2>
           <p class="sub">What our customers use their workspaces for, compared to what the companies on our target list would use one for, with the most revenue first</p>
         </div>
       </div>

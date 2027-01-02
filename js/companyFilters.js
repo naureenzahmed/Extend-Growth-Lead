@@ -64,7 +64,7 @@ export const weighing = {
     const top = [...list].sort((a, b) => b.match - a.match || b.points - a.points).slice(0, 10);
     return `
       <div class="pv-best">
-        <h3>Best matches</h3>
+        <h3>Best Matches</h3>
         <p class="pv-hint">The ${top.length === 1 ? 'company' : `${top.length} companies`} with the highest match score. When scores are the same, the one with more points comes first.</p>
         <div class="table-wrap"><table class="data">
           <thead><tr><th>Company</th><th class="r">Match score</th><th>Fits</th><th>Doesn’t fit</th></tr></thead>

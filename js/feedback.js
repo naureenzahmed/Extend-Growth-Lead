@@ -1,3 +1,4 @@
+import { titleCase } from './titles.js';
 import { SIGNUPS } from './plgData.js';
 import { dealAccounts, everyAccount, timingAccounts } from '../revenue-ops/js/timing-data.js';
 import { DAY, dateOf, day, esc, head, list } from './accountPage.js';
@@ -114,7 +115,7 @@ function renderForm(type, el, { toast }) {
       ${whyHtml(f.key)}
       <div class="fb-cols">
         <form class="plg-detail fb-form" novalidate>
-          <h2 class="h2">${f.button}</h2>
+          <h2 class="h2">${titleCase(f.button)}</h2>
           <label class="q-field">Company<input class="q-input" name="company" list="fb-companies" autocomplete="off" placeholder="Start typing a name" value="${esc(draft.company)}" /></label>
           <datalist id="fb-companies">${[...pages.keys()].sort().map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>
           <label class="q-field">${f.text}<input class="q-input" name="text" maxlength="120" autocomplete="off" placeholder="${f.hint}" value="${esc(draft.text)}" /></label>
@@ -123,7 +124,7 @@ function renderForm(type, el, { toast }) {
           <p class="fb-error" role="alert" hidden></p>
           <button class="btn dark" type="submit">${f.button}</button>
         </form>
-        <section class="plg-detail"><h2 class="h2">${f.top}</h2>
+        <section class="plg-detail"><h2 class="h2">${titleCase(f.top)}</h2>
           <ol class="fb-top">${top.map(([text, n]) => `<li><span>${esc(text)}</span><b>${n} ${n === 1 ? 'company' : 'companies'}</b><i style="width:${(n / top[0][1]) * 100}%"></i></li>`).join('')}</ol>
         </section>
       </div>

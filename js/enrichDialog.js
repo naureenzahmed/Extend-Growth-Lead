@@ -1,3 +1,4 @@
+import { titleCase } from './titles.js';
 import { committee } from './data.js';
 import { rng } from './rng.js';
 import { openDialog } from './queueDialogs.js';
@@ -74,7 +75,7 @@ export function openEnrich(scopes, onDone) {
     go: 'Add to HubSpot',
     body: `
       <div class="en-step">
-        <h3><span>1</span>Accounts to enrich</h3>
+        <h3><span>1</span>Accounts to Enrich</h3>
         <div class="en-scopes">${scopes.map((s) => `
           <label class="q-option"><input type="radio" name="scope" value="${s.key}" ${s === scope ? 'checked' : ''} ${s.accounts.length ? '' : 'disabled'} />
             <span><b>${s.label}</b><small>${plural(s.accounts.length, 'account')} · ${plural(s.accounts.reduce((n, a) => n + a.people.length, 0), 'person', 'people')}</small></span></label>`).join('')}
@@ -83,12 +84,12 @@ export function openEnrich(scopes, onDone) {
 
       <div class="en-step">
         <div class="en-step-head">
-          <h3><span>2</span>What to find</h3>
+          <h3><span>2</span>What to Find</h3>
           <input class="q-input en-search" type="search" placeholder="Search enrichments" aria-label="Search enrichments" />
         </div>
         <div class="en-groups">${GROUPS.map((g) => `
           <fieldset class="en-group" data-group="${g.name}">
-            <legend>${g.name}</legend>
+            <legend>${titleCase(g.name)}</legend>
             <button class="link-btn en-all" type="button" data-all="${g.name}">Select all</button>
             ${g.items.map(item).join('')}
           </fieldset>`).join('')}

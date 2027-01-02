@@ -64,7 +64,7 @@ function live(wrap, svg, tipHtml) {
 /* ---------- Revenue: one line per plan ---------- */
 export const planLinesHtml = `
       <div class="pg-lines">
-        <h3>Revenue growth by pricing plan</h3>
+        <h3>Revenue Growth by Pricing Plan</h3>
         <p class="sub">The actual revenue above, split between the three plans, for the same period</p>
         <div class="chart-wrap pg-wrap"></div>
         <div class="legend">${PLANS.map((p) => `<span><i class="pg-key" style="background:${COLORS[p]}"></i>${PLAN_NAMES[p]}</span>`).join('')}</div>

@@ -281,7 +281,7 @@ export function renderMission(el, { search, toast }) {
         <h2 class="h2">Value by Stage</h2>
         ${stageTable([...openRows, ...closed], steps, history)}
       </section>
-      <h2 class="h2 mc-h2">PLG Inbox</h2>
+      <h2 class="h2 mc-h2">Account Analytics</h2>
       ${totalsHtml(rows)}
       <div class="tm"><div class="tm-tabs mc-tabs" role="group" aria-label="Kind of deal">
         ${Object.entries(TABS).map(([k, name]) => `<button type="button" data-tab="${k}" class="${ui.tab === k ? 'on' : ''}" aria-pressed="${ui.tab === k}">${name} <span>${DEALS[k].length}</span></button>`).join('')}

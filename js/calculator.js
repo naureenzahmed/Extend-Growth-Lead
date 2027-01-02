@@ -1,3 +1,4 @@
+import { titleCase } from './titles.js';
 import { CREDITS_PER_WORKSPACE, PLANS, PRICING, commitmentOf, creditPriceOf, creditText, includedHtml } from '../revenue-ops/js/assumptions.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { esc, head } from './accountPage.js';
@@ -155,11 +156,11 @@ function costHtml() {
   const c = costOf(ui.picked);
   const use = hasPages() && usageOf(ui.picked, ui.pages);
   return `${use ? `
-    <h3>What they expect each month</h3>
+    <h3>What They Expect Each Month</h3>
     <dl>${use.lines.filter((l) => l.pages).map((l) => `<div><dt>${PAID[l.key].name}, ${count(l.pages, 'page')}</dt><dd>${count(l.credits, 'credit')}</dd></div>`).join('')}
       <div class="pc-sum"><dt>Total</dt><dd>${count(use.credits, 'credit')}</dd></div></dl>
     <p>A page that goes through both Extract and Split is parsed once.${ui.picked.parse === 'auto' ? ' Auto is counted at its highest price.' : ''}${ui.picked.verify === 'agentic' ? ' For Agentic Verify, we count 10 pages to a document.' : ''}</p>` : ''}
-    <h3>What a page costs</h3>
+    <h3>What a Page Costs</h3>
     <dl>${c.lines.map((l) => `<div><dt>${PAID[l.key].name}, ${l.name}${l.added ? ' (runs automatically)' : ''}</dt><dd>${l.thousand}</dd></div>`).join('')}
       <div class="pc-sum"><dt>Per 1,000 pages</dt><dd>${c.thousand}</dd></div>
       <div><dt>For a 10-page document</dt><dd>${c.document}</dd></div>
@@ -220,7 +221,7 @@ export function renderCalculator(el, { toast }) {
         <p class="pc-intro">Pick the ones they are interested in. Prices are per 1,000 pages, at the public price.</p>
         <div class="pc-split">
           <div class="plg-list">${paidHtml()}
-            <details class="pc-adv" data-toc="Advanced features" open><summary>Advanced features</summary>
+            <details class="pc-adv" data-toc="Advanced Features" open><summary>Advanced Features</summary>
               <p>These depend on the plan. Click a box to see what it means, and check it if they need it. If it starts at a higher plan, we suggest that plan once they reach its minimum spend.</p>
               <div class="pc-boxes">${needHtml()}</div></details>
           </div>
@@ -239,8 +240,8 @@ export function renderCalculator(el, { toast }) {
         <tbody>${Object.values(BY_PLAN).map((f) => `<tr><th scope="row">${fold([f.name, f.what])}</th>${f.plans.map(cell).join('')}</tr>`).join('')}</tbody>
       </table></div>
       ${head('Included on every plan')}
-      <div class="plg-detail pc-every">${Object.entries(EVERY_PLAN).map(([group, items]) => `<section><h3>${group}</h3>${items.map(fold).join('')}</section>`).join('')}</div>
-      <p class="mx-foot">Pay As You Go prices and features are the ones on extend.ai. Growth and Enterprise prices are custom there, so we show them at our maximum discounts, ${PRICING.growth.most}% and ${PRICING.enterprise.most}%. The 10,000 free credits to get started are left out of the totals.</p>
+      <div class="plg-detail pc-every">${Object.entries(EVERY_PLAN).map(([group, items]) => `<section><h3>${titleCase(group)}</h3>${items.map(fold).join('')}</section>`).join('')}</div>
+      <p class="mx-foot">Pay As You Go prices and features are the ones on Extend.ai. Growth and Enterprise prices are custom there, so we show them at our maximum discounts, ${PRICING.growth.most}% and ${PRICING.enterprise.most}%. The 10,000 free credits to get started are left out of the totals.</p>
     </div>`;
   bindChat(el.querySelector('.pc-chat'));
   const form = el.querySelector('.pc > form');

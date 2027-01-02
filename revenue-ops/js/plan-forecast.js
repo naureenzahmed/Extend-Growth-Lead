@@ -33,7 +33,7 @@ function tableHtml() {
 
 export const planForecastView = () => `
     <section class="card pf-card">
-      <h2>Forecast by pricing plan</h2>
+      <h2>Forecast by Pricing Plan</h2>
       <p class="sub">What each plan brings in this year, so far and by the end of December. Click a growth number to see it month by month.</p>
       <div class="table-scroll">${tableHtml()}</div>
       <p class="note">Sample data. We assume an average workspace uses ${num(CREDITS_PER_WORKSPACE)} credits a month. Prices are the ones in the Pricing Calculator.</p>

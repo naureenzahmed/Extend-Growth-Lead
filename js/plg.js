@@ -72,7 +72,7 @@ function detailHtml(a) {
     <div class="plg-detail">
       <div class="plg-cols">
         <section>
-          <h3>Onboarding answers</h3>
+          <h3>Onboarding Answers</h3>
           ${a.uses.length ? `<dl>
             ${fact('Use case', chips(a.uses, 'blue'))}
             ${fact('Cares about', chips(a.cares.map(cap), ''))}
@@ -93,7 +93,7 @@ function detailHtml(a) {
         </section>
       </div>
       <section class="plg-time">
-        <h3>Timeline · last 14 days</h3>
+        <h3>Timeline · Last 14 Days</h3>
         ${lineHtml('Test', a.tests, TEST_NAMES)}
         ${lineHtml('Comms', a.comms, COMM_NAMES)}
         ${[...a.tests, ...a.comms].some((e) => e.h <= 14 * DAY) ? `<p class="plg-key">${Object.entries({ ...TEST_NAMES, ...COMM_NAMES }).map(([k, name]) => `<span><i class="${k}"></i>${name}</span>`).join('')}</p>` : ''}

@@ -158,20 +158,20 @@ export function renderPerformance(el) {
     ${whyHtml('performance')}
     ${pivot.view()}
 
-    <h2 class="h2 q-h">Marketing signals</h2>
+    <h2 class="h2 q-h">Marketing Signals</h2>
     <p class="section-desc">What companies did with us before they became a marketing qualified lead (MQL), and how many moved on to a sales qualified lead (SQL).</p>
     ${leadStepsView(pivot.leads, load())}
 
-    <h2 class="h2 q-h">How deals move from stage to stage</h2>
+    <h2 class="h2 q-h">How Deals Move from Stage to Stage</h2>
     <p class="section-desc">From Outreach sent on: the percentage of companies that move from each stage to the next, and where we win and lose the most.</p>
     ${funnelView(pivot.leads, load())}
 
-    <h2 class="h2 q-h">Log of tests and results</h2>
+    <h2 class="h2 q-h">Log of Tests and Results</h2>
     <p class="section-desc">What we tried to move more deals forward, and what happened. We can measure which tests make the biggest difference and where to invest our resources.</p>
     <div data-tests></div>
 
     <section class="pf-moves" aria-labelledby="pf-moves">
-      <div class="section-head"><h2 id="pf-moves">Accounts by stage</h2></div>
+      <div class="section-head"><h2 id="pf-moves">Accounts by Stage</h2></div>
       <p class="section-desc">How many accounts are at each stage and how that has changed over the time period you pick.</p>
       ${period.view()}
       <div class="q-filters">
@@ -183,7 +183,7 @@ export function renderPerformance(el) {
 
     <div class="pf-row">
     <section class="pf-team">
-    <h2 class="h2">GTM team activity</h2>
+    <h2 class="h2">GTM Team Activity</h2>
     <div class="pf-tools">
     ${teamPeriod.view()}
     <div class="pf-switches">
@@ -201,7 +201,7 @@ export function renderPerformance(el) {
     </section>
 
     <section>
-    <h2 class="h2">Who we are meeting, by influence</h2>
+    <h2 class="h2">Who We Are Meeting, by Influence</h2>
     <div class="pf-tools"><p class="section-desc">How many people we met each month, and their role in the decision.</p></div>
     <div class="pf-card pf-bars">
       <div class="pf-name">People met per month</div>
@@ -214,7 +214,7 @@ export function renderPerformance(el) {
     </section>
 
     <section>
-    <h2 class="h2">Who we are meeting, by role title</h2>
+    <h2 class="h2">Who We Are Meeting, by Role Title</h2>
     <div class="pf-tools"><p class="section-desc">The same people, by the job they do.</p></div>
     <div class="pf-card pf-bars">
       <div class="pf-name">People met per month</div>
@@ -227,7 +227,7 @@ export function renderPerformance(el) {
     </section>
 
     <section>
-    <h2 class="h2">Meetings booked, and what earned them</h2>
+    <h2 class="h2">Meetings Booked, and What Earned Them</h2>
     <div class="pf-tools">
     <p class="section-desc">Pick a type of meeting, and what earned it.</p>
     <div class="pf-switches pf-meetings" data-meetings></div>
@@ -243,7 +243,7 @@ export function renderPerformance(el) {
     </section>
     </div>
 
-    <h2 class="h2 q-h">Data quality</h2>
+    <h2 class="h2 q-h">Data Quality</h2>
     <p class="section-desc">Emails that bounced, duplicates to merge, and records with something missing or wrong, by month or by industry.</p>
     <div data-quality></div>
   `;

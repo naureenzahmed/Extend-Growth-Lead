@@ -128,12 +128,12 @@ export function renderGuests(el, events, toast) {
   const e = next.find((x) => keyOf(x) === ui.event) || next[0];
   const redraw = (focus) => { renderGuests(el, events, toast); if (focus) el.querySelector(focus)?.focus({ preventScroll: true }); };
   el.innerHTML = `
-    <h2 class="h2 q-h mk-second">Who each event is for</h2>
+    <h2 class="h2 q-h mk-second">Who Each Event Is For</h2>
     <p class="section-desc">What we need to know before we choose the guests, for every event we host or co-host.</p>
     <div class="table-wrap"><table class="data"><thead><tr><th>Event</th><th>Date</th><th>Kind of company</th><th>Team</th><th>Role</th><th class="r">Seats</th><th class="r">Usual sign-ups</th><th>Guest ranking</th></tr></thead>
       <tbody>${own.map((x) => { const i = infoOf(x); return `<tr><td><b>${x.title}</b></td><td class="nowrap">${x.dates}</td><td class="pr-text">${i.company}</td><td>${i.team}</td><td class="pr-text">${i.role}</td><td class="r">${i.seats}</td><td class="r">${i.signups}</td><td>${x.past ? '<span class="muted">Already happened</span>' : `<button type="button" class="btn mini" data-rank="${keyOf(x)}">Rank guests</button>`}</td></tr>`; }).join('') || '<tr><td colspan="8">No events of ours match these filters.</td></tr>'}</tbody></table></div>
     <p class="mx-foot">Sample data. Where the data lives is the same for every event: ${DATA.map(([what, where]) => `${what.toLowerCase()} in ${where}`).join('; ')}. Conferences are not here because their organizers choose who gets in.</p>
-    <h2 class="h2 q-h mk-second" id="guest-ranking">Guest ranking</h2>
+    <h2 class="h2 q-h mk-second" id="guest-ranking">Guest Ranking</h2>
     ${e ? rankingHtml(e, next) : '<p class="section-desc">No events of ours are coming up with these filters.</p>'}`;
 
   el.querySelectorAll('[data-rank]').forEach((b) => b.addEventListener('click', () => { Object.assign(ui, { event: b.dataset.rank, full: false, all: false, dry: null }); redraw('[data-guest-event]'); el.querySelector('#guest-ranking').scrollIntoView(); }));
@@ -181,7 +181,7 @@ function rankingHtml(e, next) {
       ${stat('Check by hand', list.filter((g) => g.check).length, 'Close to another band or to the last seat')}
     </div>
     <div class="eg-two">
-      <div><h3 class="h2">What the score counts</h3>
+      <div><h3 class="h2">What the Score Counts</h3>
         <div class="eg-weights">${Object.entries(WEIGHTS).map(([k, [, name, what]]) => `<label><input class="q-input" type="number" min="0" max="100" value="${w[k]}" data-weight="${k}" /><span><b>${name}</b><small>${what}</small></span></label>`).join('')}</div>
         <p class="mx-foot">${total === 100 ? 'The weights add up to 100.' : `The weights add up to ${total}, so scores are adjusted to stay between 0 and 100.`} Students and schools score 0.${load().guestWeights ? ' <button type="button" class="link-btn" data-weights-reset>Back to the start</button>' : ''}</p></div>
       <div><h3 class="h2">Bands</h3>
@@ -189,7 +189,7 @@ function rankingHtml(e, next) {
           <tbody>${Object.keys(BANDS).map((b, k, names) => { const n = list.filter((g) => g.band === b).length; return `<tr><td>${chip(b, BAND_LOOK[b])}</td><td>${BANDS[b]} to ${k ? BANDS[names[k - 1]] - 1 : 100}</td><td class="r">${n}</td><td class="wp-bar-col"><i class="wp-bar" style="width:${(n / list.length) * 100}%"></i></td></tr>`; }).join('')}</tbody></table></div>
         <p class="mx-foot">Inside a band: +6 paying customer, +5 accelerator founder, +4 top employer, +1 already a user, +1 to +6 for LinkedIn followers (500 up to 50,000), and +3 for a specific answer to “What would you demo?”</p></div>
     </div>
-    <div class="eg-head"><h3 class="h2">${ui.full ? 'Ranked guests' : `First ${SAMPLE} guests, to check before the full list`}</h3>
+    <div class="eg-head"><h3 class="h2">${ui.full ? 'Ranked Guests' : `First ${SAMPLE} Guests, to Check Before the Full List`}</h3>
       ${ui.full ? `<div class="eg-do"><label class="q-filter"><span>Batch</span><select class="select small-sq" data-batch>${BATCHES.map((n) => `<option value="${n}" ${n === ui.batch ? 'selected' : ''}>Up to ${n}</option>`).join('')}</select></label><button type="button" class="btn dark" data-dry ${batch && !ui.dry ? '' : 'disabled'}>${left > 0 ? `Try approving the next ${batch}` : 'Every seat is taken'}</button></div>` : `<button type="button" class="btn dark" data-full>Rank all ${guests.length}</button>`}</div>
     ${ui.dry ? `<div class="note-box eg-dry" role="status"><p><b>Dry run: ${plural(ui.dry.length, 'guest')} would be approved.</b> They are marked in the list. Nothing is saved until you approve them.</p><button type="button" class="btn dark" data-approve>Approve these ${ui.dry.length}</button><button type="button" class="btn" data-dry-off>Cancel</button></div>` : ''}
     <div class="table-wrap"><table class="data eg-list"><thead><tr><th class="r">Rank</th><th>Guest</th><th>Company</th><th>Band</th><th class="r">Score</th><th class="r">Person</th><th>Why</th><th>“What would you demo?”</th><th>Decision</th></tr></thead>

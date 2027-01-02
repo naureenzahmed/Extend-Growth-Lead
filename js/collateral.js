@@ -1,3 +1,4 @@
+import { titleCase } from './titles.js';
 import { ROLE_OF } from './team.js';
 import { TODAY, fmtDate, isoDate } from './data.js';
 import { SIGNUPS } from './plgData.js';
@@ -105,7 +106,7 @@ const companyField = () => `
 const text = (name, label, value, max, rows = 0) => `
   <label class="q-field">${label}${rows ? `<textarea class="q-input" name="${name}" rows="${rows}" maxlength="${max}">${esc(value)}</textarea>` : `<input class="q-input" name="${name}" maxlength="${max}" autocomplete="off" value="${esc(value)}" />`}</label>`;
 const usesField = (uses) => `
-  <fieldset class="cb-checks"><legend>What we show</legend>${Object.entries(PRODUCTS).map(([k, [name]]) => `<label><input type="checkbox" name="use" value="${k}" ${uses.includes(k) ? 'checked' : ''} />${name}</label>`).join('')}</fieldset>`;
+  <fieldset class="cb-checks"><legend>What We Show</legend>${Object.entries(PRODUCTS).map(([k, [name]]) => `<label><input type="checkbox" name="use" value="${k}" ${uses.includes(k) ? 'checked' : ''} />${name}</label>`).join('')}</fieldset>`;
 const priceFields = (d) => `
   <div class="cb-two">
     <label class="q-field">Plan<select class="select small-sq" name="plan">${PLANS.map((p) => `<option value="${p}" ${p === d.plan ? 'selected' : ''}>${PLAN_NAMES[p]}</option>`).join('')}</select></label>
@@ -168,11 +169,11 @@ function contactHtml(d) {
   return lines.length ? `<dl class="cb-contact">${lines.map(([name, v]) => `<div><dt>${name}</dt><dd>${esc(v.trim())}</dd></div>`).join('')}</dl>` : '';
 }
 const dateFields = (d) => `
-          <fieldset class="cb-group"><legend>How we start</legend>
+          <fieldset class="cb-group"><legend>How We Start</legend>
             <div class="cb-dates">${STEPS.map(([key, name]) => `<label class="q-field">${name}<input class="q-input" type="date" name="${key}" value="${esc(d[key])}" /></label>`).join('')}</div>
             <small class="cb-wrong" data-order role="alert" hidden>These dates are out of order.</small></fieldset>`;
 const contactFields = (d) => `
-          <fieldset class="cb-group"><legend>Contact information</legend>
+          <fieldset class="cb-group"><legend>Contact Information</legend>
             <div class="cb-two">${text('contactName', 'Name', d.contactName, 60)}${text('contactTitle', 'Title', d.contactTitle, 60)}</div>
             <div class="cb-two">${text('contactEmail', 'Email', d.contactEmail, 80)}${text('contactPhone', 'Phone number', d.contactPhone, 30)}</div>
             ${text('slack', 'Slack channel', d.slack, 80)}
@@ -193,7 +194,7 @@ function newPager(f) {
     // SAMPLE DATA: the email and phone number are placeholders.
     contactName: owner, contactTitle: ROLE_OF[owner] || '', contactEmail: owner ? `${owner.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().replace(/ /g, '.')}@example.com` : '', contactPhone: owner ? '(415) 555-0100' : '',
     slack: `#extend-${f.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`,
-    title: `${cap(f.docs)}, ready to use in minutes`,
+    title: titleCase(`${cap(f.docs)}, ready to use in minutes`),
     intro: `${f.name} works with ${f.docs} every day. Extend turns them into data your systems can use, so your team spends less time typing and checking.`,
     uses: f.uses, price: true, plan: f.plan, workspaces: f.workspaces,
     next: `Send us a few of your hardest ${f.docs}. We will run them with you on a call, so you can see the accuracy for yourself.`,
@@ -208,14 +209,14 @@ function pagerHtml(d, f) {
     <header>${logo}<span>Prepared for ${d.person ? `${esc(d.person)}<br />` : ''}${esc(ui.company)}<br />${today()}</span></header>
     <h2>${esc(d.title)}</h2>
     <p class="cb-intro">${esc(d.intro)}</p>
-    ${help.length ? `<h3>How Extend can help</h3>${pointsHtml(help)}` : ''}
-    ${d.uses.length ? `<h3>What Extend does for you</h3><div class="cb-products">${productsHtml(d, f.docs)}</div>` : ''}
-    <h3>How we start</h3>
+    ${help.length ? `<h3>How Extend Can Help</h3>${pointsHtml(help)}` : ''}
+    ${d.uses.length ? `<h3>What Extend Does for You</h3><div class="cb-products">${productsHtml(d, f.docs)}</div>` : ''}
+    <h3>How We Start</h3>
     ${stepsHtml(d)}
-    ${d.price ? `<h3>What it costs</h3>${priceHtml(d)}` : ''}
-    ${support.length ? `<h3>How we will support you</h3>${pointsHtml(support)}` : ''}
-    ${contact ? `<h3>Contact information</h3>${contact}` : ''}
-    <footer><b>Next step</b><p>${esc(d.next)}</p><span>extend.ai</span></footer>
+    ${d.price ? `<h3>What It Costs</h3>${priceHtml(d)}` : ''}
+    ${support.length ? `<h3>How We Will Support You</h3>${pointsHtml(support)}` : ''}
+    ${contact ? `<h3>Contact Information</h3>${contact}` : ''}
+    <footer><b>Next Step</b><p>${esc(d.next)}</p><span>Extend.ai</span></footer>
   </div></article>`;
 }
 // Keeps everything on one page: lays the sheet out larger and scales it down, only as much as it needs.
@@ -277,16 +278,16 @@ function newDeck(f) {
   return {
     uses: f.uses, plan: f.plan, workspaces: f.workspaces,
     slides: [
-      slide('cover', 'Cover', `Extend for ${f.name}`, [`${cap(f.docs)}, ready to use in minutes`]),
-      slide('problem', 'The problem', `Working with ${f.docs} by hand is slow`, ['People retype the same information into more than one system', 'Scans, tables, and unusual layouts break simple tools', 'Mistakes are found late, when they are harder to fix']),
-      slide('products', 'What we do', 'What Extend does for you', []),
-      slide('demo', 'Your documents', 'See it on your own documents', [`Send us a few of your hardest ${f.docs}`, 'We run them together on a call', 'You see the accuracy on every field']),
-      slide('pilot', 'Pilot', 'A short pilot, with a clear goal', ['Choose the document types to start with', 'Agree on the accuracy that counts as a success', 'Compare the results with how you work today']),
-      slide('timeline', 'Timeline', 'How we start', []),
-      slide('pricing', 'Pricing', 'What it costs', []),
-      slide('security', 'Security', 'Built for sensitive documents', ['EU data residency, on every plan', 'Zero data retention and a BAA for HIPAA, included on Growth and Enterprise', 'SSO, SAML, RBAC, and BYOC or hybrid deployments, on Enterprise'], ['Healthcare', 'Insurance', 'Fintech', 'Lending'].includes(f.industry)),
-      slide('next', 'Next steps', 'Next steps', ['Pick the documents for the demo', 'Choose who from your team should join', 'Set a date for the call']),
-      slide('contact', 'Contact information', 'Contact information', []),
+      slide('cover', 'Cover', titleCase(`Extend for ${f.name}`), [`${cap(f.docs)}, ready to use in minutes`]),
+      slide('problem', 'The Problem', titleCase(`Working with ${f.docs} by hand is slow`), ['People retype the same information into more than one system', 'Scans, tables, and unusual layouts break simple tools', 'Mistakes are found late, when they are harder to fix']),
+      slide('products', 'What We Do', 'What Extend Does for You', []),
+      slide('demo', 'Your Documents', 'See It on Your Own Documents', [`Send us a few of your hardest ${f.docs}`, 'We run them together on a call', 'You see the accuracy on every field']),
+      slide('pilot', 'Pilot', 'A Short Pilot, with a Clear Goal', ['Choose the document types to start with', 'Agree on the accuracy that counts as a success', 'Compare the results with how you work today']),
+      slide('timeline', 'Timeline', 'How We Start', []),
+      slide('pricing', 'Pricing', 'What It Costs', []),
+      slide('security', 'Security', 'Built for Sensitive Documents', ['EU data residency, on every plan', 'Zero data retention and a BAA for HIPAA, included on Growth and Enterprise', 'SSO, SAML, RBAC, and BYOC or hybrid deployments, on Enterprise'], ['Healthcare', 'Insurance', 'Fintech', 'Lending'].includes(f.industry)),
+      slide('next', 'Next Steps', 'Next Steps', ['Pick the documents for the demo', 'Choose who from your team should join', 'Set a date for the call']),
+      slide('contact', 'Contact Information', 'Contact Information', []),
     ],
   };
 }
@@ -366,7 +367,7 @@ export function renderDeck(el, { toast }) {
   };
   const drawEdit = () => {
     const s = d.slides[ui.slide];
-    el.querySelector('.cb-edit').innerHTML = `<h2 class="h2">Edit this slide</h2>${text('title', 'Title', s.title, 70)}${text('text', s.id === 'cover' ? 'Line under the title' : 'Points, one on each line', s.text, 360, 4)}`;
+    el.querySelector('.cb-edit').innerHTML = `<h2 class="h2">Edit This Slide</h2>${text('title', 'Title', s.title, 70)}${text('text', s.id === 'cover' ? 'Line under the title' : 'Points, one on each line', s.text, 360, 4)}`;
   };
   const again = (focus) => { renderDeck(el, { toast }); el.querySelector(focus)?.focus({ preventScroll: true }); };
   const change = wire(el, 'deck', d, { toast, draw: drawSlide, again,

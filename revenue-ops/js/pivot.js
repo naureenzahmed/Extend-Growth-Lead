@@ -2,6 +2,7 @@
 // Excel: a fields panel on the left (Filters, Columns, Rows, Values) and the
 // table on the right. Fields can be dragged between areas or set from the
 // menus. The layout you pick is remembered in this browser.
+import { titleCase } from '../../js/titles.js';
 import { RECORDS, DIMENSIONS, MEASURES } from './workspaces-data.js';
 import { blue } from '../../js/blues.js';
 
@@ -161,14 +162,14 @@ export function createPivot({ storeKey: STORE_KEY, records, everything = records
       <section class="pv-corr" aria-labelledby="pv-corr-title">
         <div class="pv-corr-head">
           <div>
-            <h3 id="pv-corr-title">Correlation between fields</h3>
+            <h3 id="pv-corr-title">Correlation Between Fields</h3>
             <p class="pv-hint">How strongly each pair of fields goes together across the ${n.toLocaleString('en-US')} ${noun} in view (on a scale where 0 means unrelated and 1 means one tells you the other). Filters apply. Click a pair to open it in the table above.</p>
           </div>
           <div class="pv-legend" aria-hidden="true"><span>0</span><i class="pv-legend-v"></i><span>1</span></div>
         </div>
         <div class="pv-corr-body">
           <div class="pv-top">
-            <h4>Strongest relationships${topNote ? '<span aria-hidden="true">*</span>' : ''}</h4>
+            <h4>Strongest Relationships${topNote ? '<span aria-hidden="true">*</span>' : ''}</h4>
             ${topNote ? `<p class="pv-hint pv-topnote">* ${topNote}</p>` : ''}
             ${top.length ? '' : '<p class="pv-hint">No two fields are clearly linked.</p>'}
             <ol>${top.map(([a, b, x]) => `
@@ -442,7 +443,7 @@ export function createPivot({ storeKey: STORE_KEY, records, everything = records
     const m = MEASURES[v.measure];
     return `
       <div class="pv-panel-head">
-        <h3>${fieldsTitle}</h3>
+        <h3>${titleCase(fieldsTitle)}</h3>
         <button type="button" class="pv-link" data-reset>Reset</button>
       </div>
       <p class="pv-hint">Tick fields, drag them between areas, or use the menus.</p>

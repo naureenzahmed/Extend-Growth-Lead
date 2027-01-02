@@ -92,7 +92,7 @@ function industryHtml(answered, companies) {
   const rows = [...byArea].sort((x, y) => y[1].length - x[1].length || x[0].localeCompare(y[0])).map(([area, l]) => `<tr><td>${area}</td><td class="r muted">${l.length}</td>${deal ? answerCells(l)
     : ROLES.map((_, k) => rateCell(l.filter((x) => show.has(x.a, x.roles[k].state !== 'gap')).length, l.length, l.length)).join('')}</tr>`);
   return `
-    <h3 class="h2 q-h">By industry</h3>
+    <h3 class="h2 q-h">By Industry</h3>
     <p class="section-desc">${show.desc}</p>
     <div class="q-filters">${selectHtml('show', 'Show', Object.entries(SHOW).map(([k, x]) => [k, x.name]))}</div>
     <div class="table-wrap">
@@ -121,7 +121,7 @@ export function renderQualification(el, { search }) {
       ${selectHtml('size', 'Company size', [['', 'Any size'], ...SIZES.map((s) => [s, `${s} people`])])}
     </div>
 
-    <h3 class="h2 q-h">Overall analytics</h3>
+    <h3 class="h2 q-h">Overall Analytics</h3>
     <p class="section-desc" role="status">${list.length ? `${answered.length} of ${deals(list.length)} ${list.length === 1 ? 'has' : 'have'} answers.${list.some((d) => d.reached === OUTREACH) ? ' Deals at Outreach sent have none, since nobody has replied yet.' : ''}` : 'No deals match.'}</p>
     <div class="stat-row q-cards">
       ${BANT.map((b) => {
@@ -141,7 +141,7 @@ export function renderQualification(el, { search }) {
       <span><i class="yes"></i>yes</span><span><i class="no"></i>no</span><span><i class="unclear"></i>unclear: something is written, but not a yes or a no</span>
     </div>
 
-    <h3 class="h2 q-h">By rep</h3>
+    <h3 class="h2 q-h">By Rep</h3>
     <div class="table-wrap">
       <table class="data q-table">
         <thead><tr><th>Rep</th><th class="r">Deals with answers</th>${BANT.map((b) => `<th class="r">${b}</th>`).join('')}<th class="r">Deals with an unclear answer</th></tr></thead>

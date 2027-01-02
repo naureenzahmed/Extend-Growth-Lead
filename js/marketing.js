@@ -1,3 +1,4 @@
+import { titleCase } from './titles.js';
 import { renderGuests } from './eventGuests.js';
 import { LAUNCHES } from './launches.js';
 import { ACCOUNTS, TODAY, fmtDate, isoDate } from './data.js';
@@ -69,7 +70,7 @@ function chart(list, label, split, tools = '') {
   const slot = (W - L * 2) / cols.length;
   const width = Math.min(72, slot * 0.6);
   return `
-    <div class="mk-chart" data-toc="${label} by ${per.toLowerCase()}">${split ? `<div class="mk-chart-head"><h3>${label} by ${per.toLowerCase()}</h3>${tools}</div><div class="mk-legend">${names.map((n) => `<span>${swatch(n)}${n}${soonChip(n)}</span>`).join('')}</div><div class="mk-plot">` : `<h3>${label} by ${per.toLowerCase()}</h3>`}
+    <div class="mk-chart" data-toc="${titleCase(`${label} by ${per}`)}">${split ? `<div class="mk-chart-head"><h3>${titleCase(`${label} by ${per}`)}</h3>${tools}</div><div class="mk-legend">${names.map((n) => `<span>${swatch(n)}${n}${soonChip(n)}</span>`).join('')}</div><div class="mk-plot">` : `<h3>${titleCase(`${label} by ${per}`)}</h3>`}
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label} by ${per.toLowerCase()}: ${cols.map((c, i) => `${c.label} ${values[i]}${split ? ` (${partsOf(i).map(([n, v]) => `${n} ${v}`).join(', ')})` : ''}`).join(', ')}">
         <line x1="${L}" x2="${W - L}" y1="${H - B}" y2="${H - B}" class="pf-grid-line"/>
         ${cols.map((c, i) => {
@@ -104,7 +105,7 @@ const companyColumns = (what) => [
 ];
 // csv is which of the page's exports the button downloads.
 const companiesSection = (csv, title, desc, rows, what, extra = []) => `
-    <div class="sq-head"><h2 class="h2">${title}</h2><button class="btn" type="button" data-csv="${csv}">Export CSV</button></div>
+    <div class="sq-head"><h2 class="h2">${titleCase(title)}</h2><button class="btn" type="button" data-csv="${csv}">Export CSV</button></div>
     <p class="section-desc">${desc}</p>
     ${table('Company', rows.slice(0, PAGE), [...companyColumns(what).slice(0, 2), ...extra, ...companyColumns(what).slice(2)], 'No companies in this period.')}
     ${rows.length > PAGE ? `<p class="mx-foot">Showing the ${PAGE} most active of ${int(rows.length)} companies. Export the CSV for all of them.</p>` : ''}`;
@@ -212,13 +213,13 @@ function socialsPart() {
     growthStat('LinkedIn'),
   ])}
   ${chart(list.filter((e) => !ui.post || e.post === ui.post), 'Interactions', { of: (e) => e.platform, colors: PLATFORM_COLORS }, `<label class="q-filter"><span>Type of post</span><select class="select small-sq" data-post><option value="">All types</option>${POST_TYPES.map((n) => `<option ${n === ui.post ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`)}
-  <h2 class="h2 q-h">By platform</h2>
+  <h2 class="h2 q-h">By Platform</h2>
   <p class="section-desc">Where companies interact with us, and what they do there.</p>
   ${table('Platform', group(list, 'platform', PLATFORMS.map(([n]) => n)).map((g) => ({ ...g, name: g.name + soonChip(g.name) })), columns)}
-  <h2 class="h2 q-h">By type of post</h2>
+  <h2 class="h2 q-h">By Type of Post</h2>
   <p class="section-desc">What we post about, by how much companies interact with it.</p>
   ${table('Type of post', group(list, 'post', POST_TYPES), columns)}
-  <h2 class="h2 q-h">Product and feature launches</h2>
+  <h2 class="h2 q-h">Product and Feature Launches</h2>
   <p class="section-desc">What we launched, and how companies reacted to our posts about it in the first ${LAUNCH_DAYS} days.</p>
   ${table('Launch', launchRows(list), [['Type of launch', (x) => x.kind, 'text'], ['Launched', (x) => fmtDate(dateOf(dayNumber(x.date))), 'text'], ['What’s new', (x) => x.about, 'text'], ...columns], 'No launches in this period.')}
   <p class="mx-foot">The launches and their dates are real, from our blog, changelog, and GitHub. The interactions are sample data. See what is planned on the <a href="#marketing-calendar">Calendar</a>.</p>
@@ -278,7 +279,7 @@ const adDays = () => (spent ??= CAMPAIGNS.map((c) => {
 }));
 
 export function renderAds(el) {
-  periodPage(el, 'Ad Campaigns (for future use)', 'marketing-ads', () => {
+  periodPage(el, 'Ad Campaigns (For Future Use)', 'marketing-ads', () => {
     const booked = meetingsFrom('Google Ads').map((m) => ({ ...m, campaign: weighted(rng(`ad-${m.company}`), CAMPAIGNS.filter((c) => m.day >= startOf(c) && m.day <= endOf(c)).map((c) => [c.name, c.share])) }));
     const rows = CAMPAIGNS.map((c, i) => {
       const days = inPeriod(adDays()[i]);
@@ -312,7 +313,7 @@ export function renderAds(el) {
       ['Discovery meetings', (c) => int(c.booked)],
       ['Cost per meeting', each],
     ])}
-    <h2 class="h2 q-h">Companies that booked from an ad</h2>
+    <h2 class="h2 q-h">Companies That Booked from an Ad</h2>
     <p class="section-desc">Every discovery meeting our ads earned in this period, newest first.</p>
     ${table('Company', met.map((m) => ({ ...m, name: companyLink(m.company) })), [
       ['Campaign', (m) => m.campaign, 'text'],
@@ -417,7 +418,7 @@ function sessionsSection(list) {
   const sessions = list.map(sessionOf).filter(fits).sort((a, b) => b.day - a.day || b.seconds - a.seconds);
   const option = (value, name = value) => `<option value="${value}" ${value === ui.session ? 'selected' : ''}>${name}</option>`;
   return `
-    <div class="sq-head"><h2 class="h2">View sessions from PostHog</h2><a class="btn" href="${POSTHOG}" target="_blank" rel="noopener">Open PostHog ↗</a></div>
+    <div class="sq-head"><h2 class="h2">View Sessions from PostHog</h2><a class="btn" href="${POSTHOG}" target="_blank" rel="noopener">Open PostHog ↗</a></div>
     <p class="section-desc">Watch what each company did on our pages, newest first.</p>
     <div class="q-filters mk-sessions"><label class="q-filter"><span>Show</span><select class="select small-sq" data-session>
       ${option('', 'All sessions')}${option('High intent')}${option('Over 10 seconds')}${pageChoices(option)}</select></label>
@@ -449,7 +450,7 @@ function landingPart() {
     ['Discovery meetings earned', int(booked), 'Earned by a website visit or signup'],
   ])}
   ${visitsChart(list)}
-  <h2 class="h2 q-h">By page</h2>
+  <h2 class="h2 q-h">By Page</h2>
   <p class="section-desc">Which pages companies open, and which ones hold their attention. They are in the sections of our website: ${SECTION_NAMES.slice(0, -1).join(', ')}, and ${SECTION_NAMES.at(-1)}, each with its pages under it.</p>
   ${table('Page', pageRows(list), [
     ['Visits', (g) => int(g.list.length)],
@@ -527,7 +528,7 @@ function websitesPart() {
     ...WEBSITE_ACTIONS.map(([name]) => [name, (w) => int(did(w.list, name))]),
   ])}
   ${companiesSection('websites', 'Companies most engaged with the websites', 'Which companies in our accounts visit them most.', rows, 'Visits', [['Websites', sitesOf, 'text']])}
-  <div class="sq-head"><h2 class="h2">People most engaged with the websites</h2><button class="btn" type="button" data-csv="websitePeople">Export CSV</button></div>
+  <div class="sq-head"><h2 class="h2">People Most Engaged with the Websites</h2><button class="btn" type="button" data-csv="websitePeople">Export CSV</button></div>
   <p class="section-desc">Who at those companies visits them most.</p>
   ${table('Person', people.slice(0, PAGE), [
     ['Title', (f) => f.person.title, 'text'],
@@ -554,10 +555,10 @@ export function renderOnline(el) {
     <h2 class="mk-part">Socials</h2>
     <p class="section-desc">How companies in our accounts interact with our posts.</p>
     ${parts.socials.html}
-    <h2 class="mk-part mk-next">Landing pages</h2>
+    <h2 class="mk-part mk-next">Landing Pages</h2>
     <p class="section-desc">What companies in our accounts do on our website.</p>
     ${parts.landing.html}
-    <h2 class="mk-part mk-next">Marketing websites</h2>
+    <h2 class="mk-part mk-next">Marketing Websites</h2>
     <p class="section-desc">These are Bo’s projects. She may have made them out of a personal interest in creating, rather than as a marketing play for the company. This section can be removed or adjusted, depending on the context behind each build.</p>
     ${parts.websites.html}`,
     };
@@ -622,7 +623,7 @@ const EVENTS = {
     ],
   },
 };
-const HOSTS = { Conferences: 'Conferences', External: 'External events', Internal: 'Internal events' };
+const HOSTS = { Conferences: 'Conferences', External: 'External Events', Internal: 'Internal Events' };
 const GOALS = ['Customer', 'Recruiting', 'ICP engagement'];
 // The choices of the Date filter: the first and last day it covers, counted from today.
 const EVENT_DATES = { 'Next 30 days': [0, 30], 'Next 90 days': [0, 90], 'Next 6 months': [0, 182], 'Next 12 months': [0, 365], 'Past 90 days': [-90, -1], 'Past 6 months': [-182, -1] };
@@ -745,7 +746,7 @@ export function renderEvents(el, { toast }) {
     ${eventStats(mine, host)}
     <div class="mk-events">${eventTable(mine, host === 'Conferences')}</div>${host === 'Conferences' ? '<p class="mx-foot">Dates, places and booth prices come from each conference’s website or sponsor brochure, for a small booth. The year next to a price is the year it was published for, and estimate means they do not publish one. The budget is the booth plus tickets and travel. Cost per potential customer is the budget divided by the 50 companies we want to meet.</p>' : ''}`; }).join('')}
     <div data-guests></div>
-    <h2 class="h2 q-h mk-second">Companies we met</h2>
+    <h2 class="h2 q-h mk-second">Companies We Met</h2>
     <p class="section-desc">The ones nobody has followed up with yet come first.</p>
     <div class="q-filters">
       <label class="q-filter"><span>Event</span>

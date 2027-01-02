@@ -1,3 +1,4 @@
+import { titleCase } from '../../js/titles.js';
 import { companyLink } from '../../js/companyPanel.js';
 import { ACCOUNTS } from '../../js/data.js';
 import { yearlyPrice } from '../../js/deals.js';
@@ -17,7 +18,7 @@ const money = (v) => (v >= 999500 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round
 const sum = (list, of) => list.reduce((n, x) => n + of(x), 0);
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
 const table = (heads, rows, none = '') => `<div class="table-scroll"><table class="tp-table"><thead><tr>${heads.map((h) => `<th scope="col" class="${h[0] === '#' ? 'num' : ''}">${h.replace('#', '')}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr class="${r.cls || ''}">${(r.cells || r).map((c, i) => (i ? `<td class="${heads[i][0] === '#' ? 'num' : ''}">${c}</td>` : `<th scope="row">${c}</th>`)).join('')}</tr>`).join('') || `<tr><td colspan="${heads.length}">${none}</td></tr>`}</tbody></table></div>`;
-const card = (title, sub, body, side = '') => `<section class="card"><div class="card-head"><div><h2>${title}</h2><p class="sub">${sub}</p></div>${side}</div>${body}</section>`;
+const card = (title, sub, body, side = '') => `<section class="card"><div class="card-head"><div><h2>${titleCase(title)}</h2><p class="sub">${sub}</p></div>${side}</div>${body}</section>`;
 const options = (list, value) => list.map((x) => `<option ${x === value ? 'selected' : ''}>${esc(x)}</option>`).join('');
 const kpi = (label, value) => `<div><span class="k-label">${label}</span><span class="k-val">${value}</span></div>`;
 
@@ -38,7 +39,7 @@ function routingHtml() {
       <li><b>Everyone else</b>It goes to the rep whose territory the industry is in.</li>
       <li><b>That rep is full</b>At ${FULL}% of their hours or more, it goes to the rep with the most open hours.</li>
     </ol>
-    <h3 class="tp-h">Try a lead</h3>
+    <h3 class="tp-h">Try a Lead</h3>
     <div class="tp-try">
       <label class="f-field"><span>Company (optional)</span><input data-lead="name" value="${esc(lead.name)}" placeholder="Company 12" autocomplete="off" /></label>
       <label class="f-field"><span>Industry</span><select data-lead="industry" ${known ? 'disabled' : ''}>${options(INDUSTRIES, lead.industry)}</select></label>
@@ -46,7 +47,7 @@ function routingHtml() {
       <label class="f-field"><span>What they did</span><select data-lead="from">${options(Object.keys(FROM), lead.from)}</select></label>
     </div>
     <p class="tp-answer" role="status"><b>${to.helper ? `Self-serve, with ${to.helper}` : `Goes to ${to.rep}`}</b> ${to.why} Reply within ${limitText(limitOf(signal))}.</p>
-    <div class="tp-row"><h3 class="tp-h">Waiting for an owner (${list.length})</h3>${list.length ? '<button class="btn btn-small" type="button" data-assign-all>Route all of them</button>' : ''}</div>
+    <div class="tp-row"><h3 class="tp-h">Waiting for an Owner (${list.length})</h3>${list.length ? '<button class="btn btn-small" type="button" data-assign-all>Route all of them</button>' : ''}</div>
     ${table(['Signup', 'Industry', '#People', 'Fit', 'Goes to', 'Why', ''], list.slice(0, ui.all ? undefined : PAGE).map(({ s, to: t }) => [companyLink(s.name), s.industry, s.size.toLocaleString('en-US'), s.score, `<b>${t.rep}</b>`, t.why, `<button class="btn btn-small" type="button" data-assign="${esc(s.name)}">Route to ${t.rep}</button>`]), 'Everyone has an owner.')}
     ${list.length > PAGE ? `<button class="btn btn-small tp-more" type="button" data-all>${ui.all ? 'Show fewer' : `Show all ${list.length}`}</button>` : ''}
     <p class="note">Sample data. These are the signups in the PLG Inbox that are a high or medium fit and have no owner. Routing one gives it that owner in the PLG Inbox and the Timing Engine, in this browser only.</p>`);
@@ -64,7 +65,7 @@ function territoriesHtml() {
   return card('Territories', 'How the target list is split between the account owners, by industry', `
     ${table(['Rep', 'Industries', '#Companies', '', '#Over 200 people', '#First-year value', '#Open deals', '#Hours used'], rows.map((r) => [r.rep, r.areas.join(', ') || 'None', r.mine.length.toLocaleString('en-US'), `<i class="tp-bar" style="width:${(r.mine.length / most) * 100}%"></i>`, r.mine.filter((x) => x.a.size === '201+').length, money(sum(r.mine, (x) => x.value)), deals.filter((d) => d.owner === r.rep).length, `<span class="bw-fit ${loadOf(r.rep) < FULL ? 'yes' : 'no'}">${loadOf(r.rep)}%</span>`]))}
     <p class="tp-answer"><b>${even ? 'The split is even' : 'The split is uneven'}</b> ${top.rep} has the most, with ${plural(most, 'company', 'companies')}, and ${low.rep} the fewest, with ${least.toLocaleString('en-US')}.${even ? '' : ` Move an industry from ${top.rep} to ${low.rep}.`}</p>
-    <div class="tp-row"><h3 class="tp-h">Change who has an industry</h3>${load().territories ? '<button class="btn btn-small" type="button" data-reset-areas>Back to the start</button>' : ''}</div>
+    <div class="tp-row"><h3 class="tp-h">Change Who Has an Industry</h3>${load().territories ? '<button class="btn btn-small" type="button" data-reset-areas>Back to the start</button>' : ''}</div>
     <div class="tp-areas">${INDUSTRIES.map((x) => `<label class="f-field"><span>${x} (${ACCOUNTS.filter((a) => a.area === x).length})</span><select data-area="${x}">${options(ACCOUNT_OWNERS, map[x])}</select></label>`).join('')}</div>
     <ul class="tp-list">
       <li>Territories decide who gets new leads. Companies a rep already has stay with that rep, so nobody loses a deal.</li>
@@ -105,7 +106,7 @@ function quotasHtml() {
       person(SALES_HEAD, ACCOUNT_OWNERS),
     ])}
     <p class="tp-answer"><b>${total >= goal ? `Quotas cover the goal` : `Quotas are ${goal - total} short of the goal`}</b> The quotas add up to ${total} and the goal for ${quarterName(q)} is ${goal}${total > goal ? ', so we can still reach it if someone misses theirs' : ''}.</p>
-    <h3 class="tp-h">How each role is paid</h3>
+    <h3 class="tp-h">How Each Role Is Paid</h3>
     ${table(['Role', '#Base a year', '#Commission a year at 100%', '#Total', 'Paid on', 'Above 100%'], Object.entries(PAY).map(([role, p]) => [role, dollars(p.base), dollars(p.commission), dollars(p.base + p.commission), p.on, `Commission goes ${ABOVE} times as fast`]))}
     <p class="note">Sample data. The quotas and pay are placeholders, not real salaries, so confirm them with finance before anyone sees them. Signed customers are the ones on Mission Control. Pay is shown by role, not by person. ${SDR} is an SDR, so the target there is ${plan.sdr} first meetings a quarter instead.</p>`,
   `<div class="tp-side"><label class="f-field"><span>Quarter</span><select data-quarter><option value="">${quarterName(NOW)}, this quarter</option><option value="1" ${ui.last ? 'selected' : ''}>${quarterName(NOW - 1)}, last quarter</option></select></label>
@@ -144,7 +145,7 @@ function hiringHtml() {
       ${kpi('SDRs to hire', count('SDR'))}
       ${kpi('Added pay a year', money(cost))}
     </div>
-    <div class="tp-row"><h3 class="tp-h">What we need each quarter</h3>${isChanged() ? '<button class="btn btn-small" type="button" data-reset-plan>Back to the start</button>' : ''}</div>
+    <div class="tp-row"><h3 class="tp-h">What We Need Each Quarter</h3>${isChanged() ? '<button class="btn btn-small" type="button" data-reset-plan>Back to the start</button>' : ''}</div>
     ${table(['', ...quarters.map((n, i) => `#${quarterName(n.q)}${i ? '' : ', now'}`)], [
       row('New customers we want', (n) => `<input class="tp-num" type="number" min="1" max="500" data-target="${quarterName(n.q)}" value="${n.target}" aria-label="New customers we want in ${quarterName(n.q)}" />`, 'tp-first'),
       row('First meetings that takes', (n) => n.meetings),
@@ -153,14 +154,14 @@ function hiringHtml() {
       ...roles.map((role) => row(`${ROLE_NAMES[role][1]}<small>${HAVE[role] ? `${HAVE[role]} today` : 'None today'}</small>`, (n) => { const gap = n[role] - HAVE[role]; return `<b>${n[role]}</b><small class="${gap > 0 ? 'tp-gap' : ''}">${gap > 0 ? `${gap} more than today` : 'Enough today'}</small>`; }, role === roles[0] ? 'tp-line' : '')),
     ])}
     <p class="tp-answer"><b>To sign ${last.target} new customers in ${quarterName(last.q)}</b> we need ${plural(last.meetings, 'first meeting')}, ${plural(last['Account owner'], 'account owner')}, and ${plural(last.SDR, 'SDR')}.</p>
-    <h3 class="tp-h">Who to hire, and when</h3>
+    <h3 class="tp-h">Who to Hire, and When</h3>
     ${table(['Start by', 'Hire', 'Ready for', 'Why'], hires.map((h) => [when(h.by), `${h.add} ${people(h.role, h.add)}`, quarterName(h.q), {
       'Account owner': `Each one signs ${plural(plan.quota, 'new customer')} a quarter, and takes ${LEAD[h.role]} months to get up to speed.`,
       SDR: `Each one books ${plan.sdr} first meetings a quarter. Until they start, the account owners have to book the rest.`,
       'Forward deployed engineer': `One for every ${COVERS[h.role]} account owners.`,
       Manager: `One for every ${COVERS[h.role]} people on the team.`,
     }[h.role]]), 'The team we have today is enough.')}
-    <h3 class="tp-h">What the plan is based on</h3>
+    <h3 class="tp-h">What the Plan Is Based On</h3>
     <div class="tp-try">${each('quota', 'New customers each account owner signs a quarter', 50)}${each('sdr', 'First meetings each SDR books a quarter', 500)}${each('inbound', 'First meetings companies ask for a quarter', 5000)}${each('close', 'First meetings that end in a signed contract, in %', 100)}</div>
     <p class="note">Sample data. The first meetings companies ask for are the ones from the last 90 days, and the share that signs is from every first meeting on record, until you change them. The other numbers are assumptions. The goal for this quarter is also the one on Mission Control and Marketing Performance. Changes are saved in this browser only.</p>`);
 }

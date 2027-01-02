@@ -3,6 +3,7 @@
 // looks for words it knows. It is not an AI and never guesses: a word it doesn't know gets a
 // message saying so, instead of an answer to a different question.
 
+import { titleCase } from '../../js/titles.js';
 import { analyticsBox, bindAnalytics, correlation, strength } from '../../js/analytics.js';
 import { workspacesOf } from './customer-workspaces.js';
 import { CUSTOMERS } from './customers.js';
@@ -105,7 +106,7 @@ export function result({ title, text, first, second, third, rows, show, from }) 
   const max = Math.max(...rows.map((r) => r.value)) || 1;
   return {
     html: `
-      <h3>${title}</h3>
+      <h3>${titleCase(title)}</h3>
       <p>${text}</p>
       <table class="an-table">
         <thead><tr><th scope="col">${first}</th><th scope="col"><span class="sr">Chart</span></th><th scope="col">${second}</th>${third ? `<th scope="col">${third}</th>` : ''}</tr></thead>

@@ -24,7 +24,7 @@ const BANDS = {
   searches: { label: 'Google searches', bands: [['None', 0], ['1', 1], ['2 or more', Infinity]] },
   social: { label: 'Interaction with a social media post', bands: [['None', 0], ['1', 1], ['2 or more', Infinity]] },
 };
-// What the table can add up, in the order "Why this is built" lists them. MQL and SQL count the times an account was marked as one.
+// What the table can add up, in the order "Why This Is Built" lists them. MQL and SQL count the times an account was marked as one.
 const VALUES = { mql: 'MQL', sql: 'SQL', meetings: 'Meetings booked' };
 // Where each account is now, the same as on the target list. Unlike the rest, it does not depend on the period.
 const NO_STATUS = 'No status';

@@ -1,3 +1,4 @@
+import { titleCase } from './titles.js';
 import { companies } from './salesPivot.js';
 import { companyLink, openCompany } from './companyPanel.js';
 import { downloadCsv } from './shared.js';
@@ -36,11 +37,11 @@ export function openIcpList({ title, sub, rows, what }) {
   const shown = () => list.filter((c) => !band || c.band === band);
   const pill = (name, label, n) => `<button type="button" class="icp-pill" data-band="${name}" aria-pressed="${band === name}">${label} <b>${n.toLocaleString('en-US')}</b></button>`;
   dlg.innerHTML = `
-    <div class="ci-head"><div><h2 id="icp-title">${title}</h2><p>${sub}</p></div><button type="button" class="ci-close" aria-label="Close">×</button></div>
+    <div class="ci-head"><div><h2 id="icp-title">${titleCase(title)}</h2><p>${sub}</p></div><button type="button" class="ci-close" aria-label="Close">×</button></div>
     <div class="icp-pills" role="group" aria-label="ICP fit"></div>
     <div class="icp-top"><span>Best fit first. Click a company to see its details.</span><button type="button" class="btn" data-csv>Export CSV</button></div>
     <ul class="icp-list"></ul>
-    <details class="icp-how"><summary>How ICP fit is worked out</summary>
+    <details class="icp-how"><summary>How ICP Fit Is Worked Out</summary>
       <p>Each company gets a score out of 100: ${PARTS.map((p) => `${p.name.toLowerCase()} (${p.most})`).join(', ')}. The best score goes to companies in industries that handle many documents, with over 50 people, over 500,000 pages a month, and at least 6 engineers. ${BANDS[0][1]} or more is a strong fit, and ${BANDS[1][1]} or more is a good fit.</p></details>
     <p class="mx-foot">Sample data. The scoring is a starting point until our ideal customer profile is confirmed.</p>`;
   const draw = () => {

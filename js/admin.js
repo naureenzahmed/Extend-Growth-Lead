@@ -1,3 +1,4 @@
+import { titleCase } from './titles.js';
 import { ACCOUNT_OWNERS as REPS } from './team.js';
 import { whyHtml } from './why.js';
 import { STACK } from '../revenue-ops/js/assumptions.js';
@@ -36,7 +37,7 @@ const SENDERS = {
 function senderSection(channel) {
   const { title, desc, options, engaged } = SENDERS[channel];
   return `
-    <h2 class="h2 q-h">${title}</h2>
+    <h2 class="h2 q-h">${titleCase(title)}</h2>
     <p class="section-desc">${desc}</p>
     <div class="table-wrap">
       <table class="data ad-senders">
