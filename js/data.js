@@ -284,6 +284,19 @@ for (let idx = 0; idx < ACCOUNT_COUNT; idx++) {
   ACCOUNTS.push(account);
 }
 
+// Fintech and business software engage with us the most, so most of the engaged companies in the first industry trade places with
+// companies in the second that have not engaged. Each industry keeps its number of companies, and every page reads the same industry.
+[['Healthcare', 'Fintech'], ['Real estate', 'Business software'], ['Logistics', 'Business software']].forEach(([from, to]) => {
+  const quiet = ACCOUNTS.filter((a) => a.area === to && a.stage === 'Unaware' && !a.history);
+  ACCOUNTS.filter((a) => a.area === from && a.stage !== 'Unaware').forEach((a, i) => {
+    if (i % 4 === 3) return;
+    const at = quiet.findIndex((q) => q.size === a.size);
+    if (at < 0) return;
+    quiet.splice(at, 1)[0].area = from;
+    a.area = to;
+  });
+});
+
 export const ACCOUNT_BY_ID = new Map(ACCOUNTS.map((a) => [a.id, a]));
 
 // People already in HubSpot but not linked to their account, who would fill a slot the account is missing.

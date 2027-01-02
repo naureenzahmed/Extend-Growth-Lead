@@ -42,7 +42,7 @@ const TYPES = [
 // What to do in an industry, by how much companies there engage and how many of them we have reached, compared to all industries.
 const ADVICE = {
   more: ['Reach more', 'teal', (how) => `They engage more than average, and we have reached a smaller share of them. Add companies, starting with ${how}.`],
-  keep: ['Keep going', 'grey', (how) => `They engage more than average, and we have reached a larger share of them. Keep up ${how}.`],
+  keep: ['Keep going', 'grey', (how) => `They engage more than average, and we have reached a larger share of them. Keep adding companies with ${how}.`],
   test: ['Test first', 'outline', (how) => `They engage less than average, and we have reached a smaller share of them. Try a small campaign with ${how}.`],
   message: ['Change the message', 'bad', () => 'They engage less than average, even though we have reached a larger share of them. Fix the message before adding companies.'],
 };
