@@ -1,7 +1,7 @@
 // A menu under each column title of a table: sort by the column either way, and filter it. What a column can filter by depends on what it has:
 //   options(row)  the answers to pick from, any number of them, as a list of [value, name]. read(row) gives the row's own values
 //   range         a smallest and a largest number. read(row) gives the row's number, and range is what it counts
-//   text          part of a name
+//   text          part of a name, or of what hint says
 // Every column has name, by(x, y) for its first way of sorting, and ways, what to call the two ways. right lines it up with its numbers.
 // state is { sort, flip, picks, ranges, text, open }, kept by the page, so its other filters can read and change the same thing.
 import { dropdown } from './dropdown.js';
@@ -49,7 +49,7 @@ export function columnsMenu(columns, state) {
       ${c.ways.map((way, i) => `<button type="button" class="cm-way" data-cm-sort="${i}" aria-pressed="${state.sort === key && Number(state.flip) === i}">${way}</button>`).join('')}
       <p class="cm-head">Filter${used(state, key) ? '<button type="button" class="link-btn" data-cm-clear>Clear</button>' : ''}</p>
       ${c.options ? `<div class="cm-list">${c.options().map(([value, name], i) => `<label><input type="checkbox" data-cm-pick="${i}" value="${esc(value)}" ${state.picks[key]?.includes(value) ? 'checked' : ''} />${esc(name)}</label>`).join('')}</div>`
-    : c.text ? `<input class="q-input cm-text" type="text" placeholder="Part of the name" aria-label="${c.name} contains" data-cm-text value="${esc(state.text[key] || '')}" />`
+    : c.text ? `<input class="q-input cm-text" type="text" placeholder="${c.hint || 'Part of the name'}" aria-label="${c.name} contains" data-cm-text value="${esc(state.text[key] || '')}" />`
       : `<div class="cm-range">${number(0, `From`, low)}${number(1, 'To', high)}<span>${c.range}</span></div>`}
     </div>`;
 }

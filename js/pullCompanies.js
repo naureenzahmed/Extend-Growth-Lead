@@ -166,7 +166,7 @@ function resultsHtml() {
       </table>${rows.length > ui.limit ? `<div class="table-foot"><button class="btn" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button></div>` : ''}</div>`;
 }
 
-// onAdd is called when companies join the target list, so the tables below count them too.
+// onAdd is called when companies join the target list, so the numbers at the top of Enrichment count them too.
 export function renderPull(el, { toast, onAdd }) {
   el.innerHTML = `
     <section class="pl" aria-label="Pull companies">

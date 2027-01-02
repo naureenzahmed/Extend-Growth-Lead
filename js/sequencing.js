@@ -2,6 +2,7 @@ import { TODAY, fmtDate, isoDate } from './data.js';
 import { dayNumber } from './period.js';
 import { emailsStarted } from './history.js';
 import { rng } from './rng.js';
+import { blue } from './blues.js';
 import { ACCOUNT_OWNERS, GTM_LEADS, TEAM as PEOPLE, aeOf } from './team.js';
 import { load, save } from './store.js';
 import { openRun, localIso, fromIso } from './queueDialogs.js';
@@ -127,10 +128,23 @@ const lastWeek = addDays(thisWeek, -7);
 const email7 = (reps) => total(reps, 'email', addDays(tomorrow, -7), tomorrow);
 const linkedinLast = (reps, metric = 'sent') => total(reps, metric, lastWeek, thisWeek);
 
-function repBars(values) {
-  const max = Math.max(1, ...values.map((v) => v.n));
-  return `<ul class="sq-bars">${[...values].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).map((v) => `
-    <li class="${v.n ? '' : 'none'}"><span>${v.name}</span><i><b style="width:${(v.n / max) * 100}%"></b></i><em>${v.n ? num(v.n) : 'None'}</em></li>`).join('')}</ul>`;
+// A darker blue is a higher number, and 0 has no color.
+const shade = (v, max) => { const { bg, text } = blue(v / max); return v ? ` style="background:${bg};color:${text}"` : ''; };
+
+// Each rep by day, the busiest rep first. A weekend day shows only when something happened on it.
+function dayHeat(metric, from, label) {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(from, i)).filter((d) => d.getDay() % 6 || total(TEAM, metric, d, addDays(d, 1)));
+  const rows = TEAM.map((r) => ({ name: r.name, values: days.map((d) => total([r], metric, d, addDays(d, 1))), all: total([r], metric, from, addDays(from, 7)) }))
+    .sort((a, b) => b.all - a.all || a.name.localeCompare(b.name));
+  const max = Math.max(1, ...rows.flatMap((r) => r.values));
+  const dayName = (d) => `${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.getDate()}`;
+  return `
+    <div class="sq-scroll" tabindex="0" role="region" aria-label="${label}">
+      <table class="sq-reps sq-days">
+        <thead><tr><th>Rep</th>${days.map((d) => `<th class="r">${dayName(d)}</th>`).join('')}<th class="r">Total</th></tr></thead>
+        <tbody>${rows.map((r) => `<tr><th scope="row">${r.name}</th>${r.values.map((v) => `<td class="r ${v ? '' : 'zero'}"${shade(v, max)}>${num(v)}</td>`).join('')}<td class="r sq-all">${num(r.all)}</td></tr>`).join('')}</tbody>
+      </table>
+    </div>`;
 }
 
 function emailCard() {
@@ -147,8 +161,8 @@ function emailCard() {
       <h4>Email <span>HubSpot sequences</span></h4>
       <p class="sq-big"><b>${num(n)}</b> sequences started in the last 7 days</p>
       <p class="sq-line">${compare} <span>· ${num(running)} contacts in a sequence now</span></p>
-      ${repBars(TEAM.map((r) => ({ name: r.name, n: email7([r]) })))}
-      <p class="sq-foot">Contacts each rep owns, whoever started the sequence. As of ${asOf}.</p>
+      ${dayHeat('email', addDays(tomorrow, -7), 'Email sequences started by rep and day')}
+      <p class="sq-foot">Contacts each rep owns, whoever started the sequence. A darker blue is a higher number. As of ${asOf}.</p>
     </section>`;
 }
 
@@ -160,8 +174,8 @@ function linkedinCard() {
       <h4>LinkedIn <span>Sales Navigator, by sender account</span></h4>
       <p class="sq-big"><b>${num(sent)}</b> connection requests last week</p>
       <p class="sq-line">${pct}% accepted · ${num(linkedinLast(TEAM, 'replies'))} replies <span>· ${num(total(TEAM, 'sent', thisWeek, tomorrow))} so far this week</span></p>
-      ${repBars(TEAM.map((r) => ({ name: r.name, n: linkedinLast([r]) })))}
-      <p class="sq-foot">Each rep’s LinkedIn account across all their sequences, refreshed nightly. As of ${asOf}.</p>
+      ${dayHeat('sent', lastWeek, 'LinkedIn requests sent by rep and day')}
+      <p class="sq-foot">Each rep’s LinkedIn account across all their sequences, refreshed nightly. A darker blue is a higher number. As of ${asOf}.</p>
     </section>`;
 }
 
@@ -180,7 +194,7 @@ function drawOverTime(el) {
         <select class="select small-sq" data-metric>${Object.entries(METRICS).map(([k, l]) => `<option value="${k}" ${k === ui.metric ? 'selected' : ''}>${l}</option>`).join('')}</select>
         <span>by rep, ${ui.unit} by ${ui.unit}</span></label>
       ${repTable(periods)}
-      <p class="sq-foot">* Still in progress, so this will grow. Shading compares each rep with their own busiest ${ui.unit}.</p>
+      <p class="sq-foot">* Still in progress, so this will grow. A darker blue is a higher number.</p>
     </section>`;
 
   el.querySelectorAll('[data-unit]').forEach((b) => b.addEventListener('click', () => {
@@ -198,15 +212,13 @@ function drawOverTime(el) {
 function repTable(periods) {
   const rows = EVERYONE.map((r) => ({ r, values: periods.map((p) => total([r], ui.metric, p.from, p.to)) }));
   const open = (p) => p.to > TODAY;
+  const max = Math.max(1, ...rows.flatMap((r) => r.values));
   return `
     <div class="sq-scroll" tabindex="0" role="region" aria-label="${METRICS[ui.metric]} by rep">
       <table class="sq-reps">
         <thead><tr><th>Rep</th>${periods.map((p) => `<th class="r">${p.full}${open(p) ? '*' : ''}</th>`).join('')}</tr></thead>
-        <tbody>${rows.map(({ r, values }) => {
-          const max = Math.max(1, ...values);
-          return `<tr><th scope="row">${r.name}</th>
-            ${values.map((v) => `<td class="r ${v ? '' : 'zero'}" style="${v ? `background:rgba(28, 25, 23,${((v / max) * 0.25).toFixed(2)})` : ''}">${num(v)}</td>`).join('')}</tr>`;
-        }).join('')}</tbody>
+        <tbody>${rows.map(({ r, values }) => `<tr><th scope="row">${r.name}</th>
+            ${values.map((v) => `<td class="r ${v ? '' : 'zero'}"${shade(v, max)}>${num(v)}</td>`).join('')}</tr>`).join('')}</tbody>
         <tfoot><tr><th scope="row">Team</th>${periods.map((p, i) => `<td class="r">${num(rows.reduce((n, x) => n + x.values[i], 0))}</td>`).join('')}</tr></tfoot>
       </table>
     </div>`;
