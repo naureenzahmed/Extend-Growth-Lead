@@ -52,14 +52,6 @@ const VIEWS = {
     label: 'PLG Inbox', render: renderPlg,
     icon: '<path d="m11 2.5 2.6 5.4 5.9.8-4.3 4.1 1.1 5.9-5.3-2.9-5.3 2.9 1.1-5.9-4.3-4.1 5.9-.8Z"/>',
   },
-  calculator: {
-    label: 'Pricing Calculator', render: renderCalculator,
-    icon: '<rect x="4" y="2.5" width="14" height="17" rx="2"/><path d="M7.5 6.5h7M7.5 11h.1M11 11h.1M14.5 11h.1M7.5 15h.1M11 15h.1M14.5 15h.1"/>',
-  },
-  process: {
-    label: 'Deal Process', render: renderProcess,
-    icon: '<circle cx="4.5" cy="5" r="2"/><circle cx="4.5" cy="17" r="2"/><path d="M9.5 5h9M9.5 17h9M4.5 7v8"/><path d="m10 11 2 2 4-4"/>',
-  },
   matrix: {
     label: 'Activity Mapping', render: renderMatrix,
     icon: '<path d="M4 18.5 5.2 15A7.5 7.5 0 1 1 8 17.7Z"/>',
@@ -67,6 +59,14 @@ const VIEWS = {
   enrichment: {
     label: 'Enrichment and Sequencing', render: renderEnrichment,
     icon: '<circle cx="8" cy="8" r="3"/><path d="M3 18c.5-3 2.5-5 5-5s4.5 2 5 5"/><circle cx="15" cy="9" r="2.3"/><path d="M14 13.5c2.3 0 4 1.7 4.5 4.5"/>',
+  },
+  calculator: {
+    label: 'Pricing Calculator', render: renderCalculator,
+    icon: '<rect x="4" y="2.5" width="14" height="17" rx="2"/><path d="M7.5 6.5h7M7.5 11h.1M11 11h.1M14.5 11h.1M7.5 15h.1M11 15h.1M14.5 15h.1"/>',
+  },
+  process: {
+    label: 'Deal Process', render: renderProcess,
+    icon: '<circle cx="4.5" cy="5" r="2"/><circle cx="4.5" cy="17" r="2"/><path d="M9.5 5h9M9.5 17h9M4.5 7v8"/><path d="m10 11 2 2 4-4"/>',
   },
   performance: {
     label: 'SQL and MQL Performance', render: renderPerformance,
