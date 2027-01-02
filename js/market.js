@@ -9,8 +9,8 @@ import { pipelineOf } from './pipelineStatus.js';
 import { companies, yearlyPrice } from './salesPivot.js';
 import { load } from './store.js';
 
-// Market Analysis, at the top of Activity Mapping: how big each industry is, how much of it we have reached, how those companies
-// engage with us, and where we could reach more. The Analysis Table below it is what we are doing now.
+// Market Analysis, on Activity Mapping: how big each industry is, how much of it we have reached, how those companies
+// engage with us, and where we could reach more. The Analysis Table above it is what we are doing now.
 
 // ASSUMPTIONS, NOT RESEARCH: how many companies each industry has in all, how many of them we think we can reach, who the ideal customer is,
 // and the documents they need read. They are placeholders until we have real market numbers. Edit them here.
@@ -102,7 +102,7 @@ export function marketHtml() {
   return `
     <section class="sh ma" aria-label="Market Analysis">
       <div class="section-head"><h2>Market Analysis</h2></div>
-      <p class="section-desc">How big each industry is, how much of it we have reached, and where we could reach more. The Analysis Table below shows what we are doing now.</p>
+      <p class="section-desc">How big each industry is, how much of it we have reached, and where we could reach more. The Analysis Table above shows what we are doing now.</p>
       <div class="stat-row fn-stats">
         ${stat('Total market (TAM)', money(all.tam), `A year, from ${int(all.market)} companies`)}
         ${stat('Reached so far', pct(all.reached / all.market), `${int(all.reached)} companies. We think we can reach ${int(all.reachable)}`)}

@@ -369,8 +369,6 @@ button.role:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; 
 .pv-matrix thead th { font-size: inherit; text-align: center; }
 .pv-card .btn-small { padding: 5px 12px; font-size: 13px; }
 .mx-foot { color: var(--muted); font-size: 13px; margin-top: 14px; }
-.mx-qual { border-top: 1px solid var(--line); margin-top: 44px; }
-.mx-qual .section-head { margin: 32px 0 14px; }
 
 @media (max-width: 1200px) {
   .stat-row { grid-template-columns: repeat(2, 1fr); }
@@ -410,16 +408,7 @@ table.data td:last-child, table.data td.r { white-space: nowrap; }
 .dq-table .record-btn:hover { text-decoration: underline; }
 .q-filters { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; margin: 4px 0 26px; }
 .q-filter { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
-.stat-row.q-cards { margin: 0 0 12px; }
-.q-bar { display: flex; height: 7px; border-radius: 6px; overflow: hidden; background: var(--line-soft); margin: 8px 0 6px; }
-.q-bar i, .q-legend i { display: block; }
-.q-bar .yes, .q-legend .yes { background: #55524f; }
-.q-bar .no, .q-legend .no { background: #d7d4d1; }
-.q-bar .unclear, .q-legend .unclear { background: #e5e4e3; }
 .stat small.it { font-style: italic; }
-.q-legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
-.q-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.q-legend i { width: 10px; height: 10px; border-radius: 3px; }
 .q-h { margin: 36px 0 10px; }
 .section-desc a { color: var(--text); }
 .q-table td.r { font-variant-numeric: tabular-nums; }

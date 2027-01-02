@@ -136,7 +136,7 @@ function route() {
   // Older links looked like #/sales/mission, and before that #/gtm/mission. An address that is gone opens Mission Control.
   const [page, sub] = location.hash.replace(/^#\/?/, '').replace(/^gtm/, 'sales').split(/[/-]/);
   // Growth Operations opens on its first page, Forecasting & Client Management.
-  // Qualification is now part of Activity Mapping. The Accounts page is gone, and its links open Mission Control.
+  // Qualification is gone, and its old links open Activity Mapping. The Accounts page is gone, and its links open Mission Control.
   const moved = { qualification: 'matrix' };
   if (page === 'sales') return { page, view: moved[sub] || (VIEWS[sub] ? sub : 'mission') };
   if (page === 'revenue') return { page, view: REVENUE_PAGES[sub] ? sub : 'forecasting' };

@@ -87,7 +87,7 @@ body .home .why {
 body .home .why h2 { color: #1f4e96; }
 body .home .why-goal { font-size: 36px; }
 .home .why-text { display: flex; flex-direction: column; }
-.home .why-note { margin: auto 0 0; font-size: 16px; line-height: 1.5; } /* at the bottom of the box */
+.home .why-note { margin: auto 0 0; font-size: 16px; line-height: 1.5; opacity: 1; } /* at the bottom of the box */
 body .home .why-goal a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
 body .home .why-goal a:hover { color: #1f4e96; }
 body .home .why-goal a:focus-visible { outline: 2px solid #1f4e96; outline-offset: 4px; }

@@ -1,4 +1,3 @@
-import { renderQualification } from './qualification.js';
 import { whyHtml } from './why.js';
 import { COMPANY_DIMENSIONS, companies, salesPivot, shownCompanies } from './salesPivot.js';
 import { bindCompanyFilters, companyFiltersView } from './companyFilters.js';
@@ -9,21 +8,19 @@ import { stageHeat } from './stageHeat.js';
 import { marketHtml } from './market.js';
 import { companyAnalyticsView, bindCompanyAnalytics } from './companyAnalytics.js';
 
-// Market Analysis, then the filters for everything below it, the companies pivot table and correlation map, and Pull analytics, with the deals by stage and Qualification below them.
+// The filters, the companies pivot table and correlation map, and Pull analytics, then Market Analysis, which the filters leave alone, with the deals by stage below it.
 export function renderMatrix(el, { search }) {
   openDeals(load()); // gives the person we talk to at each open deal the title they have on Mission Control
   addBuying(companies());
   el.innerHTML = `
     <h1>Activity Mapping</h1>
     ${whyHtml('matrix')}
-    ${marketHtml()}
     ${companyFiltersView(COMPANY_DIMENSIONS, shownCompanies().length, companies().length)}
     ${salesPivot.view()}
     ${companyAnalyticsView()}
-    ${stageHeat(search)}
-    <section class="mx-qual" aria-label="Qualification"></section>`;
+    ${marketHtml()}
+    ${stageHeat(search)}`;
   bindCompanyFilters(el, (focus) => { renderMatrix(el, { search }); el.querySelector(focus)?.focus({ preventScroll: true }); });
   bindCompanyAnalytics(el);
   salesPivot.bind(el);
-  renderQualification(el.querySelector('.mx-qual'), { search });
 }

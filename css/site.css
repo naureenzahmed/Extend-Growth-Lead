@@ -42,6 +42,7 @@ body :is(.lede, .section-desc, .card-head .sub, .home .as-card .sub) { font-size
 .why-points span::before { content: ''; position: absolute; left: 2px; top: .52em; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .why-points b { position: relative; padding-left: 28px; font-weight: 500; }
 .why-points b::before { content: '→'; content: '→' / 'leads to'; position: absolute; left: 0; }
+.why-note { margin: 16px 0 0; font-size: 15px; line-height: 1.5; opacity: .8; }
 /* The table of contents, at the top right (js/toc.js). */
 .toc { flex: 0 0 auto; width: 300px; max-width: 100%; border-left: 1px solid rgba(255,255,255,.35); padding-left: 24px; }
 .toc[hidden] { display: none; }

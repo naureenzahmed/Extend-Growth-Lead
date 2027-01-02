@@ -2,8 +2,8 @@ import { dropdown, wireDropdowns } from './dropdown.js';
 import { companyLink } from './companyPanel.js';
 import { buyingFits, buyingOptions } from './buyingSignals.js';
 
-// The filters at the top of Activity Mapping in Sales Operations. They apply to the whole page: Pull analytics, the Analysis Table,
-// the correlations and Qualification. Each one is a field of a company in salesPivot.js, and says something the others don't:
+// The filters at the top of Activity Mapping in Sales Operations. They apply to the whole page except Market Analysis: Pull analytics, the Analysis Table,
+// the correlations and By Stage. Each one is a field of a company in salesPivot.js, and says something the others don't:
 // company size is left out because the engineering team, funding round and pages a month already follow from it.
 const FILTERS = {
   useCase: ['Use case', 'All use cases'],
@@ -95,7 +95,7 @@ export const companyFiltersView = (fields, shown, all) => `
         ${Object.entries(FILTERS).map(([k, [label, any]]) => dropdown(k, label, k === 'buying' ? buyingOptions : [['', any], ...fields[k].order.map((x) => [x, x])], picked[k], picked[k])).join('')}
         ${isPicked() ? '<button type="button" class="link-btn" data-clear-all>Clear filters</button>' : ''}
       </div>
-      <p role="status">${isPicked() ? `${shown.toLocaleString('en-US')} of ${all.toLocaleString('en-US')} companies match. The filters apply to everything below.` : 'The filters apply to everything below.'}</p>
+      <p role="status">${isPicked() ? `${shown.toLocaleString('en-US')} of ${all.toLocaleString('en-US')} companies match. The filters apply to everything below except Market Analysis.` : 'The filters apply to everything below except Market Analysis.'}</p>
     </section>`;
 
 export function bindCompanyFilters(el, redraw) {

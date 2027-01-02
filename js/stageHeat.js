@@ -4,8 +4,8 @@ import { shownCompanies } from './salesPivot.js';
 import { SALES_STEPS } from './stageTable.js';
 import { load } from './store.js';
 
-// By Stage, on Activity Mapping in Sales Operations: the deals in Value by Stage on Mission Control, laid out like the tables under
-// Qualification. The filters at the top of the page apply, and there is no time period, so every deal counts.
+// By Stage, on Activity Mapping in Sales Operations: the deals in Value by Stage on Mission Control, as a heat map.
+// The filters at the top of the page apply, and there is no time period, so every deal counts.
 const sum = (list, key) => list.reduce((n, d) => n + d[key], 0);
 const money = (v) => `$${Math.round(v).toLocaleString('en-US')}`;
 const share = (v) => `${Math.round(v * 100)}%`;

@@ -74,15 +74,14 @@ const WHY = {
     ],
   },
   matrix: {
-    goal: 'Know which companies to go after next.',
+    goal: 'Get a full picture view of our market, and our progress in it.',
     points: [
-      ['The size of each industry, and how much of it we have reached', 'We see where to reach more'],
-      ['Engagement by industry, and what type it is', 'We use what works in each industry'],
-      ['Pull analytics, filters, and correlations', 'Higher hit rates'],
-      ['Filters by use case, engineering team size, funding round, and current setup', 'We find companies like our best ones'],
-      ['Buying signals, by priority or one at a time', 'We contact companies while they are deciding'],
-      ['Deals by stage, and qualification by rep and industry', 'We fill the gaps in our coverage'],
+      ['Where we are in reaching all of our potential ICP and customers, and where we are lagging', 'We know where to reach more'],
+      ['The revenue we can generate from each sector', 'We put our time where it pays off most'],
+      ['The engagement we are getting by industry, and where we are lagging', 'We use what works in each industry'],
+      ['The information by stage of deal', 'We see where our deals are standing'],
     ],
+    note: 'Note: the market is currently segmented by industry, to better understand the engineering teams in each market and each company. This is flexible to different segmentations.',
   },
   enrichment: {
     goal: 'Reach more people with less manual work.',
