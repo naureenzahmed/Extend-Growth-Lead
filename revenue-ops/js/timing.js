@@ -10,9 +10,10 @@ import { dropdown, wireDropdowns } from '../../js/dropdown.js';
 import { anyUsed, applyColumns, clearAll, columnsHead, columnsMenu, filterMenu, newState, wireColumns } from '../../js/columnMenus.js';
 import { companyIn } from '../../js/toc.js';
 import { whyHtml } from '../../js/why.js';
-import { REPLY_STATES, replyChip, replyTo, slaHtml } from '../../js/sla.js';
+import { REPLY_STATES, replyChip, replyTo } from '../../js/sla.js';
 import { buyingFits, buyingOptions } from '../../js/buyingSignals.js';
-import { buyingCell, buyingOf, buyingText, byBuying, readyHtml, signalsHtml } from '../../js/buying.js';
+import { buyingCell, buyingOf, buyingText, byBuying, readyHtml } from '../../js/buying.js';
+import { checksHtml, wireChecks } from '../../js/dealChecks.js';
 import { renderTimingAccount } from './timing-account.js';
 import { fullPanel } from './full-panel.js';
 
@@ -151,8 +152,7 @@ export function renderTiming(el, { search, toast }) {
         ${columnsHead(COLUMNS, cols, pickAll(rows.slice(0, ui.limit)))}
         <tbody>${rows.slice(0, ui.limit).map(rowHtml).join('') || `<tr class="plg-more"><td colspan="${Object.keys(COLUMNS).length + 1}" class="empty-row">No accounts match. Try fewer filters.</td></tr>`}</tbody></table></div>${columnsMenu(COLUMNS, cols)}</div>
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
-      ${slaHtml(mem)}
-      ${signalsHtml()}
+      ${checksHtml(mem, (name) => [q, search].every((x) => !x || name.toLowerCase().includes(x)))}
     </div>`;
 
   // Redraws, then puts the keyboard back where it was.
@@ -175,6 +175,7 @@ export function renderTiming(el, { search, toast }) {
   el.querySelectorAll('.tm-table tr[data-slug]').forEach((row) => row.addEventListener('click', (e) => { if (!e.target.closest('a, label, input') && !getSelection().toString()) row.querySelector('.tm-name').click(); }));
   // Resting the mouse on a company's row, in any table here, opens its panel on the right, with what is on its full page.
   el.querySelectorAll('.table-wrap').forEach((box) => peekOnHover(box, (row) => row.querySelector('.tm-name, .co-link')?.textContent, fullPanel(toast)));
+  wireChecks(el, redraw);
   on('data-more', 'click', () => { ui.limit += PAGE; redraw(); });
   on('data-clear', 'click', () => { ui.picked.clear(); redraw(); });
   on('data-did', 'click', () => {

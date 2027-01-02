@@ -51,7 +51,7 @@ export const rankTable = (rows, last, none) => `
           <tbody>${rows.map(({ name, owner, b, more }, i) => `<tr><td class="r">${i + 1}</td><td><b>${companyLink(name)}</b></td><td>${owner || 'Unassigned'}</td><td>${levelChip(b.level)}</td><td class="by-list">${buyingText(b)}</td><td class="r"><b>${pointsText(b.points)}</b></td><td class="nowrap">${agoText(Math.min(...b.list.map((s) => s.h)))}</td><td>${more}</td><td>${b.list[0].act}</td></tr>`).join('') || `<tr><td colspan="9">${none}</td></tr>`}</tbody></table></div>`;
 
 const SHOWN = 10;
-// The two sections on the Timing Engine: at the top, the high-priority companies with the newest signal first, and the strongest first when they are as new, and at the bottom of the page, what each signal is worth.
+// The section at the top of the Timing Engine has the high-priority companies with the newest signal first, and the strongest first when they are as new. The one at the bottom of Deal Process has what each signal is worth.
 const ranked = () => everyAccount().map((a) => ({ a, name: a.name, owner: a.owner, more: TABS[a.tab].name, b: buyingOf(a) })).filter((x) => x.b.level).sort((x, y) => byBuying(x.b, y.b));
 // How new its latest signal is, as the page shows it: in minutes or hours, and after a day in whole days.
 const newest = (x) => { const h = Math.min(...x.b.list.map((s) => s.h)), m = minutesAgo(h); return m <= DAY * 60 ? m : Math.floor(h / DAY) * DAY * 60 + 1; };
@@ -61,13 +61,13 @@ export function readyHtml() {
       <h2 class="h2 pg-h">Most Recent Buying Signals</h2>
       <p class="section-desc">The high-priority companies with the newest and strongest buying signals, and what to do about each one.</p>
       ${rankTable(all.slice(0, SHOWN), 'Group', 'No buying signals in the last 30 days.')}
-      <p class="mx-foot">Sample data. A company’s points are added up from its signals. High priority is 8 points or more. The newest signal comes first, and when signals are equally recent, the company with the most points does. Showing the top ${SHOWN} of ${all.length.toLocaleString('en-US')} high-priority companies. To see the others, use the Buying signals sort or filter in Response Engine. What each signal is worth is in <a href="#sales-timing-buying-signal-benchmarks">Buying Signal Benchmarks</a>, at the bottom of the page.</p>`;
+      <p class="mx-foot">Sample data. A company’s points are added up from its signals. High priority is 8 points or more. The newest signal comes first, and when signals are equally recent, the company with the most points does. Showing the top ${SHOWN} of ${all.length.toLocaleString('en-US')} high-priority companies. To see the others, use the Buying signals sort or filter in Response Engine. What each signal is worth is in <a href="#sales-process-buying-signal-benchmarks">Buying Signal Benchmarks</a>, at the bottom of Deal Process.</p>`;
 }
 export function signalsHtml() {
   const all = ranked();
   const showing = (what) => all.filter((x) => x.b.list.some((s) => s.what === what)).length;
   return `
-      <h2 class="h2 pg-h">Buying Signal Benchmarks</h2>
+      <h2 class="h2 q-h">Buying Signal Benchmarks</h2>
       <p class="section-desc">Everything that tells us a company is ready to buy, strongest first, including what engineers usually do before they buy a tool.</p>
       <div class="table-wrap"><table class="data by-table">
         <thead><tr><th class="r">Rank</th><th>Buying signal</th><th>Priority</th><th class="r">Points</th><th>Why it matters</th><th>What to do</th><th>Usually from</th><th>Where we would see it</th><th class="r">Companies in 30 days</th></tr></thead>

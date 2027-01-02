@@ -7,7 +7,7 @@ import { companyLink } from './companyPanel.js';
 import { localIso } from './queueDialogs.js';
 import { API_KEY, BACK, DROP, EVALS, FUNDING, HIRING, RETURNED, SPIKE, USERS, VISIT, everyAccount } from '../revenue-ops/js/timing-data.js';
 
-// SLAs on the Timing Engine: how fast we reply to each signal, and what happens when we don't.
+// SLAs on Deal Process, and the reply status of each company on the Timing Engine: how fast we reply to each signal, and what happens when we don't.
 export const DEMO = 'asked for a demo';
 const HOUR = 1;
 // ASSUMPTIONS: the limits, in hours around the clock. fit is how long we have to decide whether they are a good fit.
@@ -70,7 +70,7 @@ export function slaHtml(mem) {
   const late = [...new Map(all.filter((x) => x.r.state === 'late').sort((a, b) => b.r.left - a.r.left).map((x) => [x.name, x])).values()].sort((a, b) => a.r.rule.limit - b.r.rule.limit || a.r.left - b.r.left);
   const numbers = (list) => `<td class="r">${list.length}</td><td class="r"><b>${share(list)}</b></td><td class="r">${count(list, 'waiting')}</td><td class="r">${lateCell(count(list, 'late'))}</td>`;
   return `
-      <h2 class="h2 pg-h">SLAs</h2>
+      <h2 class="h2 q-h">SLAs</h2>
       <p class="section-desc">How fast we reply to each signal, and what happens if we don’t. The numbers are for the last 7 days.</p>
       <div class="table-wrap"><table class="data">
         <thead><tr><th>Signal</th><th>First reply within</th><th>Decide if they fit within</th><th>If we miss it</th><th class="r">Signals</th><th class="r">In time</th><th class="r">Waiting</th><th class="r">Late now</th></tr></thead>
@@ -83,5 +83,5 @@ export function slaHtml(mem) {
           <thead><tr><th>Company</th><th>Signal</th><th>Owner</th><th>Status</th><th>What happens</th></tr></thead>
           <tbody>${late.slice(0, LATE_SHOWN).map((x) => `<tr><td><b>${companyLink(x.name)}</b></td><td>${x.signal.what}</td><td>${x.owner}</td><td>${replyChip(x.r)}</td><td>${x.r.rule.moves ? `Goes to ${backupFor(x.owner)}` : x.r.rule.limit > DAY ? 'Next one-on-one' : `${MANAGER_OF[x.owner]} is pinged`}</td></tr>`).join('') || '<tr><td colspan="5">Nobody is late.</td></tr>'}</tbody></table></div></div>
       </div>
-      <p class="mx-foot">Sample data. The limits are a starting point, and they run day and night. How long our replies took is made up until HubSpot and Slack are connected, and nothing is reassigned or sent on its own yet. We don’t track how long it takes to decide if they fit yet. Marking a company as contacted today counts as a reply. To see every late one, use the Reply status filter in Response Engine.</p>`;
+      <p class="mx-foot">Sample data. The limits are a starting point, and they run day and night. How long our replies took is made up until HubSpot and Slack are connected, and nothing is reassigned or sent on its own yet. We don’t track how long it takes to decide if they fit yet. Marking a company as contacted today counts as a reply. To see every late one, use the Reply status filter in <a href="#sales-timing-response-engine">Response Engine</a>, on the Timing Engine.</p>`;
 }

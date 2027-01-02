@@ -42,9 +42,7 @@ const WHY = {
       ['Most Recent Buying Signals: the accounts that changed very recently and need to be addressed', 'We reach out to them first'],
       ['Response Engine: the same timing engine as described in the article, with changes in usage, the people at each company using Extend, what they are creating, and how they interact with our tools', 'We know why to reach out, and when'],
       ['The sales, the targets, and the accounts we need to nurture', 'They convert better, and their interest in Extend grows'],
-      ['SLAs by rep: how many of their companies have signals, if they are on time, and which responses or signals are still waiting', 'Each rep knows what to address'],
-      ['The accounts that are late right now', 'They get an urgent response'],
-      ['Buying Signal Benchmarks: what each signal means', 'We are all on the same page'],
+      ['A full picture view of the deals that need attention', 'We fix them before they go cold'],
     ],
   },
   company: {
@@ -64,12 +62,15 @@ const WHY = {
     ],
   },
   process: {
-    goal: 'Run every deal the same way, and know exactly where it gets stuck.',
+    goal: 'Have a benchmark for what a deal process should look like, so people can reference it.',
     points: [
-      ['How long deals wait at each stage, compared to a target', 'We see where deals stall and what to do about it'],
-      ['Clear policies, with who is accountable for each one', 'Every rep knows the rules and is held to them'],
-      ['Every step from a quote to booking onboarding', 'No deal waits because nobody knew what came next'],
-      ['The extra steps for enterprise deals: security, privacy, and procurement', 'We start the slow ones early'],
+      ['Where deals are stalling, for each person and the team overall', 'We know who needs help, and at which stage'],
+      ['Our timelines, how far off we are from targets, and the number of deals', 'We see which stage to speed up first'],
+      ['Who owns every stage of the deal, and each type of deal', 'Everyone knows what they are accountable for'],
+      ['The process steps, from the quote to booking onboarding', 'Everyone knows what comes next'],
+      ['SLAs by rep: how many of their companies have signals, if they are on time, and which responses or signals are still waiting', 'Each rep knows what to address'],
+      ['The accounts that are late right now', 'They get an urgent response'],
+      ['Buying Signal Benchmarks: what each signal means', 'We are all on the same page'],
     ],
   },
   matrix: {

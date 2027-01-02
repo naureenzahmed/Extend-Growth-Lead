@@ -1,6 +1,6 @@
 import { ACCOUNT_OWNERS, SALES_HEAD, SDR } from './team.js';
 import { COMMITMENT, MEETING, ONBOARDING, OUTREACH, PRICING as PRICE_STAGE, REPLY, SIGNED, STATUSES, WON, statusOf } from './accountStatus.js';
-import { OPEN_STATUSES, STALE_DAYS, STUCK_DAYS, WEEK, allDeals, noDecisionMaker } from './deals.js';
+import { OPEN_STATUSES, WEEK, allDeals } from './deals.js';
 import { openDeals, otherCompanies } from './openDeals.js';
 import { lostAt, pathOf } from './meetings.js';
 import { ACCOUNTS, TODAY, isoDate } from './data.js';
@@ -9,17 +9,20 @@ import { dayNumber } from './period.js';
 import { load, save } from './store.js';
 import { rng } from './rng.js';
 import { SMALL } from './routes.js';
-import { companyLink } from './companyPanel.js';
+import { companyLink, peekOnHover } from './companyPanel.js';
 import { whyHtml } from './why.js';
+import { slaHtml } from './sla.js';
+import { signalsHtml } from './buying.js';
 import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { PRICING, commitmentOf } from '../revenue-ops/js/assumptions.js';
+import { fullPanel } from '../revenue-ops/js/full-panel.js'; // last, since it loads pages that use this one
 
-// Deal Process: how long each stage takes and where deals stall, the policies every rep follows, the deals that need attention, and the steps from a quote to booking
-// onboarding, with the longer ones for enterprise deals. The deals, stages and days are the ones on Mission Control.
+// Deal Process: how long each stage takes and where deals stall, the policies every rep follows, the SLAs, the steps from a quote to booking
+// onboarding, with the longer ones for enterprise deals, and what each buying signal is worth. The deals, stages and days are the ones on Mission Control.
 
 // ASSUMPTIONS: how many days a deal should stay at each stage, and what to do when it stays longer. Edit them here.
-const GATES = {
+export const GATES = {
   [OUTREACH]: [14, 'Try another channel or another person on the Buying Committee, then move it to nurture.'],
   [REPLY]: [7, 'Offer two meeting times and results on one of their own documents.'],
   [MEETING]: [14, 'Agree on the accuracy that counts as a success, and book the pricing call before the demo ends.'],
@@ -36,15 +39,6 @@ const POLICIES = [
   { name: `No discount is over ${ofMax('growth')} or ${ofMax('enterprise')}, and a manager approves anything over half of that`, who: `Head of sales (${SALES_HEAD})`, missed: 'The quote is withdrawn and sent again', check: 'The discount on each quote' },
   { name: 'A quote goes out the same day as the pricing call', who: 'Account owner', missed: 'The manager asks what held it up at the next one-on-one', check: 'The dates of the call and the quote' },
   { name: 'Onboarding is booked the same day the deal closes', who: 'Account owner and forward deployed engineer', missed: 'The manager books it with the customer the next morning', check: 'The dates of the signature and the booking' },
-];
-
-// ASSUMPTIONS: what makes an open deal need attention, and what the rep does about it.
-const midnight = () => new Date().setHours(0, 0, 0, 0);
-const CHECKS = [
-  { key: 'stale', short: 'No recent activity', what: `Nothing has happened for ${STALE_DAYS} days or more. The rep contacts them today, or closes the deal.`, broken: (d) => d.stale >= STALE_DAYS },
-  { key: 'over', short: 'Over the stage target', what: 'The deal has been at its stage longer than the target in Time at Each Stage, which also says what to do about it.', broken: (d) => d.days > GATES[d.status][0] },
-  { key: 'late', short: 'Past close date', what: 'The close date has passed. The rep sets a new one and writes down why it moved.', broken: (d) => d.close < midnight() },
-  { key: 'dm', short: 'No decision maker', what: 'We have had the first meeting and still do not know who decides. The rep finds out before we discuss the price.', broken: (d) => STATUSES.indexOf(d.status) >= STATUSES.indexOf(MEETING) && noDecisionMaker(d.account) },
 ];
 
 // ASSUMPTIONS: the steps, who does each one, and how many days it should take, with 0 for the same day. link is the page that helps with it.
@@ -78,8 +72,7 @@ const FLOWS = {
   },
 };
 
-const PAGE = 10;
-const ui = { rep: '', check: 'late', limit: PAGE };
+const ui = { rep: '' };
 
 const money = (v) => (v >= 999500 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v / 1000)}K`);
 const sum = (list, of) => list.reduce((n, x) => n + of(x), 0);
@@ -137,32 +130,7 @@ const policiesHtml = () => `
     <div class="table-wrap"><table class="data">
       <thead><tr><th>Policy</th><th>Who is accountable</th><th>When it is missed</th><th>What the manager checks</th></tr></thead>
       <tbody>${POLICIES.map((p) => `<tr><td class="pr-text"><b>${p.name}</b></td><td class="pr-text">${p.who}</td><td class="pr-text">${p.missed}</td><td class="pr-text">${p.check}</td></tr>`).join('')}</tbody></table></div>
-    <p class="mx-foot">${SDR} is our only SDR, so account owners help with cold outbound until we hire more. When we need them is in the <a href="#revenue-bandwidth">hiring plan</a>. One business day is the longest anyone who contacts us should wait. The <a href="#sales-timing-slas">SLAs</a> on the Timing Engine aim for faster, such as 1 hour for a demo request.</p>`;
-
-/* ---------- Deals to check ---------- */
-function checksHtml(deals, everyone) {
-  const share = (list) => (list.length ? `${Math.round((list.filter((d) => !CHECKS.some((p) => p.broken(d))).length / list.length) * 100)}%` : 'N/A');
-  const picked = CHECKS.find((p) => p.key === ui.check);
-  const list = deals.filter(picked.broken).sort((a, b) => b.acv - a.acv);
-  return `
-    <h3 class="h2 q-h">By Rep</h3>
-    <p class="section-desc">How many of each rep’s open deals have nothing to fix, and what to go over at their next one-on-one.</p>
-    <div class="table-wrap"><table class="data">
-      <thead><tr><th>Rep</th><th class="r">Open deals</th><th class="r">Nothing to fix</th>${CHECKS.map((p) => `<th class="r">${p.short}</th>`).join('')}</tr></thead>
-      <tbody>${ACCOUNT_OWNERS.filter((x) => !ui.rep || x === ui.rep).map((rep) => {
-        const own = everyone.filter((d) => d.owner === rep);
-        return `<tr><td>${rep}</td><td class="r">${own.length}</td><td class="r"><b>${share(own)}</b></td>${CHECKS.map((p) => `<td class="r">${own.filter(p.broken).length}</td>`).join('')}</tr>`;
-      }).join('')}
-      ${ui.rep ? '' : `<tr class="pr-total"><td><b>Total</b></td><td class="r">${everyone.length}</td><td class="r"><b>${share(everyone)}</b></td>${CHECKS.map((p) => `<td class="r">${everyone.filter(p.broken).length}</td>`).join('')}</tr>`}</tbody></table></div>
-    <h3 class="h2 q-h">Deals to Fix</h3>
-    <div class="seg small pr-seg" role="group" aria-label="What to fix">${CHECKS.map((p) => `<button type="button" data-check="${p.key}" class="${p.key === ui.check ? 'on' : ''}" aria-pressed="${p.key === ui.check}">${p.short} (${deals.filter(p.broken).length})</button>`).join('')}</div>
-    <p class="section-desc">${picked.what}</p>
-    <div class="table-wrap"><table class="data">
-      <thead><tr><th>Company</th><th>Owner</th><th>Stage</th><th class="r">Days at this stage</th><th class="r">Days since anything happened</th><th class="r">Close date</th><th class="r">First-year value</th></tr></thead>
-      <tbody>${list.slice(0, ui.limit).map((d) => `<tr><td><b>${companyLink(d.company)}</b></td><td>${d.owner}</td><td>${d.status}</td><td class="r">${d.days}</td><td class="r">${d.stale}</td><td class="r">${d.close.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td><td class="r">${money(d.acv)}</td></tr>`).join('') || '<tr><td colspan="7" class="empty-row">No deals to fix here.</td></tr>'}</tbody></table></div>
-    ${list.length > ui.limit ? `<button class="btn" type="button" data-more>Show all ${list.length}</button>` : ''}
-    <p class="mx-foot">Sample data. The deals are the open ones on Mission Control. It marks a deal at risk a little later: after ${STUCK_DAYS} days at a stage, or with no decision maker once we discuss the price.</p>`;
-}
+    <p class="mx-foot">${SDR} is our only SDR, so account owners help with cold outbound until we hire more. When we need them is in the <a href="#revenue-bandwidth">hiring plan</a>. One business day is the longest anyone who contacts us should wait. The <a href="#sales-process-slas">SLAs</a> below aim for faster, such as 1 hour for a demo request.</p>`;
 
 /* ---------- The steps of a deal ---------- */
 const DONE = 'All done';
@@ -201,7 +169,7 @@ function flowHtml(kind, deals, mem) {
 export function renderProcess(el, { search, toast }) {
   const mem = load();
   const found = (d) => !search || d.company.toLowerCase().includes(search), theirs = (d) => !ui.rep || d.owner === ui.rep;
-  const everyone = openDeals(mem).sales.filter(found), deals = everyone.filter(theirs);
+  const deals = openDeals(mem).sales.filter((d) => found(d) && theirs(d));
   const signed = otherCompanies(mem).filter((d) => d.status === SIGNED && found(d) && theirs(d)); // onboarding still has to be booked
   el.innerHTML = `
     <h1>Deal Process</h1>
@@ -217,9 +185,7 @@ export function renderProcess(el, { search, toast }) {
     <p class="section-desc">The rules every deal follows, who answers for each one, and what happens when it is missed.</p>
     ${policiesHtml()}
 
-    <h2 class="h2 q-h">Deals to Check</h2>
-    <p class="section-desc">The open deals that need attention, by rep and by what is wrong.</p>
-    ${checksHtml(deals, everyone)}
+    ${slaHtml(mem)}
 
     <h2 class="h2 q-h">Quote to Close</h2>
     <p class="section-desc">Every step from the quote to booking onboarding, for the deals at Pricing discussions and negotiations, Commitment to purchase, or Closed won deal.</p>
@@ -229,12 +195,15 @@ export function renderProcess(el, { search, toast }) {
     <h2 class="h2 q-h">Enterprise Process</h2>
     <p class="section-desc">The extra steps a large company needs before it can sign, on top of the ones in Quote to close. To stay within the stage targets, start the security review while we prove the accuracy.</p>
     ${flowHtml('enterprise', deals, mem)}
-    <p class="mx-foot">Sample data, until you pick a step. These are the open deals with companies of 201 or more people that we expect on Enterprise, from First meeting and demo booked on. Small companies that come through a partner are on the partner’s contract, so they skip these steps.</p>`;
+    <p class="mx-foot">Sample data, until you pick a step. These are the open deals with companies of 201 or more people that we expect on Enterprise, from First meeting and demo booked on. Small companies that come through a partner are on the partner’s contract, so they skip these steps.</p>
+
+    ${signalsHtml()}`;
+
+  // Resting the mouse on a company that is late opens its panel on the right, as on the Timing Engine.
+  el.querySelectorAll('.sla-two .table-wrap').forEach((box) => peekOnHover(box, (row) => row.querySelector('.co-link')?.textContent, fullPanel(toast)));
 
   const redraw = (focus) => { renderProcess(el, { search, toast }); el.querySelector(focus)?.focus({ preventScroll: true }); };
-  el.querySelectorAll('[data-rep]').forEach((b) => b.addEventListener('click', () => { Object.assign(ui, { rep: b.dataset.rep, limit: PAGE }); redraw(`[data-rep="${ui.rep}"]`); }));
-  el.querySelectorAll('[data-check]').forEach((b) => b.addEventListener('click', () => { Object.assign(ui, { check: b.dataset.check, limit: PAGE }); redraw(`[data-check="${ui.check}"]`); }));
-  el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit = Infinity; redraw(`[data-check="${ui.check}"]`); });
+  el.querySelectorAll('[data-rep]').forEach((b) => b.addEventListener('click', () => { ui.rep = b.dataset.rep; redraw(`[data-rep="${ui.rep}"]`); }));
   el.querySelectorAll('[data-step]').forEach((s) => s.addEventListener('change', () => {
     const now = load(), { step: id, kind } = s.dataset;
     now.process = { ...now.process, [`${kind}-${id}`]: { step: s.selectedOptions[0].text, since: isoDate(TODAY) } };

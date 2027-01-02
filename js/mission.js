@@ -206,7 +206,7 @@ function buyingSection(deals, accounts) {
         <h2 class="h2">Buying Signals</h2>
         <p class="section-desc">The open deals most ready to buy, ranked by priority: ${Object.keys(PRIORITIES).map((p) => `${n(p)} ${p.toLowerCase()}`).join(', ')}. The filters below don’t change it.</p>
         ${rankTable(ranked.slice(0, READY), 'Stage and ACV', 'No open deals have a buying signal from the last 30 days.')}
-        <p class="mx-foot">Sample data. ${howText} See what each signal is worth on the <a href="#sales-timing-buying-signal-benchmarks">Timing Engine</a>. To rank every deal, sort the table below by Buying signal.</p>
+        <p class="mx-foot">Sample data. ${howText} See what each signal is worth on <a href="#sales-process-buying-signal-benchmarks">Deal Process</a>. To rank every deal, sort the table below by Buying signal.</p>
       </section>`;
 }
 
