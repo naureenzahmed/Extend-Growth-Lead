@@ -1,6 +1,6 @@
 import { ACCOUNTS, ACCOUNT_BY_ID, NO_CONTACT, SLOTS, TODAY, bestContact } from './data.js';
 import { EXPANSION, RENEWALS, customerDealsAt } from './missionData.js';
-import { SIGNUPS } from './plgData.js';
+import { SIGNUPS, heardText } from './plgData.js';
 import { aeOf, associateOf } from './team.js';
 import { anonName } from './names.js';
 import { rng } from './rng.js';
@@ -92,7 +92,7 @@ function activitiesOf(lead, a, visits, mem) {
   if (signup) {
     signup.comms.forEach((c) => add({ sent: 'emailed', opened: 'opened', message: 'message' }[c.type], dateOf(c.h), `${c.text}.`));
     signup.tests.forEach((t) => add('tested', dateOf(t.h), t.type === 'feature' ? 'They tried a new feature.' : `They ran a test on ${signup.docs}.`));
-    if (signup.signupH !== undefined) add('signedUp', dateOf(signup.signupH), `${main} signed up${signup.heard ? `, and heard about us via ${signup.heard}` : ''}.`);
+    if (signup.signupH !== undefined) add('signedUp', dateOf(signup.signupH), `${main} signed up${signup.heard ? `, and heard about us via ${heardText(signup.heard)}` : ''}.`);
   } else {
     lead.people.forEach((p) => {
       if (p.lastEmail) say('emailed', p.lastEmail, p.name);

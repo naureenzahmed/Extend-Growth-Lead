@@ -15,6 +15,11 @@ const USES = Object.keys(DOING);
 const CARES = ['accuracy', 'latency', 'cost efficiency', 'complex layouts', 'long tables'];
 const STARTS = ['AI-assisted code', 'API', 'Dashboard'];
 const HEARD = ['LinkedIn', 'X', 'Google', 'Claude', 'Other'];
+// The other ways are our own outreach, so marketing did not earn those signups. Each one is also how to say it in a sentence.
+const REACHED = { 'Cold call': 'a cold call', 'LinkedIn message': 'a LinkedIn message', 'Email message': 'an email message' };
+export const HEARD_FROM_US = Object.keys(REACHED);
+export const heardText = (heard) => REACHED[heard] || heard;
+const heardBy = (name, heard) => { const r = rng(`plg-heard-${name}`); return r() < 0.35 ? HEARD_FROM_US[Math.floor(r() * HEARD_FROM_US.length)] : heard; };
 export const DOCS = {
   Fintech: 'bank statements', Healthcare: 'patient intake forms', Lending: 'loan applications', Insurance: 'claims forms',
   Logistics: 'bills of lading', Software: 'vendor contracts', Design: 'client briefs', Legal: 'court filings', 'Real estate': 'lease agreements', Accounting: 'invoices',
@@ -71,7 +76,7 @@ function signalsOf(a) {
   if (a.visits) add(a.visits.h, 'company website visit', `pricing page, ${a.visits.n} ${a.visits.n === 1 ? 'visit' : 'visits'}`, 41);
   if (a.quietDays) add(first.h, 'account reactivated', `back after ${a.quietDays} quiet days`, 35);
   else if (first) add(first.h, 'first test run', a.docs, 30);
-  if (a.signupH !== undefined) add(a.signupH, 'signed up', `via ${a.heard || 'the website'}`, 20);
+  if (a.signupH !== undefined) add(a.signupH, 'signed up', `via ${heardText(a.heard) || 'the website'}`, 20);
   return list.sort((x, y) => x.h - y.h);
 }
 
@@ -86,11 +91,11 @@ const FIRST = [
     tests: tests(t('run', 0.25, 26, 74, 101, 235, 295), t('feature', 50)), visits: { h: 78, n: 3 },
     comms: [comm(54, 'sent', 'Veerpartap replied to their onboarding email'), comm(134, 'opened', 'They opened the extraction accuracy guide'), comm(208, 'sent', 'Sydney shared the extraction accuracy guide'), comm(640, 'sent', 'Sydney sent a check-in email'), comm(742, 'opened', 'They opened the onboarding email'), comm(790, 'sent', 'Veerpartap sent the onboarding email')],
     feedback: [{ id: 'EXT-1042', what: REQUESTS[0] }], next: 'Offer a working session on table extraction accuracy while their evaluation is still running.' },
-  { name: 'Pinecrest Health', score: 'Medium', lastH: 0.75, signupH: 52, users: 1, industry: 'Healthcare', size: 120, uses: ['parse'], cares: ['accuracy'], start: 'Dashboard', heard: 'X', tests: tests(t('run', 0.75, 27, 49)), comms: [] },
+  { name: 'Pinecrest Health', score: 'Medium', lastH: 0.75, signupH: 52, users: 1, industry: 'Healthcare', size: 120, uses: ['parse'], cares: ['accuracy'], start: 'Dashboard', heard: 'Cold call', tests: tests(t('run', 0.75, 27, 49)), comms: [] },
   { name: 'Saltbox Studio', score: 'Not a fit', lastH: 3, signupH: 3, users: 1, industry: 'Design', size: 4, uses: [], cares: [], tests: [], comms: [] },
-  { name: 'Harborview Lending', score: 'High', lastH: 4, signupH: 150, users: 1, owner: OWNERS[1], industry: 'Lending', size: 210, samples: 25, uses: ['classify', 'extract', 'split', 'verify'], cares: ['cost efficiency'], start: 'API', heard: 'Google', tests: tests(t('run', 4, 30, 77, 140), t('feature', 52)), comms: [comm(28, 'opened', 'They opened the onboarding email'), comm(76, 'sent', 'Mike B. sent the onboarding email')] },
+  { name: 'Harborview Lending', score: 'High', lastH: 4, signupH: 150, users: 1, owner: OWNERS[1], industry: 'Lending', size: 210, samples: 25, uses: ['classify', 'extract', 'split', 'verify'], cares: ['cost efficiency'], start: 'API', heard: 'Email message', tests: tests(t('run', 4, 30, 77, 140), t('feature', 52)), comms: [comm(28, 'opened', 'They opened the onboarding email'), comm(76, 'sent', 'Mike B. sent the onboarding email')] },
   { name: 'Fennel Labs', score: 'Check', lastH: 5, signupH: 31, users: 1, industry: 'Software', size: 9, uses: ['extract'], cares: ['long tables'], start: 'AI-assisted code', heard: 'Claude', tests: tests(t('run', 5, 29)), comms: [] },
-  { name: 'Tidewater Logistics', score: 'Low', lastH: 6, signupH: 8, users: 1, industry: 'Logistics', size: 35, uses: ['parse'], cares: ['latency'], start: 'Dashboard', heard: 'Other', tests: tests(t('run', 6)), comms: [] },
+  { name: 'Tidewater Logistics', score: 'Low', lastH: 6, signupH: 8, users: 1, industry: 'Logistics', size: 35, uses: ['parse'], cares: ['latency'], start: 'Dashboard', heard: 'LinkedIn message', tests: tests(t('run', 6)), comms: [] },
   { name: 'Copperline Insurance', score: 'High', lastH: 8, signupH: 220, users: 1, owner: OWNERS[0], industry: 'Insurance', size: 340, samples: 60, uses: ['extract', 'parse', 'classify', 'split', 'verify'], cares: ['accuracy', 'complex layouts'], start: 'API', heard: 'LinkedIn', tests: tests(t('run', 8, 55, 175, 214), t('feature', 103)), comms: [comm(32, 'message', 'Sydney sent a LinkedIn message'), comm(126, 'sent', 'Veerpartap sent the onboarding email')] },
   { name: 'Quillfeather', score: 'Medium', lastH: 9, signupH: 60, users: 1, industry: 'Legal', size: 22, uses: ['split'], cares: ['accuracy'], start: 'Dashboard', heard: 'X', tests: tests(t('run', 9, 33, 58)), comms: [] },
 ].map((a) => finish({ samples: 20, ...a }));
@@ -126,7 +131,7 @@ function generate({ name, industry }, score, lastH, owner) {
     name, industry, score, lastH, signupH, owner, comms, tests: tests(list), samples: 10 * int(1, 8),
     users: score === 'High' ? int(1, 5) : runs > 1 ? int(1, 2) : 1, size: score === 'High' ? int(40, 400) : score === 'Not a fit' ? int(1, 9) : int(5, 150),
     uses: skipped ? [] : some(USES, int(1, score === 'High' ? 4 : 2)), cares: skipped ? [] : some(CARES, int(1, 2)),
-    start: skipped ? '' : some(STARTS, 1)[0], heard: skipped ? '' : some(HEARD, 1)[0],
+    start: skipped ? '' : some(STARTS, 1)[0], heard: skipped ? '' : heardBy(name, some(HEARD, 1)[0]),
   });
 }
 

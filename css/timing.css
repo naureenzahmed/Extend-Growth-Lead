@@ -19,7 +19,7 @@
 .tm .plg-options { max-height: 440px; overflow-y: auto; }
 .tm .plg-options button:is(:hover, :focus-visible) { background: #2f6fe0; color: #fff; }
 
-/* Who to contact, a row for each company */
+/* Response Engine, a row for each company */
 .tm-table table.data { min-width: 1500px; }
 .tm-table table.data :is(th, td) { padding: 11px 12px; vertical-align: middle; }
 .tm-table th { white-space: nowrap; }
@@ -100,3 +100,27 @@
 .by-what { display: inline-block; }
 .by-table .by-list { white-space: normal; min-width: 220px; }
 .mc-buying small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+/* The company panel on Mission Control and the Timing Engine, with what is on the company's full page (revenue-ops/js/full-panel.js) */
+.ci-more .plg-sec { margin: 28px 0 10px; min-height: 0; }
+.ci-more .plg-sec h2 { font-size: 20px; }
+.ci-more .plg-sec > span { font-size: 15px; }
+.ci-more .tp-full { margin-top: 16px; font-size: 15px; }
+.ci-more .tp-full a { color: #1f4e96; text-underline-offset: 3px; }
+.ci-more .tp-full + .plg-sec { margin-top: 16px; }
+.ci-more .plg-sec:last-child { margin-bottom: 0; }
+.ci-more .plg-sec:last-child + *, .ci-more[data-more-at="above"] + .ci-section { padding-top: 10px; }
+.ci-more .plg-list, .ci-more .qcard { font-size: 15px; }
+.ci-more .qcard { border: 1px solid var(--line); padding: 16px 18px; margin: 0; }
+.ci-more .qbody, .ci-more .who, .ci-more .meta { font-size: 15px; }
+.ci-more .qcard [data-act="email"], .ci-more .qcard [data-act="linkedin"] { display: none; } /* these are the two sections above it */
+.ci-more .plg-item { padding: 12px 16px; flex-wrap: wrap; gap: 4px 12px; }
+.ci-more .plg-item.plg-signal p { flex: 1 1 calc(100% - 110px); }
+.tp-who { padding: 12px 16px; }
+.tp-who b, .tp-choice b { font-weight: 500; }
+.tp-who small, .tp-choice small { display: block; margin-top: 2px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.ci-more .tp-group { padding: 12px 16px 6px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.tp-choice { display: block; width: 100%; border: 0; border-top: 1px solid var(--line); background: none; padding: 11px 16px; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.tp-group + .tp-choice { border-top: 0; }
+.tp-choice:hover { background: #f8f7f6; }
+.tp-choice:last-child { border-radius: 0 0 10px 10px; }

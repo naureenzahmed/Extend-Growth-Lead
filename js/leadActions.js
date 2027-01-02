@@ -12,7 +12,7 @@ export function isSnoozed(mem, id) {
 }
 
 // When this person was last enrolled: from these buttons if they were, otherwise from the data.
-function lastEnrolled(mem, p, channel) {
+export function lastEnrolled(mem, p, channel) {
   const here = mem.enrolled?.[p.id]?.[channel];
   const d = here ? fromIso(here) : channel === 'email' ? p.lastEmail : p.lastLinkedin;
   return d ? `last enrolled ${fmtDate(d)}` : '';
@@ -42,8 +42,8 @@ export function actionsHtml(a, p, mem, { first = false, small = false } = {}) {
     </select>`;
 }
 
-// Calls or enrolls one person, or finds their LinkedIn. act is 'call', 'email' or 'linkedin'.
-export function runAction(act, a, p, { mem, toast, redraw }) {
+// Calls or enrolls one person, or finds their LinkedIn. act is 'call', 'email' or 'linkedin', and start the choice to have picked when its box opens.
+export function runAction(act, a, p, { mem, toast, redraw, start = '' }) {
   if (act === 'call') {
     openCall(a, p, (from) => toast(`Call to ${p.name} from ${from} (sample data, no call placed)`));
     return;
@@ -60,7 +60,7 @@ export function runAction(act, a, p, { mem, toast, redraw }) {
     const what = { email: 'Personalized email', inmail: 'InMail', connect: 'Connection request' }[kind];
     toast(what ? `${what} to ${p.name} saved as a draft (sample data, not sent to ${tool})` : `${p.name} enrolled in ${name} (sample data, not sent to HubSpot)`);
     redraw();
-  });
+  }, start);
 }
 
 // personFor gives the person to reach at an account; doneText is what to say when one is marked done.

@@ -7,7 +7,7 @@ import { isShared, openStore, savedAbouts } from './companyStore.js';
 // The company panel. It slides in from the right wherever a company name is clicked, in both
 // Sales Operations and Growth Operations. Use companyLink() to make a name clickable.
 // A button with data-company and data-glow="workspaces" opens it at the customer's workspaces, with that section glowing.
-// peekOnHover() opens the same panel when the mouse rests on a company, without dimming the page.
+// peekOnHover() opens the same panel when the mouse rests on a company, without dimming the page. It can be given more to show in it.
 // showOnPage() draws the same details as a section of an account page.
 // Starting details are made up. Edits and added activities go to companyStore.js.
 
@@ -163,6 +163,7 @@ function workspacesHtml(known) {
 function makePanel(panel, inline = false) {
   const on = inline ? '-page' : ''; // keeps the ids apart when both are on the page
   let current = null;
+  let extra = null; // gives { above, below, wire } for a company: more to show around the sections here
   let store = null;
   let data = null; // { about, added, state, names }: what people have typed, shared with the team when published
   let closed = new Set(); // activities folded shut
@@ -190,7 +191,7 @@ function makePanel(panel, inline = false) {
         <div><h2 id="ci-title${on}">${inline ? 'Company Profile' : esc(current.name)}</h2><p class="ci-intro" aria-live="polite"></p></div>
         ${inline ? '' : '<button class="ci-close" type="button" aria-label="Close">×</button>'}
       </header>
-
+      ${extra ? '<div class="plg ci-more" data-more-at="above"></div>' : ''}
       <section class="ci-section" aria-labelledby="ci-about${on}">
         <div class="ci-section-head"><h3 id="ci-about${on}">About the Company</h3><span class="ci-status" aria-live="polite"></span></div>
         <form class="ci-about">
@@ -227,7 +228,22 @@ function makePanel(panel, inline = false) {
           <div class="ci-buttons ci-wide"><button class="btn ci-main" type="submit">Save</button><button class="btn" type="button" data-ci="cancel">Cancel</button></div>
         </form>
         <div class="ci-list"></div>
-      </section>`;
+      </section>${extra ? '<div class="plg ci-more" data-more-at="below"></div>' : ''}`;
+  }
+
+  // Draws what was added around the sections, again after one of its buttons changed something.
+  function drawExtra() {
+    const more = extra?.(current.name, current);
+    if (!more) return;
+    const [above, below] = ['above', 'below'].map((at) => panel.querySelector(`[data-more-at="${at}"]`));
+    above.innerHTML = more.above;
+    below.innerHTML = more.below;
+    more.wire(above, () => {
+      if (!panel.open) return;
+      current.activities = companySample(current.name).activities;
+      drawExtra();
+      drawActivities();
+    });
   }
 
   // Who added or last changed an activity, when names are known.
@@ -400,15 +416,17 @@ function makePanel(panel, inline = false) {
     panel.addEventListener('close', () => { if (!panel.open) { finish(); if (!inline) { peek = ''; inUse = false; } } });
   }
 
-  function show(name, glow) {
+  function show(name, glow, more = null) {
     if (panel.open && !peek) return;
     finish();
+    extra = more;
     current = { name, ...companySample(name), workspaces: lookup(name)?.workspaces?.() };
     closed = new Set();
     editing = null;
     unsaved = {};
     data = { about: {}, added: [], state: 'loading' };
     panel.innerHTML = panelHtml();
+    drawExtra();
     if (peek && !inline) {
       panel.setAttribute('open', ''); // show() would move the keyboard into it
       panel.scrollTop = 0;
@@ -442,15 +460,16 @@ function makeDialog() {
     popup = makePanel(dialog);
   }
 }
-export function openCompany(name, glow) {
+export function openCompany(name, glow, more) {
   makeDialog();
   endPeek();
-  popup.show(name, glow);
+  popup.show(name, glow, more);
 }
 
 /* ---------- On hover ---------- */
 const OPEN_AFTER = 250; // so passing over a name on the way somewhere else does not open it
 const CLOSE_AFTER = 400;
+const MORE = new WeakMap(); // what to add to the panel, for each box
 let resting = '', opening = 0, closing = 0, inUse = false;
 
 function endPeek() {
@@ -463,8 +482,9 @@ function endPeek() {
 }
 
 // nameAt(event) gives the company under the mouse in box, or ''. The panel follows the mouse from company to company,
-// and closes once it leaves both box and panel. After a click inside it, it stays until it is closed or something else is clicked.
-export function peekOnHover(box, nameAt) {
+// and closes once it leaves both box and panel. more is for showing more in it (see makePanel), also when a name in box is clicked. After a click inside it, it stays until it is closed or something else is clicked.
+export function peekOnHover(box, nameAt, more = null) {
+  MORE.set(box, more);
   box.addEventListener('pointermove', (e) => {
     const name = e.pointerType === 'mouse' ? nameAt(e) : '';
     if (name === resting) return;
@@ -475,24 +495,26 @@ export function peekOnHover(box, nameAt) {
       if (!box.isConnected || (dialog?.open && !peek)) return;
       makeDialog();
       peek = name;
-      popup.show(name);
+      popup.show(name, '', more);
     }, OPEN_AFTER);
   });
   box.addEventListener('pointerleave', () => { resting = ''; clearTimeout(opening); });
   box.dataset.peek = '';
 }
+// A box opened from the panel, such as the one to write an email, is on top of it, so the panel waits.
+const inBox = (e) => Boolean(e.target.closest?.('.q-dialog')) || Boolean(document.querySelector('.q-dialog[open]'));
 document.addEventListener('pointermove', (e) => {
-  if (!peek) return;
+  if (!peek || inBox(e)) return;
   if (inUse || dialog.contains(e.target) || e.target.closest?.('[data-peek]')) { clearTimeout(closing); closing = 0; }
   else closing ||= setTimeout(() => { inUse = false; endPeek(); }, CLOSE_AFTER);
 });
 document.addEventListener('pointerdown', (e) => {
-  if (!peek) return;
+  if (!peek || inBox(e)) return;
   inUse = dialog.contains(e.target);
   if (!inUse) endPeek();
 });
 document.addEventListener('focusin', (e) => { if (peek && dialog.contains(e.target)) inUse = true; });
-document.addEventListener('keydown', (e) => { if (peek && e.key === 'Escape') endPeek(); });
+document.addEventListener('keydown', (e) => { if (peek && e.key === 'Escape' && !inBox(e)) endPeek(); });
 
 // The same details as part of a page. Edits here and in the pop-up are the same ones.
 let onPage = null;
@@ -505,6 +527,6 @@ export function showOnPage(box, name) {
 
 document.addEventListener('click', (e) => {
   const link = e.target.closest('[data-company]');
-  if (link) openCompany(link.dataset.company, link.dataset.glow);
+  if (link) openCompany(link.dataset.company, link.dataset.glow, MORE.get(link.closest('[data-peek]')));
 });
 window.addEventListener('hashchange', () => { endPeek(); if (dialog?.open) popup.closePanel(); closeOnPage(); });

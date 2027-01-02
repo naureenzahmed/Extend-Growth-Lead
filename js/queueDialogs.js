@@ -85,11 +85,10 @@ const CHANNELS = {
   },
 };
 
-// onContinue gets what was picked: { kind, name } where kind is 'find', 'campaign', 'email', 'inmail'
-// or 'connect', and the message text for the last three.
-export function openCampaigns(channel, a, p, onContinue) {
+// What can be sent to a person by email or on LinkedIn, in groups. The company panel lists the same ones (full-panel.js).
+export function choicesFor(channel, a, p) {
   const campaigns = campaignsFor(a, p, channel).map((x) => ({ kind: 'campaign', ...x }));
-  const groups = channel === 'email'
+  return channel === 'email'
     ? [{ items: [...campaigns, { kind: 'email', name: 'Personalized email', why: 'Write a few notes, and generate one email just for this person' }] }]
     : [
       { label: 'Find', items: [{ kind: 'find', name: 'Find LinkedIn', why: p.linkedin ? 'Their profile is on file. Look it up again to check it is still current, and update HubSpot.' : 'We don’t have their profile yet. Look it up with Clay and add it to HubSpot.' }] },
@@ -99,10 +98,17 @@ export function openCampaigns(channel, a, p, onContinue) {
         { kind: 'connect', name: 'Connection request', why: 'A short note sent with the request, up to 300 characters' },
       ] },
     ];
+}
+
+// onContinue gets what was picked: { kind, name } where kind is 'find', 'campaign', 'email', 'inmail'
+// or 'connect', and the message text for the last three.
+// start is the name of the one to have picked when it opens.
+export function openCampaigns(channel, a, p, onContinue, start = '') {
+  const groups = choicesFor(channel, a, p);
   const note = channel === 'linkedin' && !p.linkedin
     ? `${CHANNELS.linkedin.note} We don’t have their profile yet, so a sequence or message looks it up first.`
     : CHANNELS[channel].note;
-  pickCampaign(channel, `${p.name}, ${p.title} · ${a.name}`, note, groups, onContinue, { a, p });
+  pickCampaign(channel, `${p.name}, ${p.title} · ${a.name}`, note, groups, onContinue, { a, p }, start);
 }
 
 /* ---------- A personalized email for one person ---------- */
@@ -228,7 +234,7 @@ const personalHtml = (a, p) => `
 // groups are the choices, in sections with an optional label. Each item has a kind, a name and why it
 // fits. An item whose kind is 'email', 'inmail' or 'connect' opens a box to write one message for person
 // ({ a, p }). onContinue gets the item picked and the message text.
-function pickCampaign(channel, who, note, groups, onContinue, person = null) {
+function pickCampaign(channel, who, note, groups, onContinue, person = null, start = '') {
   const items = groups.flatMap((g) => g.items);
   const writes = (x) => Boolean(x && WORD[x.kind]);
   let picked = null;
@@ -278,7 +284,8 @@ function pickCampaign(channel, who, note, groups, onContinue, person = null) {
     }
     check();
   });
-  if (!box) return;
+  const first = start && dlg.querySelectorAll('[name="campaign"]')[items.findIndex((x) => x.name === start)];
+  if (!box) { first?.click(); return; }
 
   let feedback = [];
   const notes = dlg.querySelector('.q-notes');
@@ -302,6 +309,7 @@ function pickCampaign(channel, who, note, groups, onContinue, person = null) {
   // Enter in the feedback bar regenerates instead of sending the form.
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); regenerate(); } });
   text.addEventListener('input', check);
+  if (first) first.click();
 }
 
 /* ---------- One rep's weekly run ---------- */

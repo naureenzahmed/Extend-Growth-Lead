@@ -2,6 +2,7 @@ import { titleCase } from './titles.js';
 import { targetNow } from './gtmPlan.js';
 import { dropdown, wireDropdowns } from './dropdown.js';
 import { whyHtml } from './why.js';
+import { heardText } from './plgData.js';
 import { HEARD, LAST_DAY, between, demand, monthTotal, ours, quarterStart } from './demand.js';
 import { TODAY, bestContact } from './data.js';
 import { dayNumber } from './period.js';
@@ -310,7 +311,7 @@ export function renderMarketingPerformance(el, { toast, from }) {
   el.querySelectorAll('[data-list]').forEach((b) => b.addEventListener('click', () => {
     const [kind, name] = b.dataset.list.split('|');
     const list = quarter[kind].filter((x) => name === 'All' || x.heard === name);
-    const from = name === 'All' ? '' : name === 'Did not say' ? ' that did not say how they heard about us' : ` from ${name}`;
+    const from = name === 'All' ? '' : name === 'Did not say' ? ' that did not say how they heard about us' : ` from ${heardText(name)}`;
     openAccounts(`${kind === 'signups' ? 'Signups' : 'Inbound demo requests'}${from}`, list, kind === 'signups' ? 'Signed up' : 'Demo booked');
   }));
   el.querySelector('[data-refresh]').addEventListener('click', () => {

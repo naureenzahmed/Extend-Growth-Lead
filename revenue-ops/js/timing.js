@@ -3,6 +3,7 @@ import { API_KEY, PEOPLE, SIGNALS, TABS, accountBySlug, countsOf, everyAccount, 
 import { agoText, minutesAgo } from '../../js/accountPage.js';
 import { opened } from '../../js/missionData.js';
 import { load, save } from '../../js/store.js';
+import { peekOnHover } from '../../js/companyPanel.js';
 import { downloadCsv } from '../../js/shared.js';
 import { localIso } from '../../js/queueDialogs.js';
 import { dropdown, wireDropdowns } from '../../js/dropdown.js';
@@ -12,6 +13,7 @@ import { REPLY_STATES, replyChip, replyTo, slaHtml } from '../../js/sla.js';
 import { buyingFits, buyingOptions } from '../../js/buyingSignals.js';
 import { buyingCell, buyingOf, buyingText, byBuying, readyHtml, signalsHtml } from '../../js/buying.js';
 import { renderTimingAccount } from './timing-account.js';
+import { fullPanel } from './full-panel.js';
 
 // The Timing Engine: every account that gave us a signal, with who to contact first at the top.
 // Clicking one opens its page at #sales-timing-its-name (timing-account.js).
@@ -45,7 +47,7 @@ export const stageChip = (stage) => `<span class="plg-chip upper ${STAGE_LOOK[st
 const button = (attr, value, label, on, extra = '') => `<button type="button" ${attr}="${value}" aria-pressed="${on}" class="${on ? 'on' : ''}" ${extra}>${label}</button>`;
 const menu = (key, label, options) => dropdown(key, label, options, ui[key], ui[key]);
 
-// The columns of Who to contact: its heading, and the way of sorting that a click on it picks, if there is one.
+// The columns of Response Engine: its heading, and the way of sorting that a click on it picks, if there is one.
 const COLUMNS = [['Company', 'name'], ['Hot or cold'], ['Stage'], ['Latest signal', 'signals'], ['When', 'recent'], ['Buying signals', 'buying'], ['Our reply'], ['Usage'], ['Testing score', 'testing'], ['Owner']];
 const headHtml = (shown) => `<thead><tr>
           <th class="tm-pick"><label class="tm-check"><input type="checkbox" data-pick-all aria-label="Select every account shown" ${shown.length && shown.every(({ a }) => ui.picked.has(a.slug)) ? 'checked' : ''} /></label></th>
@@ -103,7 +105,7 @@ export function renderTiming(el, { search, toast }) {
       <p class="lede">Who to contact right now, and why. As soon as a lead interacts with our website, ads, social media or anything else of ours, the account owner and the team are pinged on Slack and this page is updated, so they can reach out immediately, while interest is still strong and active. Pick a signal, an owner or how recent it was for a short list, then click a company for its full page.</p>
       ${whyHtml('timing')}
       ${readyHtml()}
-      <h2 class="h2 pg-h">Who to Contact</h2>
+      <h2 class="h2 pg-h">Response Engine</h2>
       <div class="tm-tabs" role="group" aria-label="Which accounts">
         ${Object.entries(TABS).map(([k, { name }]) => { const t = countsOf(k, every[k], list); return button('data-tab', k, `${name} <span>${t.with}/${t.all}</span>`, ui.tab === k, `title="${t.with.toLocaleString('en-US')} of ${t.all.toLocaleString('en-US')} accounts gave us a signal"`); }).join('')}
       </div>
@@ -142,6 +144,8 @@ export function renderTiming(el, { search, toast }) {
   on('data-pick-all', 'change', (_, x) => { rows.slice(0, ui.limit).forEach(({ a }) => { if (x.checked) ui.picked.add(a.slug); else ui.picked.delete(a.slug); }); redraw('[data-pick-all]'); });
   // Clicking anywhere on a row opens the company, except on something with a click of its own.
   el.querySelectorAll('.tm-table tr[data-slug]').forEach((row) => row.addEventListener('click', (e) => { if (!e.target.closest('a, label, input') && !getSelection().toString()) row.querySelector('.tm-name').click(); }));
+  // Resting the mouse on a company, in any table here, opens its panel on the right, with what is on its full page. The rest of the row is on the way to it.
+  el.querySelectorAll('.table-wrap').forEach((box) => peekOnHover(box, (e) => e.target.closest('td')?.querySelector('.tm-name, .co-link')?.textContent || '', fullPanel(toast)));
   on('data-more', 'click', () => { ui.limit += PAGE; redraw(); });
   on('data-clear', 'click', () => { ui.picked.clear(); redraw(); });
   on('data-did', 'click', () => {

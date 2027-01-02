@@ -26,6 +26,7 @@ import { bindWeekly, weeklyButton, weeklyHtml } from './weekly.js';
 import { PRIORITIES, buyingFits, buyingOptions, howText } from './buyingSignals.js';
 import { buyingCell, buyingOf, buyingText, byBuying, rankTable } from './buying.js';
 import { LAST_DAY, between, demand, ours, quarterStart } from './demand.js';
+import { fullPanel } from '../revenue-ops/js/full-panel.js'; // last, as it needs the ones above loaded first
 
 // Mission Control: every open deal, in three tabs. Clicking a column heading sorts by it, and clicking it
 // again turns the order around. Clicking a deal opens the company's page, and
@@ -205,7 +206,7 @@ function buyingSection(deals, accounts) {
         <h2 class="h2">Buying Signals</h2>
         <p class="section-desc">The open deals most ready to buy, ranked by priority: ${Object.keys(PRIORITIES).map((p) => `${n(p)} ${p.toLowerCase()}`).join(', ')}. The filters below don’t change it.</p>
         ${rankTable(ranked.slice(0, READY), 'Stage and ACV', 'No open deals have a buying signal from the last 30 days.')}
-        <p class="mx-foot">Sample data. ${howText} See what each signal is worth on the <a href="#sales-timing-buying-signals">Timing Engine</a>. To rank every deal, sort the table below by Buying signal.</p>
+        <p class="mx-foot">Sample data. ${howText} See what each signal is worth on the <a href="#sales-timing-buying-signal-benchmarks">Timing Engine</a>. To rank every deal, sort the table below by Buying signal.</p>
       </section>`;
 }
 
@@ -369,11 +370,11 @@ export function renderMission(el, { search, toast }) {
       interest: { words: /\binterest(ed)?\b/, name: 'interest', list: [...STAGES].reverse(), of: (a) => a.stage, ordered: true },
     },
   });
-  // Only the Deal column opens the panel. The rest of the row is on the way to it.
+  // Only the Deal column opens the panel, with what is on the company's full page. The rest of the row is on the way to it.
   peekOnHover(el.querySelector('.mc-table'), (e) => {
     const row = e.target.closest('tr[data-co]');
     return row && e.clientX < row.cells[0].getBoundingClientRect().right ? row.dataset.co : '';
-  });
+  }, fullPanel(toast, { changed: () => redraw(), mission: true }));
   el.querySelectorAll('a[data-open]').forEach((a) => a.addEventListener('click', () => { opened.slug = a.dataset.open; }));
   bindWeekly(el, mem);
   period.bind(el, () => set({}, '.pd [data-preset].dark, .pd [data-open="from"]'));

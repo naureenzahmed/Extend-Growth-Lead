@@ -4,7 +4,7 @@ import { allDeals, yearlyPrice } from './deals.js';
 import { history } from './history.js';
 import { allMeetings, lostAt, pathOf } from './meetings.js';
 import { dayNumber } from './period.js';
-import { SIGNUPS } from './plgData.js';
+import { HEARD_FROM_US, SIGNUPS } from './plgData.js';
 import { rng } from './rng.js';
 import { OUTBOUND, companies } from './salesPivot.js';
 import { dateOf } from './accountPage.js';
@@ -25,7 +25,7 @@ const fromMarketing = (source) => !OUTBOUND.includes(source);
 const dayAt = (hours) => dayNumber(localIso(dateOf(hours)));
 
 // How a company that signed up heard about us, and the group each thing that earns a meeting belongs to.
-export const HEARD = ['LinkedIn', 'X', 'Google', 'Claude', 'Events', 'Referrals', 'Other', 'Did not say'];
+export const HEARD = ['LinkedIn', 'X', 'Google', 'Claude', 'Events', 'Referrals', ...HEARD_FROM_US, 'Other', 'Did not say'];
 const GROUP = { 'Google Ads': 'Google', 'SEO / organic': 'Google', Events: 'Events', 'Partner referral': 'Referrals', 'Customer referral': 'Referrals' };
 // SAMPLE DATA: which of the two a meeting earned by social media came from.
 const heardOf = (m) => (m.source === 'Social media' ? (rng(`heard-${m.company}`)() < 0.6 ? 'LinkedIn' : 'X') : GROUP[m.source] || 'Did not say');
@@ -35,9 +35,9 @@ export function demand() {
   const deals = allDeals(mem).filter((d) => d.status).map((d) => ({ ...d, company: d.a.name, path: pathOf(d.status, LAST_DAY - d.days, d.a.name) }));
   return {
     visits: history().flatMap(({ account, events }) => events.filter((e) => e.what === 'visits').map((e) => ({ company: account.name, day: e.day, marketing: true }))),
-    signups: SIGNUPS.map((s) => ({ company: s.name, day: dayAt(s.signupH), marketing: true, heard: s.heard || 'Did not say', qualified: ['High', 'Medium'].includes(s.score) })),
+    signups: SIGNUPS.map((s) => ({ company: s.name, day: dayAt(s.signupH), marketing: !HEARD_FROM_US.includes(s.heard), heard: s.heard || 'Did not say', qualified: ['High', 'Medium'].includes(s.score) })),
     keys: [
-      ...SIGNUPS.filter((s) => s.keyH !== undefined).map((s) => ({ company: s.name, day: dayAt(s.keyH), marketing: true })),
+      ...SIGNUPS.filter((s) => s.keyH !== undefined).map((s) => ({ company: s.name, day: dayAt(s.keyH), marketing: !HEARD_FROM_US.includes(s.heard) })),
       ...ACCOUNTS.filter((a) => a.apiKey !== undefined).map((a) => ({ company: a.name, day: LAST_DAY - a.apiKey, marketing: fromMarketing(pathOf(SIGNED, LAST_DAY, a.name).source) })),
     ],
     demos: allMeetings(mem).filter((m) => m.type === 'discovery' && fromMarketing(m.source)).map((m) => ({ company: m.company, day: m.day, marketing: true, heard: heardOf(m) })),

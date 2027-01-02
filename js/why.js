@@ -37,12 +37,12 @@ const WHY = {
   timing: {
     goal: 'Understand which accounts to reach out to right now, and where they are in the different stages.',
     points: [
-      ['Most Ready to Buy: the accounts that changed very recently and need to be addressed', 'We reach out to them first'],
-      ['Who to Contact: the same timing engine as described in the article, with changes in usage, the people at each company using Extend, what they are creating, and how they interact with our tools', 'We know why to reach out, and when'],
+      ['Most Recent Buying Signals: the accounts that changed very recently and need to be addressed', 'We reach out to them first'],
+      ['Response Engine: the same timing engine as described in the article, with changes in usage, the people at each company using Extend, what they are creating, and how they interact with our tools', 'We know why to reach out, and when'],
       ['The sales, the targets, and the accounts we need to nurture', 'They convert better, and their interest in Extend grows'],
       ['SLAs by rep: how many of their companies have signals, if they are on time, and which responses or signals are still waiting', 'Each rep knows what to address'],
       ['The accounts that are late right now', 'They get an urgent response'],
-      ['Buying Signals: what each signal means', 'We are all on the same page'],
+      ['Buying Signal Benchmarks: what each signal means', 'We are all on the same page'],
     ],
   },
   company: {
