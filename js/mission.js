@@ -370,11 +370,8 @@ export function renderMission(el, { search, toast }) {
       interest: { words: /\binterest(ed)?\b/, name: 'interest', list: [...STAGES].reverse(), of: (a) => a.stage, ordered: true },
     },
   });
-  // Only the Deal column opens the panel, with what is on the company's full page. The rest of the row is on the way to it.
-  peekOnHover(el.querySelector('.mc-table'), (e) => {
-    const row = e.target.closest('tr[data-co]');
-    return row && e.clientX < row.cells[0].getBoundingClientRect().right ? row.dataset.co : '';
-  }, fullPanel(toast, { changed: () => redraw(), mission: true }));
+  // Resting the mouse on a company's row opens its panel on the right, with what is on its full page.
+  peekOnHover(el.querySelector('.mc-table'), (row) => row.dataset.co, fullPanel(toast, { changed: () => redraw(), mission: true }));
   el.querySelectorAll('a[data-open]').forEach((a) => a.addEventListener('click', () => { opened.slug = a.dataset.open; }));
   bindWeekly(el, mem);
   period.bind(el, () => set({}, '.pd [data-preset].dark, .pd [data-open="from"]'));

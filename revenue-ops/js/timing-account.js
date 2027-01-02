@@ -2,7 +2,7 @@ import { buyingSection } from '../../js/buying.js';
 import { whyHtml } from '../../js/why.js';
 import { ONBOARDING } from '../../js/accountStatus.js';
 import { TABS, detailsOf } from './timing-data.js';
-import { DAY, actionsBar, agoText, bindAccount, cap, dateOf, day, head, list, notesOf, signalsSection, titleBar } from '../../js/accountPage.js';
+import { DAY, actionsBar, agoText, bindAccount, cap, dateOf, day, head, list, notesOf, signalsSection, tagsHtml, titleBar } from '../../js/accountPage.js';
 import { dealTitle, opened } from '../../js/missionData.js';
 import { feedbackSection, feedbackText, wireFeedback } from '../../js/feedback.js';
 import { load } from '../../js/store.js';
@@ -19,33 +19,22 @@ import { usageOf, usageSections } from './timing-usage.js';
 // back is the page it was opened from, and from that page's name.
 const money = (v) => `$${v.toLocaleString('en-US')}`;
 
-export function renderTimingAccount(el, a, { toast, back = opened.slug === a.slug ? '#sales-mission' : '#sales-timing', from = 'Timing Engine' }) {
-  document.title = `${a.name} · ${from}`;
-  const mem = load();
-  const watching = mem.plg?.watch?.[a.name] ?? (a.signup ? a.signup.score === 'High' : a.hot || a.trend === 'down');
+// What is only on this page, and in the panel on the PLG Inbox (full-panel.js): top is what it is and its open deals, and rest is its
+// billing, usage, website visits, what it asked for, calls, Slack and notes.
+export function ownSections(a, mem) {
   const { deals, calls, slack } = detailsOf(a);
   const notes = notesOf(mem, a.name).sort((x, y) => y.date - x.date);
   const usage = usageOf(a, deals);
-  const lead = leadFor(a, usage.visits);
-  closeOnPage(); // stores anything typed there before the page is drawn again
   const steps = (n) => (n ? `<span class="tm-steps">${n} open next ${n === 1 ? 'step' : 'steps'}</span>` : '');
-
-  el.innerHTML = `
-    <div class="plg plg-page">
-      ${actionsBar(back)}
-      ${titleBar({ ...a, watching, owner: a.team, kind: a.customer ? 'Customer' : TABS[a.tab].name, chips: `${stageChip(a.customer ? 'Customer' : a.stage)}<span class="plg-chip done">Testing ${a.points}</span>` })}
-
-      ${whyHtml('company', `${from === 'PLG Inbox' ? '#sales-plg' : '#sales-timing'}-${a.slug}`)}
-
+  const dealsHtml = `
       ${head('Open deals', deals.length)}
       ${list(deals.map((d) => `
         <div class="plg-item tm-deal"><b>${dealTitle(d)}</b><span class="plg-chip upper ${d.stage === ONBOARDING ? 'seq' : ''}">${d.stage}</span><b class="tm-money">${money(d.acv)}</b>
-          <span class="plg-sub">Close ${day(d.close)} · Owner: ${d.owner}</span>${d.close < Date.now() - 864e5 ? '<span class="plg-chip surge">Past close date</span>' : ''}${steps(d.steps)}</div>`), 'No open deals.')}
-${leadSection(lead, mem)}
-      <div class="ci-inline"></div>
-
-      ${signalsSection(a.signals)}
-      ${buyingSection(a)}
+          <span class="plg-sub">Close ${day(d.close)} · Owner: ${d.owner}</span>${d.close < Date.now() - 864e5 ? '<span class="plg-chip surge">Past close date</span>' : ''}${steps(d.steps)}</div>`), 'No open deals.')}`;
+  return {
+    deals, dealsHtml, calls, slack, usage,
+    top: `<p class="tp-chips">${chipsOf(a)}</p>${tagsHtml(aboutOf(a))}${dealsHtml}`,
+    rest: `
 ${usageSections(usage)}
 
       ${feedbackSection(mem, a.name)}
@@ -57,7 +46,34 @@ ${usageSections(usage)}
       ${head('Slack')}
       ${slack ? `<div class="tm-slack"><p><span>Internal</span><span>Updated ${day(dateOf(a.signals[0]?.h || 0))}</span></p><p>${slack}</p></div>` : list([], 'Nobody has written about this account lately.')}
 
-      ${notes.length ? head('Notes', notes.length) + list(notes.map((n) => `<div class="plg-item plg-comm"><time>${day(n.date)}</time><p>${n.text}</p></div>`)) : ''}
+      ${notes.length ? head('Notes', notes.length) + list(notes.map((n) => `<div class="plg-item plg-comm"><time>${day(n.date)}</time><p>${n.text}</p></div>`)) : ''}`,
+  };
+}
+const chipsOf = (a) => `${stageChip(a.customer ? 'Customer' : a.stage)}<span class="plg-chip done">Testing ${a.points}</span>`;
+const aboutOf = (a) => ({ ...a, owner: a.team, kind: a.customer ? 'Customer' : TABS[a.tab].name });
+
+export function renderTimingAccount(el, a, { toast, back = opened.slug === a.slug ? '#sales-mission' : '#sales-timing', from = 'Timing Engine' }) {
+  document.title = `${a.name} · ${from}`;
+  const mem = load();
+  const watching = mem.plg?.watch?.[a.name] ?? (a.signup ? a.signup.score === 'High' : a.hot || a.trend === 'down');
+  const own = ownSections(a, mem), { deals, calls, slack, usage } = own;
+  const lead = leadFor(a, usage.visits);
+  closeOnPage(); // stores anything typed there before the page is drawn again
+
+  el.innerHTML = `
+    <div class="plg plg-page">
+      ${actionsBar(back)}
+      ${titleBar({ ...aboutOf(a), watching, chips: chipsOf(a) })}
+
+      ${whyHtml('company', `${from === 'PLG Inbox' ? '#sales-plg' : '#sales-timing'}-${a.slug}`)}
+
+      ${own.dealsHtml}
+${leadSection(lead, mem)}
+      <div class="ci-inline"></div>
+
+      ${signalsSection(a.signals)}
+      ${buyingSection(a)}
+      ${own.rest}
     </div>`;
 
   const redraw = (focus) => { renderTimingAccount(el, a, { toast, back, from }); focus && el.querySelector(focus)?.focus({ preventScroll: true }); };

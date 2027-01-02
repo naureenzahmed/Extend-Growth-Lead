@@ -144,8 +144,8 @@ export function renderTiming(el, { search, toast }) {
   on('data-pick-all', 'change', (_, x) => { rows.slice(0, ui.limit).forEach(({ a }) => { if (x.checked) ui.picked.add(a.slug); else ui.picked.delete(a.slug); }); redraw('[data-pick-all]'); });
   // Clicking anywhere on a row opens the company, except on something with a click of its own.
   el.querySelectorAll('.tm-table tr[data-slug]').forEach((row) => row.addEventListener('click', (e) => { if (!e.target.closest('a, label, input') && !getSelection().toString()) row.querySelector('.tm-name').click(); }));
-  // Resting the mouse on a company, in any table here, opens its panel on the right, with what is on its full page. The rest of the row is on the way to it.
-  el.querySelectorAll('.table-wrap').forEach((box) => peekOnHover(box, (e) => e.target.closest('td')?.querySelector('.tm-name, .co-link')?.textContent || '', fullPanel(toast)));
+  // Resting the mouse on a company's row, in any table here, opens its panel on the right, with what is on its full page.
+  el.querySelectorAll('.table-wrap').forEach((box) => peekOnHover(box, (row) => row.querySelector('.tm-name, .co-link')?.textContent, fullPanel(toast)));
   on('data-more', 'click', () => { ui.limit += PAGE; redraw(); });
   on('data-clear', 'click', () => { ui.picked.clear(); redraw(); });
   on('data-did', 'click', () => {

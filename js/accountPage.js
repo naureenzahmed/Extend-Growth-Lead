@@ -37,6 +37,12 @@ export const actionsBar = (back) => `
         <button class="btn" type="button" data-app="PostHog">PostHog ↗</button>
       </div>`;
 
+export const tagsHtml = ({ industry, size, kind, owner }) => `
+      <p class="plg-tags">
+        <span class="plg-tag blue">${industry}</span>${size ? `<span class="plg-tag">${size} emp</span>` : ''}<span class="plg-tag">${kind}</span>
+        ${owner ? `<span class="plg-tag green">Owner ${owner.split(' + ')[0]}</span><span class="plg-tag green">Engineer ${owner.split(' + ')[1]}</span>` : '<span class="plg-tag amber">Unassigned</span>'}
+      </p>`;
+
 // chips go after Watching. owner is 'Scott + Addison', the account owner and then the forward deployed engineer who works with them, or empty.
 export const titleBar = ({ name, color, watching, chips, industry, size, kind, owner }) => `
       <div class="plg-title">
@@ -45,10 +51,7 @@ export const titleBar = ({ name, color, watching, chips, industry, size, kind, o
         <button type="button" class="plg-chip watch ${watching ? 'on' : ''}" data-watch aria-pressed="${watching}">${watching ? 'Watching' : 'Watch'}</button>
         ${chips}
       </div>
-      <p class="plg-tags">
-        <span class="plg-tag blue">${industry}</span>${size ? `<span class="plg-tag">${size} emp</span>` : ''}<span class="plg-tag">${kind}</span>
-        ${owner ? `<span class="plg-tag green">Owner ${owner.split(' + ')[0]}</span><span class="plg-tag green">Engineer ${owner.split(' + ')[1]}</span>` : '<span class="plg-tag amber">Unassigned</span>'}
-      </p>`;
+      ${tagsHtml({ industry, size, kind, owner })}`;
 
 // h is hours ago. watch marks something to keep an eye on, instead of the week it happened in.
 const whenOf = (s) => (s.watch ? ['wait', 'Watching'] : s.h <= 7 * DAY ? ['week', 'This week'] : s.h <= 14 * DAY ? ['todo', 'Last week'] : ['todo', 'Earlier']);

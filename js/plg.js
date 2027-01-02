@@ -2,22 +2,22 @@ import { SIGNUPS, SIGNUP_BY_SLUG, REACTIVATION, SCORES, OWNERS, TEST_NAMES, COMM
 import { load } from './store.js';
 import { DAY, agoText, cap, remember } from './accountPage.js';
 import { dropdown, wireDropdowns } from './dropdown.js';
+import { anyUsed, applyColumns, clearAll, columnsHead, columnsMenu, newState, wireColumns } from './columnMenus.js';
 import { companyIn } from './toc.js';
 import { whyHtml } from './why.js';
 import { inSequence } from './companies.js';
 import { accountBySlug } from '../revenue-ops/js/timing-data.js';
 import { renderTimingAccount } from '../revenue-ops/js/timing-account.js';
+import { peekOnHover } from './companyPanel.js';
+import { fullPanel } from '../revenue-ops/js/full-panel.js';
 
-// The PLG Inbox: companies that signed up by themselves, scored. Clicking one opens its answers and timeline,
-// and "Open account page" there leads to #sales-plg-its-name, the same page a company has everywhere (timing-account.js).
+// The PLG Inbox: companies that signed up by themselves, scored. Clicking one opens its answers and timeline, hovering over one shows its
+// account page on the right, and "Open account page" there leads to #sales-plg-its-name, the same page a company has everywhere (timing-account.js).
 const PAGE = 25;
 const PERIODS = [0, 7, 30, 90]; // days, and 0 for all of them
-const SORTS = {
-  recent: ['Recent', (x, y) => x.lastH - y.lastH],
-  score: ['Score', (x, y) => SCORES.indexOf(x.shown) - SCORES.indexOf(y.shown) || x.lastH - y.lastH],
-  usage: ['Usage', (x, y) => y.points - x.points || x.lastH - y.lastH],
-};
-const ui = { tab: 'inbox', days: 30, score: '', owner: '', temp: '', sort: 'recent', open: '', limit: PAGE };
+const SORTS = { recent: 'Recent', score: 'Score', points: 'Usage' }; // the ones in the Sort menu. Every column title can sort too
+const ui = { tab: 'inbox', days: 30, temp: '', open: '', limit: PAGE };
+const cols = newState('recent'); // what is picked under the column titles. The filters above the table change the same picks, so they always agree
 let backTo = ''; // the account to return to when leaving its page
 let searchAt = ''; // what was in the search box when the account page opened
 
@@ -26,15 +26,37 @@ const STAR = '<svg class="plg-star" viewBox="0 0 24 24" fill="currentColor" aria
 export const scoreOf = (a, mem) => mem.plg?.score?.[a.name] || a.score;
 
 const pill = (attr, value, label, on) => `<button type="button" class="plg-pill ${on ? 'on' : ''}" ${attr}="${value}" aria-pressed="${on}">${label}</button>`;
-const menu = (key, label, options) => dropdown(key, label, options, ui[key], ui[key] && key !== 'sort');
 
-// The columns of the inbox: its heading, and the way of sorting that a click on it picks, if there is one.
-const COLUMNS = [['Score', 'score'], ['Company'], ['Use case'], ['Cares about'], ['Heard via'], ['Users'], ['Testing score', 'usage'], ['Owner'], ['Outreach'], ['Last active', 'recent']];
-const RIGHT = ['Users', 'Testing score'];
-const headHtml = () => `<thead><tr>${COLUMNS.map(([name, sort]) => {
-  const on = sort && ui.sort === sort;
-  return `<th scope="col" class="${RIGHT.includes(name) ? 'r' : ''}" ${on ? `aria-sort="${sort === 'recent' ? 'ascending' : 'descending'}"` : ''}>${sort ? `<button type="button" class="${on ? 'on' : ''}" data-sort="${sort}">${name}${on ? ` <i aria-hidden="true">${sort === 'recent' ? '▴' : '▾'}</i>` : ''}</button>` : name}</th>`;
-}).join('')}</tr></thead>`;
+// The columns of the inbox, with how each one sorts and filters (columnMenus.js).
+const SKIPPED = 'Skipped', UNASSIGNED = 'Unassigned', IN = 'In sequence', OUT = 'Untouched';
+const byText = (read) => (x, y) => { const a = read(x), b = read(y); return (a === SKIPPED || a === UNASSIGNED) - (b === SKIPPED || b === UNASSIGNED) || a.localeCompare(b) || x.lastH - y.lastH; };
+// Every answer the signups gave to one question, with the ones that gave none last.
+const answers = (read, none) => () => { const all = [...new Set(SIGNUPS.flatMap(read))]; return [...all.filter((x) => x !== none).sort(), ...(all.includes(none) ? [none] : [])].map((x) => [x, cap(x)]); };
+const answered = (name, read, none = SKIPPED) => ({ name, read, options: answers(read, none), by: byText((a) => cap(read(a).join(', '))), ways: ['A to Z', 'Z to A'] });
+const usesOf = (a) => (a.uses.length ? a.uses : [SKIPPED]), caresOf = (a) => (a.cares.length ? a.cares : [SKIPPED]);
+const ownerOf = (a) => [a.owner || UNASSIGNED], owners = () => answers((a) => (a.owner ? [a.owner] : [...OWNERS, UNASSIGNED]), UNASSIGNED)();
+const COLUMNS = {
+  score: { name: 'Score', read: (a) => [a.shown], options: () => SCORES.map((x) => [x, x]), by: (x, y) => SCORES.indexOf(x.shown) - SCORES.indexOf(y.shown) || x.lastH - y.lastH, ways: ['Best first', 'Worst first'], down: true },
+  company: { name: 'Company', read: (a) => a.name, text: true, by: (x, y) => x.name.localeCompare(y.name), ways: ['A to Z', 'Z to A'] },
+  use: answered('Use case', usesOf),
+  cares: answered('Cares about', caresOf),
+  heard: answered('Heard via', (a) => [a.heard || SKIPPED]),
+  users: { name: 'Users', read: (a) => a.users, range: 'users', by: (x, y) => y.users - x.users || x.lastH - y.lastH, ways: ['Most first', 'Fewest first'], down: true, right: true },
+  points: { name: 'Testing score', read: (a) => a.points, range: 'points', by: (x, y) => y.points - x.points || x.lastH - y.lastH, ways: ['Highest first', 'Lowest first'], down: true, right: true },
+  owner: { ...answered('Owner', ownerOf, UNASSIGNED), options: owners },
+  outreach: { name: 'Outreach', read: (a) => [a.inSequence ? IN : OUT], options: () => [[IN, IN], [OUT, OUT]], by: (x, y) => y.inSequence - x.inSequence || x.lastH - y.lastH, ways: ['In sequence first', 'Untouched first'] },
+  recent: { name: 'Last active', read: (a) => Math.floor(a.lastH / DAY), range: 'days ago', by: (x, y) => x.lastH - y.lastH, ways: ['Newest first', 'Oldest first'] },
+};
+const COUNT = Object.keys(COLUMNS).length;
+// A filter above the table for a column with answers. When more than one is picked under the title, it says how many.
+const filterMenu = (key, all) => {
+  const picks = cols.picks[key] || [], { name, options } = COLUMNS[key];
+  return dropdown(key, name, [['', all], ...options(), ...(picks.length > 1 ? [['many', `${name}: ${picks.length} picked`]] : [])], picks.length > 1 ? 'many' : picks[0] || '', picks.length > 0);
+};
+const sortMenu = () => {
+  const plain = SORTS[cols.sort] && !cols.flip, { name, ways } = COLUMNS[cols.sort];
+  return dropdown('sort', 'Sort', [...Object.entries(SORTS).map(([k, x]) => [k, `Sort: ${x}`]), ...(plain ? [] : [['other', `Sort: ${name}, ${ways[Number(cols.flip)]}`]])], plain ? cols.sort : 'other', false);
+};
 
 function rowHtml(a) {
   const open = ui.open === a.slug;
@@ -53,7 +75,7 @@ function rowHtml(a) {
             <td><span class="plg-chip ${a.inSequence ? 'seq' : 'wait'}">${a.inSequence ? 'in sequence' : 'untouched'}</span></td>
             <td class="plg-nowrap">${agoText(a.lastH)}</td>
           </tr>${open ? `
-          <tr class="plg-more"><td colspan="${COLUMNS.length}">${detailHtml(a)}</td></tr>` : ''}`;
+          <tr class="plg-more"><td colspan="${COUNT}">${detailHtml(a)}</td></tr>` : ''}`;
 }
 
 const chips = (list, cls) => list.map((x) => `<span class="plg-tag ${cls}">${x}</span>`).join('');
@@ -105,6 +127,7 @@ export function renderPlg(el, { search, toast }) {
   const slug = location.hash.replace(/^#\/?(sales|gtm)[/-]plg-?/, '');
   const account = companyIn(slug, (s) => SIGNUP_BY_SLUG.get(s));
   if (account && (backTo !== account.slug || search === searchAt)) {
+    cols.open = '';
     if (backTo !== account.slug) { backTo = account.slug; searchAt = search; }
     renderTimingAccount(el, accountBySlug(account.slug), { toast, back: '#sales-plg', from: 'PLG Inbox' });
     return;
@@ -115,15 +138,11 @@ export function renderPlg(el, { search, toast }) {
 
   const mem = load();
   const inbox = ui.tab === 'inbox';
-  const rows = (inbox ? SIGNUPS.filter((a) => !ui.days || a.lastH <= ui.days * DAY) : REACTIVATION)
+  const rows = applyColumns((inbox ? SIGNUPS.filter((a) => !ui.days || a.lastH <= ui.days * DAY) : REACTIVATION)
     .map((a) => ({ ...a, shown: scoreOf(a, mem), inSequence: inSequence(a, mem) }))
-    .filter((a) => (!ui.score || a.shown === ui.score)
-      && (!ui.owner || (ui.owner === 'none' ? !a.owner : a.owner === ui.owner))
-      && (!ui.temp || a.temp === ui.temp)
-      && (!search || a.name.toLowerCase().includes(search) || a.contacts.some((c) => c.name.toLowerCase().includes(search))))
-    .sort(SORTS[ui.sort][1]);
-
-  const owners = [...new Set([...OWNERS, ...SIGNUPS.map((s) => s.owner).filter(Boolean)])];
+    .filter((a) => (!ui.temp || a.temp === ui.temp)
+      && (!search || a.name.toLowerCase().includes(search) || a.contacts.some((c) => c.name.toLowerCase().includes(search)))), COLUMNS, cols);
+  const scores = cols.picks.score || [];
 
   el.innerHTML = `
     <div class="plg">
@@ -134,21 +153,25 @@ export function renderPlg(el, { search, toast }) {
           ${pill('data-tab', 'inbox', 'Inbox', inbox)}${pill('data-tab', 'reactivation', `Reactivation <b>${REACTIVATION.length}</b>`, !inbox)}
         </div>
       </div>
-      <p class="lede">${inbox ? 'New signups, scored. Click a row for onboarding answers and timeline.' : 'The signups that tested the most, then went quiet for over 30 days.'}</p>
+      <p class="lede">${inbox ? 'New signups, scored. Hover over a company to see its account page on the right, or click its row for onboarding answers and timeline.' : 'The signups that tested the most, then went quiet for over 30 days.'}</p>
       ${whyHtml('plg')}
       <h2 class="h2 pg-h">Accounts</h2>
       <div class="plg-bar">
         ${inbox ? `<div role="group" aria-label="Last active"><span class="plg-label">Last active</span>${PERIODS.map((d) => pill('data-days', d, d ? `${d}d` : 'All', ui.days === d)).join('')}</div>` : ''}
-        <div role="group" aria-label="Score"><span class="plg-label">Score</span>${['', 'High', 'Medium', 'Check', 'Low'].map((s) => pill('data-filter', s, s || 'All', ui.score === s)).join('')}</div>
+        <div role="group" aria-label="Score"><span class="plg-label">Score</span>${['', 'High', 'Medium', 'Check', 'Low'].map((s) => pill('data-filter', s, s || 'All', s ? scores.includes(s) : !scores.length)).join('')}</div>
         <div>
-          ${menu('owner', 'Owner', [['', 'All owners'], ['none', 'Unassigned'], ...owners.map((o) => [o, o])])}
-          ${menu('temp', 'Priority level, from the testing score', [['', 'Priority level: All'], ...['Hot', 'Warm', 'Cold'].map((x) => [x, `Priority level: ${x}`])])}
-          ${menu('sort', 'Sort', Object.entries(SORTS).map(([k, [name]]) => [k, `Sort: ${name}`]))}
+          ${filterMenu('owner', 'All owners')}
+          ${dropdown('temp', 'Priority level, from the testing score', [['', 'Priority level: All'], ...['Hot', 'Warm', 'Cold'].map((x) => [x, `Priority level: ${x}`])], ui.temp, ui.temp)}
+          ${filterMenu('use', 'All use cases')}
+          ${filterMenu('heard', 'Heard via: All')}
+          ${filterMenu('outreach', 'All outreach')}
+          ${sortMenu()}
+          ${ui.temp || anyUsed(cols, COLUMNS) ? '<button type="button" class="link-btn" data-clear>Clear filters</button>' : ''}
         </div>
       </div>
-      ${rows.length ? `<div class="table-wrap tm-table plg-table"><table class="data">
-        ${headHtml()}
-        <tbody>${rows.slice(0, ui.limit).map(rowHtml).join('')}</tbody></table></div>` : '<div class="empty-view">No accounts match.</div>'}
+      <div class="cm-box"><div class="table-wrap tm-table plg-table"><table class="data">
+        ${columnsHead(COLUMNS, cols)}
+        <tbody>${rows.slice(0, ui.limit).map(rowHtml).join('') || `<tr class="plg-more"><td colspan="${COUNT}" class="empty-row">No accounts match. Try fewer filters.</td></tr>`}</tbody></table></div>${columnsMenu(COLUMNS, cols)}</div>
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
     </div>`;
 
@@ -157,13 +180,24 @@ export function renderPlg(el, { search, toast }) {
   const on = (attr, event, fn) => el.querySelectorAll(`[${attr}]`).forEach((x) => x.addEventListener(event, () => fn(x.getAttribute(attr), x)));
   const pick = (attr, key, read = (v) => v) => on(attr, 'click', (v) => { Object.assign(ui, { [key]: read(v), limit: PAGE }); redraw(`[${attr}="${v}"]`); });
   pick('data-tab', 'tab');
-  pick('data-days', 'days', Number);
-  pick('data-filter', 'score');
-  wireDropdowns(el, (key, value) => { Object.assign(ui, { [key]: value, limit: PAGE }); redraw(`[data-menu="${key}"]`); });
+  on('data-days', 'click', (v) => { delete cols.ranges.recent; Object.assign(ui, { days: Number(v), limit: PAGE }); redraw(`[data-days="${v}"]`); });
+  on('data-filter', 'click', (v) => { cols.picks.score = v ? [v] : []; ui.limit = PAGE; redraw(`[data-filter="${v}"]`); });
+  on('data-clear', 'click', () => { clearAll(cols); Object.assign(ui, { temp: '', limit: PAGE }); redraw('[data-menu="owner"]'); });
+  wireDropdowns(el, (key, value) => {
+    if (key === 'temp') ui.temp = value;
+    else if (key === 'sort') { if (value !== 'other') Object.assign(cols, { sort: value, flip: false }); }
+    else if (value !== 'many') cols.picks[key] = value ? [value] : [];
+    ui.limit = PAGE;
+    redraw(`[data-menu="${key}"]`);
+  });
+  // A range of days under Last active takes over from the buttons above the table, and the other way around.
+  wireColumns(el, COLUMNS, cols, (focus) => { if (cols.ranges.recent?.some(Boolean)) ui.days = 0; ui.limit = PAGE; redraw(focus); });
   on('data-open', 'click', (s) => { ui.open = ui.open === s ? '' : s; redraw(`[data-open="${s}"]`); });
-  on('data-sort', 'click', (v) => { Object.assign(ui, { sort: v, limit: PAGE }); redraw(`[data-sort="${v}"]`); });
   // Clicking anywhere on a row opens it, except on something with a click of its own.
   el.querySelectorAll('.plg-table tr[data-slug]').forEach((row) => row.addEventListener('click', (e) => { if (!e.target.closest('a, button, select') && !getSelection().toString()) row.querySelector('.plg-name').click(); }));
+  // Resting the mouse on a company's row opens its panel on the right, with everything that is on its account page.
+  const table = el.querySelector('.plg-table');
+  if (table) peekOnHover(table, (row) => row.querySelector('.plg-name')?.textContent, fullPanel(toast, { changed: () => redraw(), page: '#sales-plg', all: true }));
   on('data-score', 'change', (name, x) => { remember(mem, 'score', name, x.value); toast(`${name} scored ${x.value}`); redraw(`[data-score="${name}"]`); });
   el.querySelector('[data-more]')?.addEventListener('click', () => { ui.limit += PAGE; redraw(); });
 

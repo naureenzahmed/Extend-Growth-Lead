@@ -8,9 +8,11 @@ import { lastEnrolled, runAction } from '../../js/leadActions.js';
 import { leadSection, wireLead } from '../../js/leadProfile.js';
 import { choicesFor } from '../../js/queueDialogs.js';
 import { opened } from '../../js/missionData.js';
+import { wireFeedback } from '../../js/feedback.js';
+import { ownSections } from './timing-account.js';
 import { load } from '../../js/store.js';
 
-// What the company panel also shows on Mission Control and the Timing Engine, from the company's full page (timing-account.js): how to contact them by email
+// What the company panel also shows on Mission Control, the Timing Engine and the PLG Inbox, from the company's full page (timing-account.js): how to contact them by email
 // and on LinkedIn and the lead profile above the company profile and its activities, and the signals below them.
 const CHANNEL = {
   email: { title: 'Contact by Email', reach: (p, email) => esc(email || 'No email address yet') },
@@ -27,23 +29,28 @@ const contactHtml = (key, lead, p, email, mem) => {
 };
 
 // For the company panel: what goes above and below its own sections, and what its buttons do. Null for a company we have no page for.
-// changed is called after one of the buttons changed something, and mission is for going back to Mission Control from the full page.
-export const fullPanel = (toast, { changed, mission = false } = {}) => (name, { contacts }) => {
+// changed is called after one of the buttons changed something, mission is for going back to Mission Control from the full page,
+// page is where that page's address starts, and all is for showing everything on it instead of only the parts above.
+export const fullPanel = (toast, { changed, mission = false, page = '#sales-timing', all = false } = {}) => (name, { contacts }) => {
   const a = everyAccount().find((x) => x.name === name);
   if (!a) return null;
   const mem = load(), lead = leadFor(a, usageOf(a, []).visits), p = bestContact(lead);
+  const own = all && ownSections(a, mem);
   const email = p && contacts.find((c) => c.name === p.name)?.email;
   return {
     above: `
-      <p class="tp-full"><a href="#sales-timing-${a.slug}">Open the full page</a></p>
+      <p class="tp-full"><a href="${page}-${a.slug}">Open the full page</a></p>
+      ${own ? own.top : ''}
       ${contactHtml('email', lead, p, email, mem)}
       ${contactHtml('linkedin', lead, p, email, mem)}
       ${leadSection(lead, mem)}
       ${head('Company profile')}`,
     below: `
       ${signalsSection(a.signals)}
-      ${buyingSection(a)}`,
-    wire(above, draw) {
+      ${buyingSection(a)}
+      ${own ? own.rest : ''}`,
+    wire(above, draw, below) {
+      if (own) wireFeedback(below);
       const redraw = () => { changed?.(); draw(); };
       above.querySelector('.tp-full a').addEventListener('click', () => { opened.slug = mission ? a.slug : ''; });
       wireLead(above, lead, { mem, toast, redraw });

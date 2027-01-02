@@ -243,7 +243,7 @@ function makePanel(panel, inline = false) {
       current.activities = companySample(current.name).activities;
       drawExtra();
       drawActivities();
-    });
+    }, below);
   }
 
   // Who added or last changed an activity, when names are known.
@@ -481,31 +481,39 @@ function endPeek() {
   peek = '';
 }
 
-// nameAt(event) gives the company under the mouse in box, or ''. The panel follows the mouse from company to company,
-// and closes once it leaves both box and panel. more is for showing more in it (see makePanel), also when a name in box is clicked. After a click inside it, it stays until it is closed or something else is clicked.
-export function peekOnHover(box, nameAt, more = null) {
+// nameIn(row) gives the company a table row in box is about, or ''. The panel follows the mouse from company to company, and closes once
+// it leaves both box and panel. On the name it opens right away. Elsewhere on the row the mouse has to stop first, as it may only be
+// passing by, and a menu or button there does not open it. After a click inside the panel, it stays until it is closed or something
+// else is clicked. more is for showing more in it (see makePanel), also when a name in box is clicked.
+const NAME = '.mc-name, .tm-name, .plg-name, .co-link';
+export function peekOnHover(box, nameIn, more = null) {
   MORE.set(box, more);
   box.addEventListener('pointermove', (e) => {
-    const name = e.pointerType === 'mouse' ? nameAt(e) : '';
-    if (name === resting) return;
+    const row = e.pointerType === 'mouse' && e.target.closest('tr');
+    const control = e.target.closest('select, input, label, button');
+    const name = row && (!control || control.matches(NAME)) ? nameIn(row) || '' : '';
+    const onName = Boolean(name && e.target.closest('td')?.querySelector(NAME));
+    if (name === resting && (onName || !opening)) return;
     resting = name;
     clearTimeout(opening);
+    opening = 0;
     if (!name || name === peek || inUse || (dialog?.open && !peek)) return;
     opening = setTimeout(() => {
+      opening = 0;
       if (!box.isConnected || (dialog?.open && !peek)) return;
       makeDialog();
       peek = name;
       popup.show(name, '', more);
     }, OPEN_AFTER);
   });
-  box.addEventListener('pointerleave', () => { resting = ''; clearTimeout(opening); });
+  box.addEventListener('pointerleave', () => { resting = ''; clearTimeout(opening); opening = 0; });
   box.dataset.peek = '';
 }
 // A box opened from the panel, such as the one to write an email, is on top of it, so the panel waits.
 const inBox = (e) => Boolean(e.target.closest?.('.q-dialog')) || Boolean(document.querySelector('.q-dialog[open]'));
 document.addEventListener('pointermove', (e) => {
   if (!peek || inBox(e)) return;
-  if (inUse || dialog.contains(e.target) || e.target.closest?.('[data-peek]')) { clearTimeout(closing); closing = 0; }
+  if (inUse || dialog.contains(e.target) || (e.target.closest?.('[data-peek]') && !e.target.closest('thead'))) { clearTimeout(closing); closing = 0; }
   else closing ||= setTimeout(() => { inUse = false; endPeek(); }, CLOSE_AFTER);
 });
 document.addEventListener('pointerdown', (e) => {

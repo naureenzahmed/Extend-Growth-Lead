@@ -101,7 +101,7 @@
 .by-table .by-list { white-space: normal; min-width: 220px; }
 .mc-buying small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; white-space: nowrap; }
 
-/* The company panel on Mission Control and the Timing Engine, with what is on the company's full page (revenue-ops/js/full-panel.js) */
+/* The company panel on Mission Control, the Timing Engine and the PLG Inbox, with what is on the company's full page (revenue-ops/js/full-panel.js) */
 .ci-more .plg-sec { margin: 28px 0 10px; min-height: 0; }
 .ci-more .plg-sec h2 { font-size: 20px; }
 .ci-more .plg-sec > span { font-size: 15px; }
@@ -124,3 +124,7 @@
 .tp-group + .tp-choice { border-top: 0; }
 .tp-choice:hover { background: #f8f7f6; }
 .tp-choice:last-child { border-radius: 0 0 10px 10px; }
+.ci-more .tp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.ci-more .plg-tags { margin-top: 10px; }
+.ci-more .plg-tag { font-size: 14px; }
+.ci-more a.btn { text-decoration: none; }

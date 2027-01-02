@@ -60,6 +60,29 @@
 .plg-tag.green { background: #e0f0e6; color: #1d6b43; }
 .plg-tag.amber { background: #fbecc8; color: #7a5412; }
 
+/* The menu under a column title (js/columnMenus.js) */
+.cm-box { position: relative; }
+.cm-title i { margin-left: 5px; }
+.cm-title .cm-caret { opacity: .55; }
+.cm-title[aria-expanded="true"] { color: var(--text); }
+.cm-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; vertical-align: middle; }
+.cm-menu { position: absolute; z-index: 6; box-sizing: border-box; width: 260px; max-width: 100%; padding: 6px 8px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px rgba(0, 0, 0, .1); font-size: 16px; }
+.plg .cm-head { display: flex; justify-content: space-between; align-items: baseline; margin: 8px 10px 4px; font-size: 14px; color: var(--muted); }
+.cm-way, .cm-list label { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; border: 0; border-radius: 6px; background: none; padding: 8px 10px; font: inherit; color: #67625d; text-align: left; cursor: pointer; }
+.cm-way:is(:hover, :focus-visible), .cm-list label:hover { background: var(--unaware-bg); color: var(--text); }
+.cm-way:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.cm-way[aria-pressed="true"] { color: var(--text); font-weight: 500; }
+.cm-way[aria-pressed="true"]::after { content: '✓'; margin-left: auto; }
+.cm-list { max-height: 300px; overflow-y: auto; }
+.cm-list input { width: 17px; height: 17px; margin: 0; flex: none; accent-color: var(--ink); }
+.cm-list label:has(:checked) { color: var(--text); }
+.cm-menu .q-input { box-sizing: border-box; width: 100%; margin: 0; font-size: 15px; }
+.cm-menu .cm-text { width: calc(100% - 20px); margin: 4px 10px; }
+.cm-range { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 4px 10px; font-size: 14px; color: var(--muted); }
+.cm-range label { display: grid; gap: 4px; }
+.cm-range span { grid-column: 1 / -1; }
+.cm-box + .more { margin-top: 12px; }
+
 /* ---------- An open row ---------- */
 .plg-detail { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; margin-top: 6px; }
 .plg-cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px 40px; }

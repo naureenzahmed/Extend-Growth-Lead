@@ -25,13 +25,15 @@ const WHY = {
     ],
   },
   plg: {
-    goal: 'Turn the right signups into customers while they are still testing.',
+    goal: 'Be able to address signups and potential customers as soon as they sign up.',
     points: [
-      ['New signup tracking and onboarding', 'Every signup gets off to a good start'],
-      ['Every new signup, scored', 'We know who to help first'],
-      ['What they told us and what they have tested', 'More relevant outreach'],
-      ['Signups nobody has reached yet', 'No good fit is missed'],
-      ['Strong signups that went quiet', 'We win them back'],
+      ['Answer any onboarding questions', 'Every signup gets off to a good start'],
+      ['Track all the interactions with them', 'We keep the signup to customer ratio high'],
+      ['Provide the best service at all times', 'They have a reason to stay with us'],
+      ['Have all communications tracked', 'Everyone knows what was said, and when'],
+      ['Version 2, built on version 1: more information on each company', 'We know who we are talking to'],
+      ['More actions to take: call, email sequences, LinkedIn, and so on', 'We reach out without leaving the page'],
+      ['More filters', 'We find the right signups faster'],
     ],
   },
   timing: {
