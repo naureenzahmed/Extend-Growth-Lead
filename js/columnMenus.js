@@ -4,6 +4,8 @@
 //   text          part of a name
 // Every column has name, by(x, y) for its first way of sorting, and ways, what to call the two ways. right lines it up with its numbers.
 // state is { sort, flip, picks, ranges, text, open }, kept by the page, so its other filters can read and change the same thing.
+import { dropdown } from './dropdown.js';
+
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const newState = (sort) => ({ sort, flip: false, picks: {}, ranges: {}, text: {}, open: '' });
 
@@ -11,8 +13,9 @@ const used = (state, key) => Boolean(state.picks[key]?.length || state.ranges[ke
 export const anyUsed = (state, columns) => Object.keys(columns).some((key) => used(state, key));
 export const clearAll = (state) => Object.assign(state, { picks: {}, ranges: {}, text: {} });
 
-export function applyColumns(rows, columns, state) {
-  const { by } = columns[state.sort];
+// more is for ways of sorting that are not a column.
+export function applyColumns(rows, columns, state, more = {}) {
+  const { by } = columns[state.sort] || more[state.sort];
   return rows.filter((row) => Object.entries(columns).every(([key, c]) => {
     if (!used(state, key)) return true;
     const has = c.read(row);
@@ -23,10 +26,17 @@ export function applyColumns(rows, columns, state) {
   })).sort((x, y) => (state.flip ? by(y, x) : by(x, y)));
 }
 
-export const columnsHead = (columns, state) => `<thead><tr>${Object.entries(columns).map(([key, c]) => {
+// first is a heading to put before them, such as one for ticking rows.
+export const columnsHead = (columns, state, first = '') => `<thead><tr>${first}${Object.entries(columns).map(([key, c]) => {
   const on = state.sort === key, filtered = used(state, key);
   return `<th scope="col" class="${c.right ? 'r' : ''}" ${on ? `aria-sort="${Boolean(c.down) !== state.flip ? 'descending' : 'ascending'}"` : ''}><button type="button" class="cm-title ${on || filtered ? 'on' : ''}" data-col="${key}" aria-haspopup="dialog" aria-expanded="${state.open === key}" aria-label="${c.name}${on ? `, sorted: ${c.ways[Number(state.flip)]}` : ''}${filtered ? ', filtered' : ''}: sort and filter">${c.name}${on ? `<i aria-hidden="true">${Boolean(c.down) !== state.flip ? '↓' : '↑'}</i>` : ''}${filtered ? '<i class="cm-dot" aria-hidden="true"></i>' : ''}<i class="cm-caret" aria-hidden="true">▾</i></button></th>`;
 }).join('')}</tr></thead>`;
+
+// A dropdown above the table for a column with answers. When more than one is picked under the title, it says how many.
+export const filterMenu = (columns, state, key, all) => {
+  const picks = state.picks[key] || [], { name, options } = columns[key];
+  return dropdown(key, name, [['', all], ...options(), ...(picks.length > 1 ? [['many', `${name}: ${picks.length} picked`]] : [])], picks.length > 1 ? 'many' : picks[0] || '', picks.length > 0);
+};
 
 // Goes beside the table, not in it, so the table's own scrolling does not cut it off. columnsMenu() and the table share a box with class cm-box.
 export function columnsMenu(columns, state) {

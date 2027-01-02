@@ -55,11 +55,12 @@ const WHY = {
     ],
   },
   calculator: {
-    goal: 'Give a customer a price while we are still on the call.',
+    goal: 'Have the exact quote ready within seconds.',
     points: [
-      ['The features they want, with what each one means', 'We can answer questions on the call'],
-      ['The price on all three plans, side by side', 'We suggest the plan that fits'],
-      ['A quote, a one pager, and an email', 'The follow-up goes out the same day'],
+      ['Answer pricing questions on a call, based on plans and needs', 'The customer gets an answer while we are still talking'],
+      ['Generate one-pagers or pricing emails within seconds', 'The follow-up goes out right away'],
+      ['Standardize pricing for all of our customers', 'Every customer is quoted the same way'],
+      ['Answer common pricing questions with the chat, and compare plans for any questions', 'Every rep gives the same, correct answer'],
     ],
   },
   process: {

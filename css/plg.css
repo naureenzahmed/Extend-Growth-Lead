@@ -60,6 +60,10 @@
 .plg-tag.green { background: #e0f0e6; color: #1d6b43; }
 .plg-tag.amber { background: #fbecc8; color: #7a5412; }
 
+/* The totals, in the first row */
+.tm-table.plg-table table.data tr.plg-total td, .tm-table.plg-table table.data tr.plg-total:hover td { background: var(--unaware-bg); font-weight: 500; cursor: auto; }
+.plg-total small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+
 /* The menu under a column title (js/columnMenus.js) */
 .cm-box { position: relative; }
 .cm-title i { margin-left: 5px; }

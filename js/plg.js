@@ -2,7 +2,7 @@ import { SIGNUPS, SIGNUP_BY_SLUG, REACTIVATION, SCORES, OWNERS, TEST_NAMES, COMM
 import { load } from './store.js';
 import { DAY, agoText, cap, remember } from './accountPage.js';
 import { dropdown, wireDropdowns } from './dropdown.js';
-import { anyUsed, applyColumns, clearAll, columnsHead, columnsMenu, newState, wireColumns } from './columnMenus.js';
+import { anyUsed, applyColumns, clearAll, columnsHead, columnsMenu, filterMenu as filterFor, newState, wireColumns } from './columnMenus.js';
 import { companyIn } from './toc.js';
 import { whyHtml } from './why.js';
 import { inSequence } from './companies.js';
@@ -48,15 +48,19 @@ const COLUMNS = {
   recent: { name: 'Last active', read: (a) => Math.floor(a.lastH / DAY), range: 'days ago', by: (x, y) => x.lastH - y.lastH, ways: ['Newest first', 'Oldest first'] },
 };
 const COUNT = Object.keys(COLUMNS).length;
-// A filter above the table for a column with answers. When more than one is picked under the title, it says how many.
-const filterMenu = (key, all) => {
-  const picks = cols.picks[key] || [], { name, options } = COLUMNS[key];
-  return dropdown(key, name, [['', all], ...options(), ...(picks.length > 1 ? [['many', `${name}: ${picks.length} picked`]] : [])], picks.length > 1 ? 'many' : picks[0] || '', picks.length > 0);
-};
+const filterMenu = (key, all) => filterFor(COLUMNS, cols, key, all);
 const sortMenu = () => {
   const plain = SORTS[cols.sort] && !cols.flip, { name, ways } = COLUMNS[cols.sort];
   return dropdown('sort', 'Sort', [...Object.entries(SORTS).map(([k, x]) => [k, `Sort: ${x}`]), ...(plain ? [] : [['other', `Sort: ${name}, ${ways[Number(cols.flip)]}`]])], plain ? cols.sort : 'other', false);
 };
+
+// The first row: how many companies match every filter, not only the ones shown so far, and their averages.
+function totalsHtml(rows) {
+  const average = (read) => rows.reduce((sum, a) => sum + read(a), 0) / rows.length;
+  const cell = { score: 'Total', company: `${rows.length.toLocaleString('en-US')} ${rows.length === 1 ? 'company' : 'companies'}` };
+  if (rows.length) Object.assign(cell, { users: average((a) => a.users).toFixed(1), points: average((a) => a.points).toFixed(1), recent: agoText(average((a) => a.lastH)) });
+  return `<tr class="plg-total">${Object.entries(COLUMNS).map(([key, c]) => `<td class="${c.right ? 'r' : 'plg-nowrap'}">${!cell[key] ? '' : key in { score: 1, company: 1 } ? cell[key] : `<small>Average</small>${cell[key]}`}</td>`).join('')}</tr>`;
+}
 
 function rowHtml(a) {
   const open = ui.open === a.slug;
@@ -171,7 +175,7 @@ export function renderPlg(el, { search, toast }) {
       </div>
       <div class="cm-box"><div class="table-wrap tm-table plg-table"><table class="data">
         ${columnsHead(COLUMNS, cols)}
-        <tbody>${rows.slice(0, ui.limit).map(rowHtml).join('') || `<tr class="plg-more"><td colspan="${COUNT}" class="empty-row">No accounts match. Try fewer filters.</td></tr>`}</tbody></table></div>${columnsMenu(COLUMNS, cols)}</div>
+        <tbody>${totalsHtml(rows)}${rows.slice(0, ui.limit).map(rowHtml).join('') || `<tr class="plg-more"><td colspan="${COUNT}" class="empty-row">No accounts match. Try fewer filters.</td></tr>`}</tbody></table></div>${columnsMenu(COLUMNS, cols)}</div>
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
     </div>`;
 
