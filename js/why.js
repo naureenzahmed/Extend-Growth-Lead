@@ -8,6 +8,7 @@ const WHY = {
   home: {
     label: 'Built on top of:',
     goal: '<a href="https://x.com/bolau_/status/2120917378540138707" target="_blank" rel="noopener">Uatu Version 2, publicly available on X</a>',
+    note: 'Every page has a “Why this is built” section, explaining the thought process behind the page.',
   },
 
   // Sales Operations
@@ -245,13 +246,14 @@ const WHY = {
 
 // base is the page's address, for pages that are not in the menu.
 export function whyHtml(page, base = '') {
-  const { goal, points = [], label = 'Why this is built:' } = WHY[page];
+  const { goal, points = [], note, label = 'Why this is built:' } = WHY[page];
   return `
     <section class="why" aria-labelledby="why-title">
       <div class="why-text">
         <h2 id="why-title">${label}</h2>
         <p class="why-goal">${goal}</p>
         ${points.length ? `<ul class="why-points">${points.map(([what, outcome]) => `<li><span>${what}</span> <b>${outcome}</b></li>`).join('')}</ul>` : ''}
+        ${note ? `<p class="why-note">${note}</p>` : ''}
       </div>
       <nav class="toc" ${base ? `data-base="${base}"` : ''} aria-labelledby="toc-title" hidden><h2 id="toc-title">Table of contents</h2><ul></ul></nav>
     </section>`;
