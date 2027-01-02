@@ -2,8 +2,8 @@ import { ACCOUNTS, REPS, TODAY, isoDate } from './data.js';
 import { dayNumber } from './period.js';
 import { rng } from './rng.js';
 
-// Everything done at each account and how much it looked at us, with the day it happened. The Analysis Table
-// and GTM team activity on Performance count from here, and so does Enrichment and Sequencing.
+// Everything done at each account and how much it looked at us, with the day it happened. GTM Team Activity
+// on Team Bandwidth Management counts from here, and so do Enrichment and Sequencing and the MQLs and SQLs.
 // SAMPLE DATA: all of it is made up, apart from each account's GTM associate.
 
 // How likely an account was worked at all.
@@ -81,6 +81,10 @@ export function history() {
   });
   return made;
 }
+
+// Whether each company was ever an MQL and an SQL, for the stage to stage percentages, Marketing signals, and Buying signals.
+let leads;
+export const mqlLeads = () => (leads ||= history().map(({ account, events }) => ({ account, events, mql: events.some((e) => e.what === 'mql'), sql: events.some((e) => e.what === 'sql') })));
 
 // The day each email sequence was started, for every GTM associate.
 let started;

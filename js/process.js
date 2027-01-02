@@ -13,13 +13,17 @@ import { companyLink, peekOnHover } from './companyPanel.js';
 import { whyHtml } from './why.js';
 import { slaHtml } from './sla.js';
 import { signalsHtml } from './buying.js';
+import { accountStagesHtml, bindAccountStages } from './accountStages.js';
+import { bindMeetings, meetingsHtml } from './meetingCharts.js';
+import { bindTestLog } from './testLog.js';
 import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 import { PLAN_NAMES } from '../revenue-ops/js/customer-list.js';
 import { PRICING, commitmentOf } from '../revenue-ops/js/assumptions.js';
 import { fullPanel } from '../revenue-ops/js/full-panel.js'; // last, since it loads pages that use this one
 
-// Deal Process: how long each stage takes and where deals stall, the policies every rep follows, the SLAs, the steps from a quote to booking
-// onboarding, with the longer ones for enterprise deals, and what each buying signal is worth. The deals, stages and days are the ones on Mission Control.
+// Deal Process and Logs of Tests: how long each stage takes and where deals stall, the policies every rep follows, the SLAs, the steps from a quote to booking
+// onboarding, with the longer ones for enterprise deals, and what each buying signal is worth. Then the log of
+// tests, the accounts by stage, and the meetings. The deals, stages and days are the ones on Mission Control.
 
 // ASSUMPTIONS: how many days a deal should stay at each stage, and what to do when it stays longer. Edit them here.
 export const GATES = {
@@ -82,7 +86,7 @@ const NONE = '<span class="dash">N/A</span>';
 
 /* ---------- Time at each stage ---------- */
 // How long every deal on record took at each stage it finished, and from the first outreach to a signed contract.
-// They are the same days as in Meetings booked on SQL and MQL Performance.
+// They are the same days as in Meetings Booked, and What Earned Them, further down.
 function finished(mem) {
   const gaps = OPEN_STATUSES.map(() => []), whole = [];
   const add = (stage, day, company) => {
@@ -172,10 +176,10 @@ export function renderProcess(el, { search, toast }) {
   const deals = openDeals(mem).sales.filter((d) => found(d) && theirs(d));
   const signed = otherCompanies(mem).filter((d) => d.status === SIGNED && found(d) && theirs(d)); // onboarding still has to be booked
   el.innerHTML = `
-    <h1>Deal Process</h1>
+    <h1>Deal Process and Logs of Tests</h1>
     ${whyHtml('process')}
     <div class="pr-reps"><div class="seg small" role="group" aria-label="Rep">${['', ...ACCOUNT_OWNERS].map((x) => `<button type="button" data-rep="${x}" class="${x === ui.rep ? 'on' : ''}" aria-pressed="${x === ui.rep}">${x || 'Everyone'}</button>`).join('')}</div>
-      <p class="section-desc">The rep applies to the deals on this page. The policies, targets, and usual times are the same for the whole team.</p></div>
+      <p class="section-desc">The rep applies to the deals, accounts, and meetings on this page. The policies, targets, usual times, and tests are the same for the whole team.</p></div>
 
     <h2 class="h2">Time at Each Stage</h2>
     <p class="section-desc">How long deals wait at each stage compared to the target, and what to do where they stall.</p>
@@ -197,7 +201,19 @@ export function renderProcess(el, { search, toast }) {
     ${flowHtml('enterprise', deals, mem)}
     <p class="mx-foot">Sample data, until you pick a step. These are the open deals with companies of 201 or more people that we expect on Enterprise, from First meeting and demo booked on. Small companies that come through a partner are on the partner’s contract, so they skip these steps.</p>
 
-    ${signalsHtml()}`;
+    ${signalsHtml()}
+
+    <h2 class="h2 q-h">Log of Tests and Results</h2>
+    <p class="section-desc">What we tried to move more deals forward, and what happened. We can measure which tests make the biggest difference and where to invest our resources.</p>
+    <div data-tests></div>
+
+    ${accountStagesHtml()}
+
+    ${meetingsHtml()}`;
+
+  bindTestLog(el.querySelector('[data-tests]'));
+  bindAccountStages(el, ui.rep);
+  bindMeetings(el, ui.rep);
 
   // Resting the mouse on a company that is late opens its panel on the right, as on the Timing Engine.
   el.querySelectorAll('.sla-two .table-wrap').forEach((box) => peekOnHover(box, (row) => row.querySelector('.co-link')?.textContent, fullPanel(toast)));

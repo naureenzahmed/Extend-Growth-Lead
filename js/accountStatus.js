@@ -1,7 +1,7 @@
 import { rng } from './rng.js';
 
 // The stages of a deal, earliest first. Every page uses this one list: the home page, Mission Control, the Timing Engine and
-// Performance. The home page also says what each one means (revenue-ops/js/assumptions.js).
+// Deal Process. The home page also says what each one means (revenue-ops/js/assumptions.js).
 export const OUTREACH = 'Outreach sent', REPLY = 'Positive reply', MEETING = 'First meeting and demo booked', PRICING = 'Pricing discussions and negotiations', COMMITMENT = 'Commitment to purchase', SIGNED = 'Closed won deal', ONBOARDING = 'Onboarding';
 export const STATUSES = [OUTREACH, REPLY, MEETING, PRICING, COMMITMENT, SIGNED, ONBOARDING];
 // From here on the deal is won, so it is no longer open.

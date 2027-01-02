@@ -18,7 +18,7 @@ import { everyAccount } from '../revenue-ops/js/timing-data.js';
 
 // The Marketing pages: Online Engagement (socials, landing pages, and marketing websites), Ad Campaigns, and Conferences & Events.
 // Post interactions and page visits are the ones in history.js, and meetings are the ones in meetings.js, so
-// they match Performance and the lead profiles.
+// they match GTM Team Activity and the lead profiles.
 // SAMPLE DATA: which post, page or campaign each one belongs to, the ad spend, and every event are made up.
 
 const PAGE = 15;
@@ -40,7 +40,7 @@ const total = (list, of) => list.reduce((s, x) => s + of(x), 0);
 const companiesIn = (list) => new Set(list.map((e) => e.account)).size;
 const weighted = (r, list) => { let x = r() * total(list, (t) => t[1]); return (list.find((t) => (x -= t[1]) < 0) || list[0])[0]; };
 const inPeriod = (list) => { const [from, to] = period.range().map(dayNumber); return list.filter((e) => e.day >= from && e.day <= to); };
-// Discovery meetings by what earned them, the same as in the chart on Performance.
+// Discovery meetings by what earned them, the same as in the chart on Deal Process and Logs of Tests.
 const meetingsFrom = (...sources) => inPeriod(allMeetings(load()).filter((m) => m.type === 'discovery' && sources.includes(m.source)));
 
 /* ---------- Parts the pages share ---------- */
@@ -224,7 +224,7 @@ function socialsPart() {
   ${table('Launch', launchRows(list), [['Type of launch', (x) => x.kind, 'text'], ['Launched', (x) => fmtDate(dateOf(dayNumber(x.date))), 'text'], ['What’s new', (x) => x.about, 'text'], ...columns], 'No launches in this period.')}
   <p class="mx-foot">The launches and their dates are real, from our blog, changelog, and GitHub. The interactions are sample data. See what is planned on the <a href="#marketing-calendar">Calendar</a>.</p>
   ${companiesSection('socials', 'Most engaged companies', 'Who to reach out to while our posts are fresh in their mind.', rows, 'Interactions')}
-  <p class="mx-foot">Sample data. These are the same interactions as in the Analysis Table on Performance. Growth counts interactions with our posts on that platform.</p>`,
+  <p class="mx-foot">Sample data. These are the same social media interactions as in Marketing Signals on Marketing Performance, which counts them up to when a company became an MQL. Growth counts interactions with our posts on that platform.</p>`,
   };
 }
 
@@ -321,7 +321,7 @@ export function renderAds(el) {
       ['Booked on', (m) => fmtDate(dateOf(m.day)), 'text'],
       ['Owner', (m) => ownerOf(m.company, m.book), 'text'],
     ], 'No meetings from ads in this period.')}
-    <p class="mx-foot">Sample data. The meetings are the ones earned by Google Ads on Performance. The campaigns, their platforms and time periods, spend, clicks, target industries, and which campaign earned each meeting are made up until each ad platform is connected. The list links open HubSpot’s main page until each list is added.</p>
+    <p class="mx-foot">Sample data. The meetings are the ones earned by Google Ads on Deal Process and Logs of Tests. The campaigns, their platforms and time periods, spend, clicks, target industries, and which campaign earned each meeting are made up until each ad platform is connected. The list links open HubSpot’s main page until each list is added.</p>
     <h2 class="h2 q-h">Collaterals</h2>
     <p class="section-desc">The designs and messaging made for our campaigns, and where people see them.</p>
     ${table('Title', COLLATERALS.map((c) => ({ ...c, name: c.title })), [
@@ -460,7 +460,7 @@ function landingPart() {
   ])}
   ${sessionsSection(list)}
   ${companiesSection('landing', 'Companies visiting most', 'Who is looking at us, so we can reach out while they are interested.', rows, 'Visits', [['High-intent views', (f) => int(f.list.filter((e) => HIGH.has(e.page)).length)]])}
-  <p class="mx-foot">Sample data. These are the same visits as on each company’s lead profile and in the Analysis Table on Performance. Session lengths and what each company did are made up until PostHog is connected, and the links open PostHog’s recordings page until then.</p>`,
+  <p class="mx-foot">Sample data. These are the same visits as on each company’s lead profile. Session lengths and what each company did are made up until PostHog is connected, and the links open PostHog’s recordings page until then.</p>`,
   };
 }
 
@@ -760,7 +760,7 @@ export function renderEvents(el, { toast }) {
       ['Owner', (m) => ownerOf(m.account.name, m.account.owner), 'text'],
     ], 'No companies yet for these filters.')}
     ${shown.length > PAGE ? `<p class="mx-foot">Showing ${PAGE} of ${int(shown.length)}. Export the CSV for all of them.</p>` : ''}
-    <p class="mx-foot">The conferences are real. Our commitment, who is going, the attendance costs, and all external and internal events are sample data. Followed up means we called, emailed, or messaged the company on LinkedIn after the event, from the same activity as on Performance. The estimates for external and internal events coming up use the companies we expect, and how often we followed up after past events with the same goal. For recruiting events, the companies are the ones people work at. ROI compares what we spent with the first-year value of deals that started after we met the company, from Mission Control. Those deals may still be open.</p>`;
+    <p class="mx-foot">The conferences are real. Our commitment, who is going, the attendance costs, and all external and internal events are sample data. Followed up means we called, emailed, or messaged the company on LinkedIn after the event, from the same activity as GTM Team Activity on Team Bandwidth Management. The estimates for external and internal events coming up use the companies we expect, and how often we followed up after past events with the same goal. For recruiting events, the companies are the ones people work at. ROI compares what we spent with the first-year value of deals that started after we met the company, from Mission Control. Those deals may still be open.</p>`;
   el.querySelectorAll('[data-pick]').forEach((box) => box.addEventListener('change', () => { ui[box.dataset.pick] = box.value; renderEvents(el, { toast }); el.querySelector(`[data-pick="${box.dataset.pick}"]`).focus({ preventScroll: true }); }));
   renderGuests(el.querySelector('[data-guests]'), list, toast);
   el.querySelector('[data-event]').addEventListener('change', (e) => { ui.event = e.target.value; renderEvents(el, { toast }); el.querySelector('[data-event]').focus({ preventScroll: true }); });

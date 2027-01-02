@@ -6,8 +6,8 @@ import { rng } from './rng.js';
 import { downloadCsv } from './shared.js';
 import { load, save } from './store.js';
 
-// Data quality, on SQL and MQL Performance: the records with something wrong and the emails that bounced, by month or by industry.
-// SAMPLE DATA: which records have an issue, since when, and which emails bounced. The emails are the ones in GTM team activity.
+// Data Quality, on Enrichment and Sequencing: the records with something wrong and the emails that bounced, by month or by industry.
+// SAMPLE DATA: which records have an issue, since when, and which emails bounced. The emails are the ones in GTM Team Activity.
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => {
   const d = new Date(TODAY.getFullYear(), TODAY.getMonth() - 11 + i, 1, 12);
@@ -50,7 +50,7 @@ function issueOf(issue, list, every, make, fixed = list.filter((_, i) => i % eve
   const all = [...now, ...past];
   const at = (month) => all.filter((x) => x.from <= month && (x.to === undefined || month < x.to));
   const key = Object.keys(COMPANY_ISSUES).find((k) => COMPANY_ISSUES[k] === issue);
-  // One fixed under Company data to fix, on Enrichment and Sequencing, no longer counts this month.
+  // One fixed under Company Data to Fix, above it, no longer counts this month.
   return { issue, key, now, at: (month) => { const done = key && month === NOW ? fixedOnes() : {}; return at(month).filter((x) => !done[`${key}|${x.id}`]); } };
 }
 
@@ -132,7 +132,7 @@ export function renderDataQuality(el) {
         <tbody>${rows.map((x, i) => `<tr><td>${x.issue}${x.note ? ` <span class="muted small">${x.note}</span>` : ''}</td>${x.counts.map((n, k) => `<td class="r"${shade(n, x.counts, columns[k])}>${n ? `<button class="record-btn" type="button" data-cell="${i}|${k}" aria-label="${x.issue}, ${columns[k].name}: ${n}. Download them">${n.toLocaleString('en-US')}</button>` : '<span class="dash">0</span>'}</td>`).join('')}${monthly ? `<td class="r">${changeHtml(x.counts[NOW], x.counts[NOW - 1])}</td>` : ''}</tr>`).join('')}</tbody>
       </table>
     </div>
-    <p class="mx-foot">Sample data. Click a number to download the records in it. Bounced emails are the ones that bounced in that month, out of the email sequences in GTM team activity. Every other row is how many records had the issue at the end of the month, so one that is not fixed counts in every month. A duplicate is a contact or company saved more than once in HubSpot, and each one counts until it is merged. ${MONTHS[NOW].full} is up to today. ${monthly ? 'Green means fewer than the month before, and red means more.' : 'A darker blue is a higher number in its row.'} “${UNKNOWN}” is for companies without a usable industry.</p>`;
+    <p class="mx-foot">Sample data. Click a number to download the records in it. Bounced emails are the ones that bounced in that month, out of the email sequences in GTM Team Activity on Team Bandwidth Management. Every other row is how many records had the issue at the end of the month, so one that is not fixed counts in every month. A duplicate is a contact or company saved more than once in HubSpot, and each one counts until it is merged. ${MONTHS[NOW].full} is up to today. ${monthly ? 'Green means fewer than the month before, and red means more.' : 'A darker blue is a higher number in its row.'} “${UNKNOWN}” is for companies without a usable industry.</p>`;
 
   const redraw = (focus) => { renderDataQuality(el); el.querySelector(focus)?.focus({ preventScroll: true }); };
   el.querySelectorAll('[data-by]').forEach((b) => b.addEventListener('click', () => { ui.by = b.dataset.by; redraw(`[data-by="${ui.by}"]`); }));

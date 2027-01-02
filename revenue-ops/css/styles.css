@@ -847,3 +847,24 @@ body .rev-top h2 { font-size: 22px; letter-spacing: -0.01em; }
 .tp-more { margin-top: 12px; }
 .tp-side { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
 @media (max-width: 600px) { .tp-side, .tp-side .f-field { width: 100%; } }
+
+/* ---------- GTM Team Activity on Team Bandwidth Management (js/teamActivity.js). The period buttons are in css/site.css ---------- */
+.ta-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 20px; }
+.ta .pf-name { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ta svg { display: block; width: 100%; height: auto; margin-top: 10px; }
+.ta .pf-grid-line { stroke: var(--line); stroke-width: 1; }
+.ta .pf-axis { font-size: 13px; fill: var(--muted); font-family: inherit; }
+.ta .pf-bar-val { font-size: 14px; fill: var(--text); font-family: inherit; }
+.ta .pf-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 10px; }
+.ta .pf-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ta .pf-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.ta .pf-table { margin: 16px 0; }
+.ta .pf-table summary { cursor: pointer; list-style: none; font-size: 13px; color: var(--muted); }
+.ta .pf-table summary::-webkit-details-marker { display: none; }
+.ta .pf-table .caret { font-size: 9px; display: inline-block; transition: transform .15s; }
+.ta .pf-table[open] .caret { transform: rotate(90deg); }
+.ta .table-scroll { max-height: 360px; overflow: auto; }
+.ta table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ta :is(th, td) { padding: 9px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.ta th { font-size: 12px; font-weight: 500; color: var(--muted); }
+.ta .r { text-align: right; font-variant-numeric: tabular-nums; }

@@ -3,9 +3,9 @@ import { MEETING, SIGNED, STATUSES, statusOf } from './accountStatus.js';
 import { JOURNEY, int, pct, pastStage, stageMoves } from './funnel.js';
 import { rng } from './rng.js';
 
-// "Marketing signals" and "Buying signals" on Performance: what each marketing qualified lead did with us before it became one, and
+// "Marketing signals" on Marketing Performance and "Buying signals that lead to meetings" on Mission Control: what each marketing qualified lead did with us before it became one, and
 // what it did that shows it may want to buy. They are the same companies as in "How deals move from stage to stage".
-// SAMPLE DATA: the social media interactions are the ones in the Analysis Table. The rest are made up.
+// SAMPLE DATA: the social media interactions are the ones in history.js. The rest are made up.
 
 // chance is how likely a company did it before it became an MQL, and most is the highest number of times.
 const INTERACTIONS = [
@@ -63,11 +63,11 @@ function signalTable(all, signals, first, noneDesc, goal, reached) {
     </table></div>`;
 }
 
-export function leadStepsView(leads, mem) {
+export function marketingSignalsView(leads, mem) {
   const moves = stageMoves(leads, mem);
   const [mql] = moves;
   const signed = moves[JOURNEY.indexOf(SIGNED)].reached;
-  const all = qualified(leads, mem).map((c) => ({ ...c, did: { ...interactionsOf(c), ...buyingOf(c) } }));
+  const all = qualified(leads, mem).map((c) => ({ ...c, did: interactionsOf(c) }));
   return `
     <div class="stat-row fn-stats">
       <div class="stat"><span>MQL to SQL</span><b>${pct(mql.rate)}</b><small>${int(mql.moved)} of ${int(mql.reached)} companies</small></div>
@@ -75,10 +75,11 @@ export function leadStepsView(leads, mem) {
     </div>
     <div class="fn-head"><p><b>${int(mql.reached)}</b> companies · <b>${pct(mql.rate)}</b> moved on to SQL · ${int(mql.here)} still here · ${int(mql.stopped)} stopped here</p></div>
     ${signalTable(all, INTERACTIONS, 'What they did before they became an MQL', 'Only website visits, searches, or our own outreach', 'SQL', 'Moved on to SQL')}
-    <p class="mx-foot" style="max-width:900px">Sample data, for every company on record. A company can have more than one kind of interaction, so the rows add up to more than the total.</p>
+    <p class="mx-foot" style="max-width:900px">Sample data, for every company on record. A company can have more than one kind of interaction, so the rows add up to more than the total.</p>`;
+}
 
-    <h2 class="h2 q-h">Buying Signals</h2>
-    <p class="section-desc">What companies did that shows they may be ready to buy, and how many of them booked a first meeting and demo.</p>
-    ${signalTable(all, BUYING, 'What they did', 'No sign yet that they want to buy', MEETING, 'Booked a first meeting')}
-    <p class="mx-foot" style="max-width:900px">Sample data, for the same ${int(mql.reached)} companies as Marketing signals. A company can show more than one buying signal, so the rows add up to more than the total.</p>`;
+export function buyingSignalsView(leads, mem) {
+  const all = qualified(leads, mem).map((c) => ({ ...c, did: buyingOf(c) }));
+  return `    ${signalTable(all, BUYING, 'What they did', 'No sign yet that they want to buy', MEETING, 'Booked a first meeting')}
+    <p class="mx-foot" style="max-width:900px">Sample data, for the same ${int(all.length)} companies as Marketing Signals on Marketing Performance. A company can show more than one buying signal, so the rows add up to more than the total.</p>`;
 }

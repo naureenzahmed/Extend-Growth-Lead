@@ -22,7 +22,7 @@ const SCORED_FROM = LAST - 68; // nothing could be judged before this
 
 // SAMPLE DATA: the days between stages, what earned them, and where the account stood. day is when the
 // company reached its furthest stage, and each stage before that was up to 18 days earlier. TOOK is the fewest and most days
-// a deal takes at each stage before it moves on. Deal Process shows the usual time.
+// a deal takes at each stage before it moves on. Deal Process and Logs of Tests shows the usual time.
 const TOOK = [[1, 11], [0, 7], [3, 18], [2, 13], [0, 9], [3, 10]];
 export function pathOf(stage, day, company) {
   const r = rng(`meetings-${company}`);

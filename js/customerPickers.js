@@ -12,7 +12,7 @@ const GROUPS = [
   ['Nurture', (a) => a.tab === 'nurture'], ['YC', (a) => a.tab === 'yc'], ['Target', () => true],
 ];
 // Each company is in the first group that fits it.
-function companyGroups() {
+export function companyGroups() {
   const lists = GROUPS.map(() => []);
   for (const a of everyAccount()) lists[GROUPS.findIndex(([, fits]) => fits(a))].push({ name: a.name, note: a.added ? '' : a.deal ? a.stage : a.industry });
   return GROUPS.map(([title], i) => [title, lists[i].sort(byName)]).filter(([, list]) => list.length);
@@ -66,6 +66,21 @@ function askName(title, label, who, input, done) {
   box.focus();
 }
 
+// Adds a company to the list, in this browser, then calls done with its name.
+export const companyAdder = (input, toast, done) => (typed) => {
+  const add = (name) => {
+    const known = everyAccount().find((a) => same(a.name, name));
+    if (!known) {
+      const mem = load();
+      mem.addedCompanies = [...(mem.addedCompanies || []), name];
+      save(mem);
+      toast(`${name} added`);
+    }
+    done(known?.name || name);
+  };
+  if (typed) add(typed); else askName('Add company', 'Company name', 'It joins the list of companies, in this browser.', input, add);
+};
+
 // The page hears about every change from the input events of the three boxes.
 export function bindCustomerFields(form, toast) {
   const { company, person, title } = form.elements;
@@ -83,19 +98,7 @@ export function bindCustomerFields(form, toast) {
 
   const fillCompany = bindPicker(form, {
     name: 'company', addLabel: 'Add company', none: 'No companies match.', groups: companyGroups,
-    onAdd: (typed) => {
-      const add = (name) => {
-        const known = everyAccount().find((a) => same(a.name, name));
-        if (!known) {
-          const mem = load();
-          mem.addedCompanies = [...(mem.addedCompanies || []), name];
-          save(mem);
-          toast(`${name} added`);
-        }
-        fillCompany(known?.name || name);
-      };
-      if (typed) add(typed); else askName('Add company', 'Company name', 'It joins the list of companies, in this browser.', company, add);
-    },
+    onAdd: companyAdder(company, toast, (name) => fillCompany(name)),
   });
   const fillPerson = bindPicker(form, {
     name: 'person', addLabel: 'Add name', none: 'Nobody matches.', groups: () => personGroups(company.value.trim()),

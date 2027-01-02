@@ -11,7 +11,7 @@ import { goToDeals } from './mission.js';
 // Sequencing: who is sending this week, how that has moved, and each rep's weekly run.
 // Every figure is generated sample data until HubSpot and LinkedIn Sales Navigator are connected.
 
-// The owners first, as on Performance, each with everything sent for their accounts (from), then the SDR.
+// The owners first, as in GTM Team Activity, each with everything sent for their accounts (from), then the SDR.
 const TEAM = [
   ...ACCOUNT_OWNERS.map((name) => {
     const from = PEOPLE.filter((p) => aeOf(p.name) === name);
@@ -64,7 +64,7 @@ const activityOf = (rep) => {
 const ACTIVITY = new Map(EVERYONE.map((rep) => [rep, rep.from ? rep.from.flatMap(activityOf) : activityOf(rep)]));
 
 // Total of one measure for some reps, from one day up to but not including another. An owner's email
-// sequences are the ones on Performance, so both pages always show the same.
+// sequences are the ones in GTM Team Activity, so both pages always show the same.
 function total(reps, metric, from, to) {
   const [first, end] = [from, to].map((d) => dayNumber(isoDate(d)));
   return reps.reduce((n, rep) => {

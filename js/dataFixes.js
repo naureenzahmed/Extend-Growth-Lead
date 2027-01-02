@@ -6,7 +6,7 @@ import { downloadCsv } from './shared.js';
 import { anyUsed, applyColumns, clearAll, columnsHead, columnsMenu, newState, wireColumns } from './columnMenus.js';
 
 // Company data to fix, at the top of Enrichment, on Enrichment and Sequencing: one line for each thing that is wrong with a company, the same ones that
-// Data quality on SQL and MQL Performance counts. Fixing one here takes it out of this month's count there.
+// Data Quality below it counts. Fixing one here takes it out of this month's count there, and fixed() is called so it is drawn again.
 // The suggested values are the ones every other page already shows for the company. SAMPLE DATA.
 const FEW = 10; // how many rows show before the list is opened
 const ui = { show: 'open', all: false };
@@ -41,7 +41,7 @@ const columnsOf = (every) => {
   };
 };
 
-export function renderDataFixes(el, { search, toast, priority, ownerOf }) {
+export function renderDataFixes(el, { search, toast, priority, ownerOf, fixed }) {
   const every = toFix().map((x) => { const a = ACCOUNT_BY_ID.get(x.id); const fix = FIX[x.key];
     return { ...x, a, fix, p: priority(a), name: a.name, wrong: COMPANY_ISSUES[x.key], now: x.fixed ? fix.done || 'Fixed' : fix.now(a), to: fix.to(a, ownerOf), owner: x.key === 'owner' && !x.fixed ? 'None' : ownerOf(a) };
   });
@@ -75,11 +75,11 @@ export function renderDataFixes(el, { search, toast, priority, ownerOf }) {
       </table>
       ${rows.length > FEW ? `<div class="table-foot"><button class="btn" type="button" data-df-more aria-expanded="${ui.all}">${ui.all ? 'Show less' : `And ${(rows.length - FEW).toLocaleString('en-US')} more`}</button></div>` : ''}
     </div>${columnsMenu(COLUMNS, cols)}</div>
-    <p class="mx-foot">Sample data. These are the company rows of Data quality on SQL and MQL Performance, so a line fixed here also leaves the count for this month there. Companies without any contacts are not repeated here, since they are counted in “No contacts at all” at the top of Enrichment.</p>`;
+    <p class="mx-foot">Sample data. These are the company rows of Data Quality below, so a line fixed here also leaves the count for this month there. Companies without any contacts are not repeated here, since they are counted in “No contacts at all” at the top of Enrichment.</p>`;
 
   const redraw = (focus) => {
     const across = el.querySelector('.table-wrap').scrollLeft; // on a phone the table scrolls sideways
-    renderDataFixes(el, { search, toast, priority, ownerOf });
+    renderDataFixes(el, { search, toast, priority, ownerOf, fixed });
     el.querySelector('.table-wrap').scrollLeft = across;
     el.querySelector(focus)?.focus({ preventScroll: true });
   };
@@ -96,6 +96,7 @@ export function renderDataFixes(el, { search, toast, priority, ownerOf }) {
   buttons.forEach((b, i) => b.addEventListener('click', () => {
     const x = rows[i];
     markFixed(x.key, x.id, !x.fixed);
+    fixed();
     toast(x.fixed ? `${x.a.name} is back in the lines to fix` : `${x.a.name}: ${x.key === 'duplicate' ? 'duplicates merged' : 'fixed'} (sample data, not written to HubSpot)`);
     redraw();
     el.querySelectorAll('[data-df]')[Math.min(i, el.querySelectorAll('[data-df]').length - 1)]?.focus({ preventScroll: true }); // the line that took its place

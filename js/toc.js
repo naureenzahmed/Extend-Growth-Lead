@@ -11,7 +11,7 @@ function sections(main) {
     .map((s) => ({ ...s, id: slug(s.label) }));
 }
 
-// Links look like #sales-performance-by-associate: the page's own address, then the section.
+// Links look like #sales-process-quote-to-close: the page's own address, then the section.
 // A company's page is not in the menu, so it passes its own address to whyHtml.
 const pageHash = () => document.querySelector('.toc[data-base]')?.dataset.base || document.querySelector('.nav a.active')?.getAttribute('href');
 

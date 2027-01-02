@@ -9,6 +9,7 @@ import { load } from '../../js/store.js';
 import { ACCOUNT_OWNERS, ENGINEER_OF, MANAGER_OF, ROLE_OF, aeOf } from '../../js/team.js';
 import { CUSTOMERS } from './customer-list.js';
 import { bindTeamPlan, teamPlanView } from './team-plan.js';
+import { bindTeamActivity, teamActivityHtml } from '../../js/teamActivity.js';
 
 // SAMPLE DATA: the names and roles are the team in js/team.js, and everything else here (hours, start dates) is made up, so replace it with real
 // figures.
@@ -344,11 +345,13 @@ export function teamView() {
       <div class="bw-next-wrap">${nextHtml()}</div>
       <p class="note">Sample data.</p>
     </section>
+    ${teamActivityHtml()}
     ${teamPlanView()}`;
 }
 
 export function bindTeam(root, toast) {
   bindTeamPlan(root, toast);
+  bindTeamActivity(root);
   const select = root.querySelector('.bw-size-select');
   if (!select) return;
   select.addEventListener('change', () => {

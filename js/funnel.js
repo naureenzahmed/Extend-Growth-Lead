@@ -1,9 +1,9 @@
 import { COMMITMENT, MEETING, ONBOARDING, OUTREACH, PRICING, REPLY, SIGNED, STATUSES, statusOf } from './accountStatus.js';
 import { CUSTOMERS } from '../revenue-ops/js/customers.js';
 
-// "How deals move from stage to stage" on Performance: how many companies reached each stage, and how many
+// "How deals move from stage to stage" on Mission Control: how many companies reached each stage, and how many
 // of them moved on to the next. It counts the statuses on Mission Control, the past deals there, the MQLs and SQLs
-// in the Analysis Table, and the clients in Growth Operations, who went through every stage.
+// in history.js, and the clients in Growth Operations, who went through every stage.
 
 export const JOURNEY = ['MQL', 'SQL', ...STATUSES];
 const at = (stage) => JOURNEY.indexOf(stage);
@@ -61,5 +61,5 @@ export function funnelView(leads, mem) {
         </tbody>
       </table>
     </div>
-    <p class="mx-foot" style="max-width:900px">Sample data. This covers every company on record, whatever time period is picked elsewhere on the page, and a company is counted at its furthest stage and every stage before it. Companies that are still at a stage may move on later, so the percentages can rise. Signed clients include the clients in Growth Operations.</p>`;
+    <p class="mx-foot" style="max-width:900px">Sample data. This covers every company on record, whatever time period or filters are picked above, and a company is counted at its furthest stage and every stage before it. Companies that are still at a stage may move on later, so the percentages can rise. Signed clients include the clients in Growth Operations.</p>`;
 }

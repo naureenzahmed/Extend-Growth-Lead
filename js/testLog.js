@@ -2,20 +2,20 @@ import { titleCase } from './titles.js';
 import { TODAY, isoDate } from './data.js';
 import { GTM_LEADS, ACCOUNT_OWNERS, aeOf } from './team.js';
 import { daysBack } from './deals.js';
-import { downloadCsv } from './shared.js';
+import { downloadCsv, linkOf } from './shared.js';
 import { newName } from './accountStatus.js';
 import { JOURNEY } from './funnel.js';
 import { openTestStore } from './testStore.js';
 
-// "Log of tests and results" on Performance: what we tried to get more deals from one stage to the next.
+// "Log of tests and results" on Deal Process and Logs of Tests: what we tried to get more deals from one stage to the next.
 // before and after are [companies, how many moved on], without and with the change.
 // A test with no end date is still running.
 
 const TODAY_ISO = isoDate(TODAY);
 const ago = (days) => isoDate(daysBack(days));
 
-// SAMPLE DATA: made up tests, until the team adds its own. The companies in each one are never more than the
-// charts on this page show for the same dates.
+// SAMPLE DATA: made up tests, until the team adds its own. The companies in each one are never more than
+// we had at that stage on the same dates.
 const SAMPLES = {
   'sample-1': { name: 'Standard contract terms with online signing', stage: 'Pricing discussions and negotiations', owner: ACCOUNT_OWNERS[2], start: ago(22), end: '', before: [4, 2], after: [4, 3], learned: 'Still collecting results.' },
   'sample-2': { name: 'Results on one sample document before we ask for a meeting', stage: 'Positive reply', owner: ACCOUNT_OWNERS[0], start: ago(85), end: ago(39), before: [27, 7], after: [26, 14], learned: 'Everyone now sends the sample results first.' },
@@ -32,16 +32,6 @@ const isDay = (d) => /^\d{4}-\d\d-\d\d$/.test(d);
 const nice = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 const share = ([n, moved]) => (n ? moved / n : null);
 const pct = (v) => (v === null ? 'None yet' : `${Math.round(v * 100)}%`);
-
-// The web address of a test's SOP (standard operating procedure). Empty when it is not one we can open.
-function linkOf(text) {
-  const typed = String(text || '').trim();
-  if (!typed) return '';
-  try {
-    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(typed) ? typed : `https://${typed}`);
-    return ['https:', 'http:'].includes(url.protocol) && url.hostname.includes('.') ? url.href : '';
-  } catch { return ''; }
-}
 
 // Whatever was saved, in the shape the page expects.
 function clean(t) {

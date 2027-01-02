@@ -123,3 +123,4 @@
 .eg-dry p { margin: 0; flex: 1 1 280px; }
 .eg-list .eg-picked td { background: var(--blue-soft); }
 @media (max-width: 800px) { .eg-two { grid-template-columns: minmax(0, 1fr); } }
+.mp .fn-table .r { text-align: right; }

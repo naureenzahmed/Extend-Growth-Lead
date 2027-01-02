@@ -133,3 +133,7 @@
 .wr-slide td { padding: .65cqw 0 .65cqw 1cqw; border-top: 1px solid #d6d3d1; text-align: right; }
 .wr-slide td:first-child { padding-left: 0; text-align: left; }
 .wr-slide .wide td:is(:nth-child(2), :last-child) { text-align: left; }
+
+/* How deals move from stage to stage, and the buying signals that lead to meetings, under the table. */
+.mc-more { margin-top: 44px; }
+.mc .mc-more .section-desc { margin: 6px 0 20px; }

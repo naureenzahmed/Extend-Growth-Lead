@@ -4,7 +4,7 @@ import { companies, yearlyPrice } from './salesPivot.js';
 export { yearlyPrice };
 import { rng } from './rng.js';
 
-// Every company with a status on Mission Control is a deal, so Mission Control and Performance agree.
+// Every company with a status on Mission Control is a deal, so every page agrees.
 
 export const OPEN_STATUSES = STATUSES.filter((s) => !WON.includes(s));
 

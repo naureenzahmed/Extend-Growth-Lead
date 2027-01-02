@@ -22,6 +22,8 @@ const WHY = {
       ['Understand better the deals that have new buying signals', 'We reach out while they are deciding'],
       ['See how much revenue is projected at each stage', 'We know what to expect'],
       ['Account Analytics, to the same standard as what is currently in Extend, plus filters and broad analytics', 'We understand it more granularly'],
+      ['The percentage of deals that move from each stage to the next', 'We fix the biggest drop first'],
+      ['The buying signals that lead to a first meeting', 'We know who is ready to buy'],
     ],
   },
   plg: {
@@ -71,7 +73,11 @@ const WHY = {
       ['SLAs by rep: how many of their companies have signals, if they are on time, and which responses or signals are still waiting', 'Each rep knows what to address'],
       ['The accounts that are late right now', 'They get an urgent response'],
       ['Buying Signal Benchmarks: what each signal means', 'We are all on the same page'],
+      ['A log of tests and results', 'We keep what works and stop what does not'],
+      ['How many accounts are at each stage, and how that changes', 'We see if interest is growing'],
+      ['Who we are meeting, and what earned a qualified discovery meeting', 'Grow the top of funnel with what works with qualified leads'],
     ],
+    note: 'Note: this is a reporting and analytics page.',
   },
   matrix: {
     goal: 'Get a full picture view of our market, and our progress in it.',
@@ -91,27 +97,18 @@ const WHY = {
       ['How many messages and emails are being sent, over the week and over several weeks', 'Reps see if they are on pace'],
       ['Who has runs on', 'We know who is reaching out, and who needs support'],
       ['The companies that need attention', 'We fill in the gaps in the data'],
+      ['Data quality, duplicates and bounced emails, by month and industry', 'Data we can trust'],
     ],
     note: 'Note: the enrichment is pulled from Clay. I highly recommend using Clay for this, as well as what is currently on HubSpot. This page brings both onto this platform.',
   },
-  performance: {
-    goal: 'Know if our strategy is working.',
-    points: [
-      ['Every stage from MQL to expected revenue', 'We see where deals stall'],
-      ['Marketing signals and buying signals', 'We know what brings in leads and who is ready to buy'],
-      ['The percentage of deals that move from each stage to the next', 'We fix the biggest drop first'],
-      ['A log of tests and results', 'We keep what works and stop what does not'],
-      ['GTM activity and who we are meeting', 'We do more of what works'],
-      ['Data quality, duplicates and bounced emails, by month and industry', 'Data we can trust'],
-      ['What earned a qualified discovery meeting, and what revenue we were able to add to the forecast with the lead', 'Grow the top of funnel with what works with qualified leads'],
-    ],
-  },
   admin: {
-    goal: 'Keep our tools connected.',
+    goal: 'Make sure the entire team is connected to the right accounts.',
     points: [
-      ['Which accounts are linked to what', 'Every tool stays in sync'],
-      ['Setup issues flagged', 'We fix outbound problems at the source'],
+      ['All of our accounts in one place', 'Everyone has what they need to do their work'],
+      ['A full picture view of our tech stack', 'We know which tools we have, and what each one is for'],
+      ['Who has access to what', 'Access stays with the right people'],
     ],
+    note: 'Note: this is simply an administrative page, to have it as part of the tool.',
   },
 
   // Marketing
@@ -132,6 +129,7 @@ const WHY = {
       ['Visitors to signups, and signups to customers', 'We know where people drop off'],
       ['The same accounts and deals as Sales Operations', 'Marketing and sales look at one set of numbers'],
       ['How people heard about us', 'We put money where it works'],
+      ['Marketing signals: what companies did before they became an MQL', 'We know what brings in leads'],
     ],
   },
   'marketing-online': {
@@ -194,6 +192,8 @@ const WHY = {
     points: [
       ['Requests on each customer’s account page', 'We walk into the call prepared'],
       ['How many companies want the same thing', 'We build what matters most'],
+      ['Who is in charge, and when it ships and rolls out', 'We can tell the customer when to expect it'],
+      ['How each company reached out, with a link', 'We can read what they asked for in their own words'],
     ],
   },
   'feedback-defect': {
@@ -201,6 +201,8 @@ const WHY = {
     points: [
       ['Bug reports on each customer’s account page', 'We can say what is being done'],
       ['How many companies hit the same bug', 'We fix the worst ones first'],
+      ['Who is in charge, and when it ships and rolls out', 'We can tell the customer when it will be fixed'],
+      ['How each company reached out, with a link', 'We can read what happened in their own words'],
     ],
   },
 
@@ -239,6 +241,7 @@ const WHY = {
       ['Routing and territories', 'Every lead has one owner, split fairly'],
       ['Quotas and pay', 'Everyone knows their target and what they earn for it'],
       ['A hiring plan based on the customers we want', 'We hire in time, before we need them'],
+      ['GTM team activity: the sequences sent and the accounts reached', 'We do more of what works'],
     ],
   },
 };

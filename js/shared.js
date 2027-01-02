@@ -58,3 +58,13 @@ export async function downloadCsv(filename, header, rows) {
   link.click();
   URL.revokeObjectURL(url);
 }
+
+// The web address someone typed, such as a test's SOP or where a customer reached out. Empty when it is not one we can open.
+export function linkOf(text) {
+  const typed = String(text || '').trim();
+  if (!typed) return '';
+  try {
+    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(typed) ? typed : `https://${typed}`);
+    return ['https:', 'http:'].includes(url.protocol) && url.hostname.includes('.') ? url.href : '';
+  } catch { return ''; }
+}

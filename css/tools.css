@@ -15,6 +15,18 @@
 .plg-sec > .fb-add { margin-left: auto; display: flex; gap: 8px; }
 .fb-item small { display: block; font-size: 14px; color: var(--muted); margin-top: 3px; white-space: pre-line; }
 .fb-item .fb-weight { color: var(--muted); }
+.fb-asked { margin-top: 20px; }
+.fb-asked .section-desc { margin: 0 0 16px; }
+.fq-table td { vertical-align: top; }
+.fq-table .fq-text { min-width: 210px; max-width: 300px; }
+.fq-text b { font-weight: 500; }
+.fq-text small { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.fq-lines { list-style: none; margin: 0; padding: 0; white-space: nowrap; }
+.fq-lines li { height: 27px; line-height: 27px; } /* the same in every column, so a company lines up with how it reached out */
+.fq-table tbody td:not(:has(.fq-lines)) { padding-top: 15px; }
+.fq-table .plg-chip { white-space: nowrap; }
+.fq-date { font: inherit; font-size: 14px; color: var(--text); border: 1px solid var(--line); border-radius: 6px; background: var(--card); padding: 4px 8px; }
+.fq-date:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .fb-item time { flex: 0 0 64px; text-align: right; }
 .fb-co { font-weight: 500; text-underline-offset: 3px; margin-right: 8px; }
 /* Section titles on the Timing Engine and PLG Inbox, and in the forms. */

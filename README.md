@@ -17,6 +17,6 @@ Where to change things:
 - Deals to Check: what makes a deal need attention is at the top of `js/dealChecks.js`.
 - SLAs: the time limits are at the top of `js/sla.js`.
 - Guest ranking: who each event is for, the seats, and the score weights are at the top of `js/eventGuests.js`. An event needs a line there to be ranked.
-- Deal Process: the targets, policies, and steps are at the top of `js/process.js`.
+- Deal Process and Logs of Tests: the targets, policies, and steps are at the top of `js/process.js`. The sample tests are in `js/testLog.js`.
 - The Extend look (fonts, colors, buttons, panels): `css/extend.css`.
 - Logo: `img/extend-logo.png`, and `img/extend-mark.png` for the browser tab.

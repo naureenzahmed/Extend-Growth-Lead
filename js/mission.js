@@ -23,6 +23,9 @@ import { fromIso } from './queueDialogs.js';
 import { analyticsBox, bindAnalytics } from './analytics.js';
 import { leadFor } from './companies.js';
 import { bindWeekly, weeklyButton, weeklyHtml } from './weekly.js';
+import { mqlLeads } from './history.js';
+import { funnelView } from './funnel.js';
+import { buyingSignalsView } from './leadSteps.js';
 import { PRIORITIES, buyingFits, buyingOptions, howText } from './buyingSignals.js';
 import { buyingCell, buyingOf, buyingText, byBuying, rankTable } from './buying.js';
 import { LAST_DAY, between, demand, ours, quarterStart } from './demand.js';
@@ -206,7 +209,7 @@ function buyingSection(deals, accounts) {
         <h2 class="h2">Buying Signals</h2>
         <p class="section-desc">The open deals most ready to buy, ranked by priority: ${Object.keys(PRIORITIES).map((p) => `${n(p)} ${p.toLowerCase()}`).join(', ')}. The filters below don’t change it.</p>
         ${rankTable(ranked.slice(0, READY), 'Stage and ACV', 'No open deals have a buying signal from the last 30 days.')}
-        <p class="mx-foot">Sample data. ${howText} See what each signal is worth on <a href="#sales-process-buying-signal-benchmarks">Deal Process</a>. To rank every deal, sort the table below by Buying signal.</p>
+        <p class="mx-foot">Sample data. ${howText} See what each signal is worth on <a href="#sales-process-buying-signal-benchmarks">Deal Process and Logs of Tests</a>. To rank every deal, sort the table below by Buying signal.</p>
       </section>`;
 }
 
@@ -316,6 +319,17 @@ export function renderMission(el, { search, toast }) {
       </div>
       ${rows.length > ui.limit ? `<button class="btn more" type="button" data-more>Show ${Math.min(PAGE, rows.length - ui.limit)} more</button>` : ''}
       <p class="mx-foot">Sample data. The time period shows the Sales deals that reached their stage in it, and the customer deals where something last moved in it. ACV is what a deal pays in a year. Close dates in this quarter are bold. Stale is the days since anything moved on a deal, and turns red at ${STALE_DAYS}. The Sales tab starts with every open deal. Pipeline status puts every company with at least one contact in one group. No outreach done means nobody there was emailed or messaged. Need to call outbound means we wrote to them, but there is no deal yet. In pipeline is an open deal up to First meeting and demo booked, and late stage is one at Pricing discussions and negotiations or Commitment to purchase. Closed won deal is signed, and lost pipeline is a past deal that did not close. For companies without a deal, ACV is what they would pay us, and the time period does not apply. In Value by Stage, “Total still open” is the open pipeline at the top of the page. The last row also adds signed clients and the ones we onboard. Change from past month compares the first-year value at each stage with 30 days ago. It counts every deal that matches the filters, whatever the time period, and assumes a deal that moved since then was at the stage it came from. “New” means there was nothing at that stage. Existing customers have no stage history, so theirs says N/A. A Sales deal moved this week when it changed stage in the last ${WEEK} days, and is at risk when it has been in the same stage for more than ${STUCK_DAYS} days, when the company went quiet, or when it is at pricing or later and we have no decision maker. Existing customers moved when anything on the deal did, and are at risk when the close date has passed, the deal is stale, or their usage dropped. Pull analytics answers from the companies in the table. Use case is what they would mainly use Extend for, by the names on the Pricing Calculator. Interest is how warm a company is, with its points. Click a role in the Buying Committee to see who it is. A dashed outline means nobody has been found yet. A snoozed company stays in the table. Changing the stage of a Sales deal moves it to another pipeline status when it is signed or has no stage. Picking a stage for a company without a deal makes it one. Export CSV has everything that matches the filters. Current plan is what a company is on today, the same as under Billing on its page, and “None yet” means it has not used any credits. Forecast is the contract we think they will sign and its ACV size. The top use case is the one with the most ACV, and the most common plan is the current one. Weighted is each deal’s ACV times its chance of signing, so for Sales it is the same as expected revenue there.</p>
+
+      <section class="mc-more">
+        <h2 class="h2">How Deals Move from Stage to Stage</h2>
+        <p class="section-desc">From Outreach sent on: the percentage of companies that move from each stage to the next, and where we win and lose the most.</p>
+        ${funnelView(mqlLeads(), mem)}
+      </section>
+      <section class="mc-more">
+        <h2 class="h2">Buying Signals That Lead to Meetings</h2>
+        <p class="section-desc">What companies did that shows they may be ready to buy, and how many of them booked a first meeting and demo.</p>
+        ${buyingSignalsView(mqlLeads(), mem)}
+      </section>
     </div>`;
 
   // Redraws, then puts the keyboard and the table back where they were.

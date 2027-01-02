@@ -5,6 +5,7 @@ import { whyHtml } from './why.js';
 import { renderPull } from './pullCompanies.js';
 import { aeOf } from './team.js';
 import { renderDataFixes } from './dataFixes.js';
+import { renderDataQuality } from './dataQuality.js';
 
 const ui = { open: { enrichment: true, sequencing: true } };
 
@@ -36,9 +37,12 @@ export function renderEnrichment(el, { search, toast }) {
     ${section('enrichment', 'Enrichment')}
     ${section('sequencing', 'Sequencing')}`;
   const body = (key) => el.querySelector(`[data-sec="${key}"] .sec-body`);
-  body('enrichment').innerHTML = `<div class="stat-row three">${numbersHtml()}</div><h3 class="h2 sq-h" data-toc="Company Data to Fix">Company Data to Fix</h3><div data-part="fixes"></div><div data-part="pull"></div>`;
-  const [numbers, , fixes, pull] = body('enrichment').children;
-  renderDataFixes(fixes, { search, toast, priority, ownerOf });
+  body('enrichment').innerHTML = `<div class="stat-row three">${numbersHtml()}</div><h3 class="h2 sq-h" data-toc="Company Data to Fix">Company Data to Fix</h3><div data-part="fixes"></div>
+    <h3 class="h2 q-h" data-toc="Data Quality">Data Quality</h3><p class="section-desc">Emails that bounced, duplicates to merge, and records with something missing or wrong, by month or by industry.</p><div data-part="quality"></div><div data-part="pull"></div>`;
+  const numbers = body('enrichment').firstElementChild;
+  const [fixes, quality, pull] = ['fixes', 'quality', 'pull'].map((part) => body('enrichment').querySelector(`[data-part="${part}"]`));
+  renderDataFixes(fixes, { search, toast, priority, ownerOf, fixed: () => renderDataQuality(quality) }); // one fixed no longer counts in Data Quality
+  renderDataQuality(quality);
   renderPull(pull, { toast, onAdd: () => { numbers.innerHTML = numbersHtml(); } });
   renderSequencing(body('sequencing'), { toast });
   // Remember only what was clicked; a search opens Enrichment just for as long as it lasts.

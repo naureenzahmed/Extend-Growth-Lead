@@ -8,7 +8,6 @@ import { renderDefect, renderRequest } from './feedback.js';
 import { renderPlg } from './plg.js';
 import { renderMatrix } from './matrix.js';
 import { renderEnrichment } from './enrichment.js';
-import { renderPerformance } from './performance.js';
 import { renderAdmin } from './admin.js';
 import { renderOnline, renderAds, renderEvents } from './marketing.js';
 import { renderCalendar } from './calendar.js';
@@ -65,12 +64,8 @@ const VIEWS = {
     icon: '<rect x="4" y="2.5" width="14" height="17" rx="2"/><path d="M7.5 6.5h7M7.5 11h.1M11 11h.1M14.5 11h.1M7.5 15h.1M11 15h.1M14.5 15h.1"/>',
   },
   process: {
-    label: 'Deal Process', render: renderProcess,
+    label: 'Deal Process and Logs of Tests', render: renderProcess,
     icon: '<circle cx="4.5" cy="5" r="2"/><circle cx="4.5" cy="17" r="2"/><path d="M9.5 5h9M9.5 17h9M4.5 7v8"/><path d="m10 11 2 2 4-4"/>',
-  },
-  performance: {
-    label: 'SQL and MQL Performance', render: renderPerformance,
-    icon: '<path d="M3 3v16h16"/><path d="M7 15v-3M11 15V8M15 15v-5"/>',
   },
   admin: {
     label: 'Admin', render: renderAdmin,
@@ -124,6 +119,19 @@ const SECTIONS = [
   { key: 'feedback', label: 'Product Feedback', pages: FEEDBACK },
 ];
 
+const GONE = {
+  'marketing-signals': '#marketing-performance-marketing-signals',
+  'buying-signals': '#sales-mission-buying-signals-that-lead-to-meetings',
+  'how-deals-move-from-stage-to-stage': '#sales-mission-how-deals-move-from-stage-to-stage',
+  'log-of-tests-and-results': '#sales-process-log-of-tests-and-results',
+  'accounts-by-stage': '#sales-process-accounts-by-stage',
+  'gtm-team-activity': '#revenue-bandwidth-gtm-team-activity',
+  'who-we-are-meeting-by-influence': '#sales-process-who-we-are-meeting-by-influence',
+  'who-we-are-meeting-by-role-title': '#sales-process-who-we-are-meeting-by-role-title',
+  'meetings-booked-and-what-earned-them': '#sales-process-meetings-booked-and-what-earned-them',
+  'data-quality': '#sales-enrichment-data-quality',
+};
+
 const state = { search: '' };
 
 function route() {
@@ -132,6 +140,9 @@ function route() {
   // Socials Engagement and Landing Page Interactions are now one page. A section keeps its name, and the pages themselves open at their part.
   const joined = location.hash.match(/^#\/?marketing[/-](socials|landing)(?:[/-](.+))?$/);
   if (joined) history.replaceState(null, '', `#marketing-online-${joined[2] || { socials: 'socials', landing: 'landing-pages' }[joined[1]]}`);
+  // SQL and MQL Performance is gone, and its sections are on other pages. An old link opens the page its section moved to.
+  const gone = location.hash.match(/^#\/?(?:sales|gtm)[/-]performance(?:[/-](.+))?$/);
+  if (gone) history.replaceState(null, '', GONE[gone[1]] || '#sales-process');
   // Page names are plain, like #sales-mission, so links to them work on the published page too.
   // Older links looked like #/sales/mission, and before that #/gtm/mission. An address that is gone opens Mission Control.
   const [page, sub] = location.hash.replace(/^#\/?/, '').replace(/^gtm/, 'sales').split(/[/-]/);

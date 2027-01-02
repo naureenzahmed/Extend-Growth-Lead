@@ -6,6 +6,9 @@ import { heardText } from './plgData.js';
 import { HEARD, LAST_DAY, between, demand, monthTotal, ours, quarterStart } from './demand.js';
 import { TODAY, bestContact } from './data.js';
 import { dayNumber } from './period.js';
+import { mqlLeads } from './history.js';
+import { marketingSignalsView } from './leadSteps.js';
+import { load } from './store.js';
 import { localIso, openDialog } from './queueDialogs.js';
 import { companyLink } from './companyPanel.js';
 import { leadFor } from './companies.js';
@@ -290,6 +293,10 @@ export function renderMarketingPerformance(el, { toast, from }) {
         </table></div>
       </article>
       <p class="mx-foot">Sample data, as of ${TODAY.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Every number is counted from the same accounts and deals as Sales Operations. New customers are the closed won deals on Mission Control, whoever earned them. Pipeline is the first-year value of the deals there that marketing earned and that started this quarter. Earlier quarters on the 6-month chart also count deals that were lost since. API keys and demo requests leave out the ones our own calls, emails, and LinkedIn messages earned. Each signup and API key is on record for about the last 100 days; the months before that on the 12-month chart are made-up totals.</p>
+
+      ${section('04', 'Marketing signals', 'Every company on record')}
+      <p class="section-desc">What companies did with us before they became a marketing qualified lead (MQL), and how many moved on to a sales qualified lead (SQL).</p>
+      ${marketingSignalsView(mqlLeads(), load())}
     </div>`;
 
   drawYear(el.querySelector('.mp-year'), year12);
